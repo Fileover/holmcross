@@ -1,0 +1,77 @@
+# reward.play -- a battle is won, and what it gives: slot=N encounter=N backdrop=N name=PATH
+#     exp=N gella=N stolen=N: what the monsters have brought (exp=-1: as it is); lucky=0,1 the Lucky Card; fallen=0,1 Jack does not stand any more
+#     (else all three do); purse=N the money before
+# $name-exp.png and $name-gella.png are the messages. The line "told" has their numbers, "given" what each got, and the money's change
+include port/tests/load.play
+wait 40
+random 3
+battle encounter backdrop
+menu
+let step : btlCtx@:2
+let shown : scriptBlock:4
+let toldExp = 0
+let toldGella = 0
+loop 12
+    if bstate == 7 and running & 0x40000000
+        menu
+        try heal
+        let i = 3
+        loop 6
+            try health i 1
+            let i = i + 1
+        end
+        try order 0 1 0
+        try order 1 1 0
+        try order 2 1 0
+        try turn alone max 1
+        loop 400
+            if bstate != 7 and bstate < 18              # BTL_STATE_VICTORY
+                wait 5
+            end
+        end
+    end
+end
+until bstate == 18 max 10
+if exp >= 0
+    poke btlCtx@+60:4 = exp
+    poke btlCtx@+64:4 = gella
+    poke btlCtx@+68:4 = stolen
+end
+if lucky != 0
+    poke btlCtx@+9708:1 = 2                             # BST_LUCKY_CARD
+end
+heal
+if fallen != 0
+    health 1 0
+end
+poke gameState+1028:4 = purse
+let pool = btlCtx@+60:4
+let brought = btlCtx@+64:4
+let robbed = btlCtx@+68:4
+let a = gameState+52:4
+let b = gameState+104:4
+let c = gameState+156:4
+until bstate == 19 max 900                              # BTL_STATE_REWARDS
+until step != 0 max 20
+loop 40
+    if bstate == 19
+        if step == 1
+            let toldExp = shown
+            wait 12
+            shot $name-exp.png
+        end
+        if step == 9
+            let toldGella = shown
+            wait 12
+            shot $name-gella.png
+        end
+        press cross
+        wait 4
+    end
+end
+let a = gameState+52:4 - a
+let b = gameState+104:4 - b
+let c = gameState+156:4 - c
+let money = gameState+1028:4
+say brought $pool $brought $robbed told $toldExp $toldGella given $a $b $c purse $money
+stop

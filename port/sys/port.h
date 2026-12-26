@@ -137,6 +137,7 @@ extern int  quickWipe;                              // a short fade into a battl
 extern int  sixty;                                  // battles at 60 pictures a second (port/psyq/middle.c)
 extern int  idleInMenus;                            // fighters go on waiting while a battle's menu is open (idle.c)
 extern int  itemFix;                                // the "255 item trick" does not work (itemfix.c)
+extern int  encounterRate, expRate, gellaRate;      // how many battles come, and what they give (rates.c)
 
 extern volatile int setMenuOpen;                    // the menu or the large map is on the screen and the game stands still
 

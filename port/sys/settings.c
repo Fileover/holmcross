@@ -29,6 +29,7 @@
 /* ===== The options ===== */
 
 int                     quickWipe, itemFix, sixty, idleInMenus;
+int                     encounterRate = 3, expRate = 1, gellaRate = 1;      // the original's; port/sys/before.S knows these numbers too
 
 // Each list of choices is in the order of the variable's values: 0, 1, ...
 static const choice_t screens[] = {
@@ -111,6 +112,18 @@ static const choice_t idles[] = {
 };
 static const choice_t itemFixes[] = {
     { "off", "Off", "--no-item-fix" }, { "on", "On", "--item-fix" }, {}
+};
+static const choice_t encounterRates[] = {
+    { "off", "Off", "--encounters=off" }, { "1/4", "1/4 x", "--encounters=1/4" }, { "1/2", "1/2 x", "--encounters=1/2" },
+    { "original", "Original", "--encounters=original" }, { "3/2", "3/2 x", "--encounters=3/2" }, { "2", "2 x", "--encounters=2" }, {}
+};
+static const choice_t expRates[] = {
+    { "1/2", "1/2 x", "--exp=1/2" }, { "original", "Original", "--exp=original" }, { "3/2", "3/2 x", "--exp=3/2" }, { "2", "2 x", "--exp=2" },
+    { "3", "3 x", "--exp=3" }, {}
+};
+static const choice_t gellaRates[] = {
+    { "1/2", "1/2 x", "--gella=1/2" }, { "original", "Original", "--gella=original" }, { "3/2", "3/2 x", "--gella=3/2" },
+    { "2", "2 x", "--gella=2" }, { "3", "3 x", "--gella=3" }, {}
 };
 static const choice_t battleSpeeds[] = {
     { "1", "1 x", "--battle-speed=1" }, { "2", "2 x", "--battle-speed=2" }, { "3", "3 x", "--battle-speed=3" },
@@ -265,6 +278,12 @@ static const setting_t settings[] = {
       .help = { "The element that hits an enemy double.", "Or only once Analyze has told it." } },
     { .name = "idleinmenus", .page = PAGE_SETTINGS, .label = "Idle in menus", .value = &idleInMenus, .choices = idles,
       .help = { "In a battle, those who stand and wait", "keep moving while a menu is open." } },
+    { .name = "encounters", .page = PAGE_SETTINGS, .label = "Encounter rate", .value = &encounterRate, .choices = encounterRates,
+      .help = { "How often monsters attack on the way.", "Battles of the story always come." } },
+    { .name = "exp", .page = PAGE_SETTINGS, .label = "Exp", .value = &expRate, .choices = expRates,
+      .help = { "How much Exp you get from a battle.", "The message after it counts it in." } },
+    { .name = "gella", .page = PAGE_SETTINGS, .label = "Gella", .value = &gellaRate, .choices = gellaRates,
+      .help = { "How much money you get from a battle.", "The message after it counts it in." } },
     { .name = "itemfix", .page = PAGE_SETTINGS, .label = "255 item fix", .value = &itemFix, .choices = itemFixes,
       .help = { "On: swapping items in a battle no", "longer turns one item into 255." } },
     { .name = "forward", .page = PAGE_SETTINGS, .label = "Fast forward", .value = &forwardSpeed, .choices = speeds,

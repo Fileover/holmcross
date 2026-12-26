@@ -99,6 +99,8 @@ the opening film, the title. Options, most of them for tests:
 | `--enemy-weakness=KIND` | the same three: a mark at each enemy of the element that hits it double, see "The enemies' weaknesses" |
 | `--idle-in-menus` | in a battle those who wait go on breathing while a menu is open (`--no-idle-in-menus`), see "Idle in menus" |
 | `--battle-speed=N` | 1 (the default), 2, 3 or 4: battles go so many times as fast, their menus and messages do not, see "The speed of battles" |
+| `--encounters=N` | `off`, `1/4`, `1/2`, `original` (the default), `3/2` or `2`: how many random battles come, see "How many battles, and what they give" |
+| `--exp=N`, `--gella=N` | `1/2`, `original` (the default), `3/2`, `2` or `3`: how much of it a battle gives, see there |
 | `--item-fix` | the "255 item trick" does not work (`--no-item-fix`), see there |
 | `--fast-forward=N` | `off` (the default), 2, 3 or 4: so many times as fast outside battles while it is switched on, see "Fast forward" |
 | `--speed-button=B`, `--speed-button2=B` | the two buttons that switch it on and off, and in a battle go to the next speed of battles: `none`, one of the PlayStation's (`r2`, `triangle`, `start`, ..), `l3`, `r3` (a stick pressed; `r3` is the first one's default), `rstick` (the right stick pushed), `back1` to `back4`, `misc`, `touchpad`, or a key, `tab` (the second one's default), `f`, `rctrl`, `f5` or `f9` |
@@ -671,6 +673,9 @@ of a save. On the last two a line at the bottom, "Settings" and "Save states" wi
 | | Party HP bars | `partyhp = off` or `on` | off |
 | | Enemy weakness | `enemyweakness = off`, `analyzed` or `always` | off |
 | | Idle in menus | `idleinmenus = off` or `on` | off: they stand frozen, as in the original |
+| | Encounter rate | `encounters = off`, `1/4`, `1/2`, `original`, `3/2` or `2` | original |
+| | Exp | `exp = 1/2`, `original`, `3/2`, `2` or `3` | original |
+| | Gella | `gella =` and the same words | original |
 | | 255 item fix | `itemfix = off` or `on` | off: the trick works |
 | | Fast forward | `forward = off`, `2`, `3` or `4` | off: its button works in battles only |
 | | Boot | `start = intro` or `saves` | intro |
@@ -1655,6 +1660,30 @@ models, does nothing while `RUNF_MENU` is set. With `--idle-in-menus`, or "Idle 
 
 It takes some 0.5 ms a picture on a desktop PC while somebody waits; off, nothing.
 
+## How many battles, and what they give
+
+Three lines on the page "Settings", all at the original's to begin with (user, 2026-12-26). Then the game runs as without them, to the last random number: `port/sys/before.S` goes straight on to its own functions.
+They are changed in `port/game/rates.c`, before and after the game's own work; `src/` is as it was.
+
+**"Encounter rate"**: off, 1/4, 1/2, 3/2 or 2 times as many random battles on the same way, in places and on the world map. The game counts the way walked, and from a certain length on each frame of walking brings a battle
+at 1 chance in 128. The length hangs on the place, is an eighth under Curse and four times as long with Invisible (`Fld_StepEncounters`). Both the counting and the chance go so many times as fast: at 1/4 the function sees every fourth frame
+of walking, at 2 x each one twice, with that share of the way. So a place, Curse and Invisible make the difference they always made, at every rate.
+
+- *Off* there are none, and the way is not counted either. After it is put on again the next battle is as far off as after the last one.
+- *Battles that a script or somebody on the map starts* do not come from there and always come; so does the one that the Guitar calls, since the player asks for it.
+
+**"Exp" and "Gella"**: 1/2, 3/2, 2 or 3 times what a won battle gives, each on its own. `Btl_StateRewards` works out what everybody gets, tells it and gives it, so what it begins with is changed, and the message is right by itself.
+
+- *Exp:* what each of the party would get times the rate. The Lucky Card doubles that, as ever.
+- *Gella:* what the monsters bring times the rate. After that come the Lucky Card and the accessory that sometimes doubles it.
+- *Halves count as a whole*, so 1 never becomes 0. The most that somebody can have, 9999999, is the game's.
+- *Money that "Gella Eater!" took* and that comes back when that monster is beaten is **not** multiplied: it was the party's own. At 3 x one could otherwise let a monster eat the purse and get three of it.
+- Monsters and the levels stay as they are. Level ups follow the Exp, also several at once.
+
+Nothing else in the port minds the three. The achievements are those of RetroAchievements' casual mode, which has no rule about it, as with save states and fast forward.
+
+`port/tests/rates.py` walks the same way at every rate and counts, and looks at messages, Exp and purse of won battles.
+
 ## The "255 item trick"
 
 A command of the battle menu remembers the item and its place in the list. Whoever swaps two items later in the same turn changes the
@@ -2492,6 +2521,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `quickbattle.py` | the quick way into a battle, picture by picture in every shape, the scene that is not shown (then every picture has to be the original's), also with every tenth group of monsters, and the battle after it; the "255 item trick" played with the buttons, the last item, the Force Mystic and a thief, each without the fix and with it; three sheets to look at; a minute; its scripts are in `quick/` |
 | `hpbars.py` | the bars for the enemies' HP: in every shape one for each enemy, at its place in the game's memory and as full as that says, and nothing else in the picture is another; a blow picture by picture, that the bar never moves before the number is whole; none before a battle and after it; what Analyze has told, kept with a save and with a save state; the same game, sound and card with it as without; `sheet.png` to look at; the party's bars in the same ways, for three, two and one of them, in a leap, on a knee, after "Formation", fallen and revived, and with a state from before the blow; `sheet-party.png` for those; two minutes with `JOBS=6`; its scripts are in `hpbars/`, and `hpbars_test.c` is the part without the game |
 | `weakness.py` | the marks of the enemies' weaknesses: for every kind of monster against the game's own arithmetic; each element, large and small ones and bosses in five shapes from 1 x to 4 x, with bars and without: each at its enemy, whole, and nothing else in the picture is another; every group of four or five; all settings beside all of the bars'; that the mark comes with the message of Analyze and not before, goes with Eraser, and stays away from bosses; before and after a battle, save states; the same game and sound; `sheet.png` and seven more to look at; three minutes with `JOBS=6`; its scripts are in `weakness/`, and the drawing without the game is in `hpbars_test.c` |
+| `rates.py` | how many battles come and what they give: the same way on the world map and in a cave at every rate, off and on again, Curse, Invisible; Exp, Gella and the messages of 23 won battles; at the original's the same as an older program (`BEFORE=FILE`), its memory too. Two minutes |
 | `idle.py` | fighters that breathe in the menu: 27 battles, all windows and any buttons, off and on, the same to the byte at 420 moments, in the menus too; off, the same as an older program (`BEFORE=FILE`); in every eighth group of monsters (`ALL=1`: in all) they move; for every state of a unit who moves in the menu and whom the game moves outside of it; no jump when the menu closes; bars and marks stand still; save states; "60 fps"; other shapes; what it costs; `sheet.png` to look at; some ten minutes with `JOBS=6`; its scripts are in `idle/` |
 | `touch.py` | buttons on the screen: where they are on 13 screens in three sizes and what any fingers do to them (`touch_test.c`, without the game); told fingers in the program's window: every button, two thumbs, the speed and the quick save; a controller that comes and goes, a remote control; the settings menu with a finger only; the same memory and the same window with them off or with a controller; pictures of three shapes to look at; its scripts are in `touch/` |
 | `lower.py` | the second screen: the same game and the same pictures above with it; that it tells only what the settings tell, also after Analyze and with a save state from before it; its line in the settings menu; sizes from 320 x 320 to 2160 x 1920; that the arrow goes on in every frame of a walk by even steps, also where the map goes along; told fingers in a battle's ring, at targets and on the buttons, and those that have to do nothing; the bar: on the same dots on every page at six sizes, what is dark when, two taps that save and load and all that must not, the battery; the pace; with the image `wildarms-test` the window on a desktop. Three minutes with `JOBS=6`; its scripts in `lower/` show every kind of scene |
@@ -2592,7 +2622,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
   before every file of the game.
 - `port/game/`: game functions that exist only as assembly, written in C (the battle's six drawing functions), and `fighter.c`,
   which gives the scripted player's orders in a battle; `scene.c`, what a battle's things are and how fast they move, for the pictures between; `sounds.c`, his sounds and tunes; `option.c`, the game's Options window with the pages of the settings in it; `mainmenu.c`, the port's two icons in its main menu; `controller.c`, "Controller Config." in the port's way, with the rows of the speed, of the maps and of quick save and load; `startscreens.c`, whether the title or the choice of a save is there;
-  `quickwipe.c`, the quick way into a battle, `itemfix.c`, the fix of the "255 item trick", `idle.c`, fighters that go on waiting while a menu is open, `numbers.c`, numbers of a hit that stay for longer at a faster pace, `sides.c`, what lies beside the field in a wider picture, `zoom.c`, the field from nearer or farther, `backdrops.c`, the maps' own clouds and lights there, `maps.c`, effects and scripts of a map for tests, `mapplaces.c`, the treasures of the maps that the party is not in and which maps make up a place, `mapview.c`, what a map can be drawn from, `enemies.c`, where the monsters of a battle are, their HP and what lies over them, `battlepace.c`, whether the player has something to choose or to read in a battle, `treasure.c`, the chests and hidden items of a map, `services.c`, who has an inn, a shop and the like, `mapscript.c`, which reads scripts for all of them.
+  `quickwipe.c`, the quick way into a battle, `itemfix.c`, the fix of the "255 item trick", `rates.c`, how many battles come and what they give, `idle.c`, fighters that go on waiting while a menu is open, `numbers.c`, numbers of a hit that stay for longer at a faster pace, `sides.c`, what lies beside the field in a wider picture, `zoom.c`, the field from nearer or farther, `backdrops.c`, the maps' own clouds and lights there, `maps.c`, effects and scripts of a map for tests, `mapplaces.c`, the treasures of the maps that the party is not in and which maps make up a place, `mapview.c`, what a map can be drawn from, `enemies.c`, where the monsters of a battle are, their HP and what lies over them, `battlepace.c`, whether the player has something to choose or to read in a battle, `treasure.c`, the chests and hidden items of a map, `services.c`, who has an inn, a shop and the like, `mapscript.c`, which reads scripts for all of them.
 - `port/psyq/`: the library functions, a file per library; `raster.c` draws the primitives, `finer.c` draws them with more dots, `corners.c` keeps the fractions of
   their corners (`dots.h`: what the three share), `wide.c` puts everything a second time into a wider picture, `zoomed.c` the field there from nearer or farther, `sequence.c` plays the music,
   `middle.c` draws the picture between two of a battle's and `between.c` knows where its corners were before, `film.c` and `libpress.c` show the films.

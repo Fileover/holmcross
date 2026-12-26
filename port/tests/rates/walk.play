@@ -1,0 +1,64 @@
+# walk.play -- a fixed way to and fro where monsters attack, and how often they would: each battle is only counted, and the way to the next begins
+#     slot=N toMap=N toX=X toZ=Z toDir=D rounds=N curse=0,2 invisible=0,2 (as fldPlayer has them)
+#     change=N: after N rounds "Encounter rate" is put so many steps higher in the settings menu: up=STEPS; picture=TEXT for $picture.png of that
+# "round R dots D": a battle in round R after a way of D dots
+include port/tests/load.play
+wait 40
+include port/tests/goto.play
+wait 90
+random 5
+let pending : fldEncounter:1
+let walkedX : fldEncounter+8:4
+let walkedZ : fldEncounter+12:4
+let rate : fldMap+0x78@:1
+let fights = 0
+let round = 0
+loop rounds
+    if round == change
+        hold none
+        wait 30
+        press l3+r3
+        wait 10
+        row Encounter rate
+        loop up
+            press right
+        end
+        wait 4
+        shot $picture.png
+        press circle
+        wait 10
+        let dots = walkedX + walkedZ
+        show fights dots
+        say changed
+    end
+    if curse + invisible != 0
+        poke fldPlayer+0xF6:2 = curse
+        poke fldPlayer+0xF4:2 = invisible
+        poke fldPlayer+0xF0:2 = 1500
+    end
+    let leg = 0
+    loop 2
+        if leg == 0
+            hold left
+        else
+            hold right
+        end
+        loop 60
+            wait 1
+            if pending != 0
+                let dots = walkedX + walkedZ
+                show round dots
+                poke fldEncounter:1 = 0
+                poke fldEncounter+8:4 = 0
+                poke fldEncounter+12:4 = 0
+                let fights = fights + 1
+            end
+        end
+        let leg = 1
+    end
+    let round = round + 1
+end
+hold none
+let dots = walkedX + walkedZ
+show fights dots rate leaderX leaderZ running
+stop
