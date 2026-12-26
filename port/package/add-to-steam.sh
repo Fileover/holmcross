@@ -55,6 +55,7 @@ Exec="$command"
 Path=$path
 Categories=Game;
 Terminal=false
+Icon=$path/Holmcross.png
 END
 chmod +x "$entry"
 

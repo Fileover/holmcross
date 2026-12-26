@@ -1387,6 +1387,11 @@ s32 Btl_StepHealBlade( btlCtx_t *ctx, btlEffect_t *rec, s32 i, btlEffectEntry_t 
     s32 *flags = &btlEffectArgs[n].flags;
     s32 live;      // BUG: not set at step 2; retail returns whatever $fp holds
 
+#ifdef PORT
+    // PORT: not set at step 2 (the BUG above). Retail's $fp is not 0 there and the effect goes on to
+    // step 3; with 0 it would end at once and leave the blade in the air for the rest of the battle
+    live = 1;
+#endif
     switch ( rec->step ) {
     case 1:
         entry->move.frames = 0x18;

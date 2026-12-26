@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 exec docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" wildarms-package sh -e -c '
     out=/tmp/wildarms-linux; mkdir -p $out/lib
-    cp build/port/wildarms port/package/add-to-steam.sh $out/
+    cp build/port/wildarms port/package/add-to-steam.sh port/package/Holmcross.png $out/
     sed -e "s/\"Holmcross\"/\"wildarms\"/g" -e "s,\./Holmcross,./wildarms," port/package/README.txt > $out/README.txt
     cp port/rcheevos/LICENSE $out/rcheevos-LICENSE.txt
     cp port/stb/LICENSE $out/stb_vorbis-LICENSE.txt
