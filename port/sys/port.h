@@ -796,6 +796,12 @@ int  Lower_ParseSize( const char *text );           // --second=1240x1080: there
 void Lower_WriteShot( const char *path, int isNow );        // for tests: the picture of the next frame, with all that is new on it; isNow: as it goes to the screen,
 int  Lower_HasShot( void );                         // and whether that has been written
 void Lower_TakenUp( void );                         // another game is taken up
+
+// lowerdim.c: the picture above, with a little less light while the main menu is below
+void LowerDim_Frame( void );                        // from lower.c: a step
+void LowerDim_TakenUp( void );
+int  LowerDim_HasChanged( void );                   // since the last call: the picture is to be shown again, though the game has no new one
+void LowerDim_Row( unsigned *dots, int row, int w, int more, int by );     // of a picture for the window, of w of the console's dots; more of them are beside the game's own
 void Lower_SetSize( int w, int h );                 // window.c: of the screen there is now, 0: there is none
 void Lower_GetSize( int *w, int *h );
 void Lower_SetBattery( int percent, int isCharging );        // the same; percent -1: it is not known, and nothing is shown of it

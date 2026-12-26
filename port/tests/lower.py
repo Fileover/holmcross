@@ -17,6 +17,9 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     sides       the cards of a battle stand as the figures above: with the left button the arrow above and the mark below both go to the left, over the enemies and over the party
     party       the row of the party is the same on a map, in a battle and in the main menu: from left to right as they stand in a battle, with two formations made by "Unit",
                 whoever leads; left and right, and among the tools up and down, go to the card at that side
+    dim         the picture above is a quarter darker while the main menu is below, and on every page of it, in steps that nobody sees; the name of a place on the world is not. After the
+                menu, a quick load, a save state and without the second screen every dot is the game's own. A page that needs the picture has it as it is, and the picture
+                of a quick save made in the menu too
     rests       after a minute without anything new it has half the light, after ten it is black, but not while a battle's menu waits
     dark        a dark room: only its name, and the party
     row         its page is in the settings menu only when there is a second screen; the settings get into the file. Without one nothing is written of
@@ -46,6 +49,7 @@ What it writes goes to build/port/lower/ (never into git).
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -320,6 +324,63 @@ def party():
 
     list(POOL.map(one, (('first', 1, 0, '102'), ('second', 2, 1, '210'))))
     return 'as they stand in a battle, with two formations: there, on the map, and in the main menu, whoever leads'
+
+
+def darker(rows, step=10):
+    """a picture above as it is while the main menu is below: LESS_LIGHT and STEPS of port/sys/lowerdim.c"""
+    light = 256 - 256 * 25 // 100 * step // 10
+    table = bytes(value * light >> 8 for value in range(256))
+    return [row.translate(table) for row in rows]
+
+
+def light_of(shot, memory):
+    """how many of its ten steps a picture is darker than the game has it in its video memory; then how many dots are not dark, and how many are neither. That memory has the
+    game's windows as well, so it looks only at what they and the port's words leave free"""
+    x0, x1, y0, y1, found = 156 * 3, 290 * 3, 20, 178, []
+
+    def cut(rows, top=0):
+        return [row[x0:x1] for row in rows[top + y0:top + y1]]
+
+    def unlike(rows, others):
+        return [(y, x) for y, (row, other) in enumerate(zip(rows, others)) if row != other for x in range(0, len(row), 3) if row[x:x + 3] != other[x:x + 3]]
+
+    shot = cut(shot)
+    for top in 0, 240, 232:
+        own = cut(memory, top)
+        found += [(unlike(shot, darker(own, step)), step, own) for step in range(11)]
+    wrong, step, own = min(found, key=lambda one: len(one[0]))
+    others = sum(shot[y][x:x + 3] != own[y][x:x + 3] for y, x in wrong)
+    return step, len(wrong) - others, others
+
+
+def dim():
+    def one(job):
+        place, where = job
+        folder = OUT / ('dim-%s-states' % place)
+        shutil.rmtree(folder, ignore_errors=True)
+        found = run('dim-' + place, 'dim', *ON, '--states=%s' % folder, keep=True, **where)
+        lights = {name: light_of(found[name], found[name + '-vram']) for name in found if not name.endswith('-vram')}
+        data = (folder / 'quick.wastate').read_bytes()
+        shutil.rmtree(folder)
+        start, (w, h) = struct.unpack_from('<I', data, 12)[0], struct.unpack_from('<2I', data, 76)         # stateHead_t
+        kept = [data[start + y * w * 3:][:w * 3] for y in range(h)]
+        # the same part of both: how light it is on the average
+        means = [sum(sum(row[len(row) // 3 * 5 // 10 * 3:len(row) // 3 * 8 // 10 * 3]) for row in rows[len(rows) * 15 // 100:len(rows) * 70 // 100]) / len(rows) / len(rows[0]) for rows in (kept, found['menu2'], found['end'])]
+        return lights, means
+
+    for place, (lights, means) in zip(('town', 'world'), POOL.map(one, (('town', TOWN), ('world', dict(toMap=0, toX=1672, toZ=1248, toDir=0, dark=0))))):
+        name = lights['menu'][1]
+        assert (name > 40) == (place == 'world'), '%s: %d dots of the menu\'s picture are bright' % (place, name)
+        steps = [lights['opens%d' % i][0] for i in range(10, 24)]
+        assert steps[0] < 5 and steps[-1] == 10 and all(0 <= new - old <= 1 for old, new in zip(steps, steps[1:])), '%s: it gets dark by the steps %s' % (place, steps)
+        for name, (step, bright, others) in lights.items():
+            wanted = 10 if name in ('menu', 'port', 'options', 'menu2', 'taken0', 'back') else 0
+            assert name.startswith('opens') or step == wanted, '%s, %s: %d steps darker' % (place, name, step)
+            others *= 'options' not in name     # there lie the game's own windows of the options
+            assert not others and (not bright or (place == 'world' and step)), '%s, %s: %d dots are bright, %d of no light' % (place, name, bright, others)
+        kept, dark, light = means
+        assert abs(kept - light) < abs(kept - dark) / 4, '%s: the picture of the quick save has the light %.1f, the menu\'s %.1f, the game\'s %.1f' % (place, *means)
+    return 'a quarter darker in ten steps, on the pages of the menu and of the port, but for the name of the place; the game\'s own dots after it, after a quick load, and with a page above'
 
 
 def rests():
@@ -618,7 +679,7 @@ def desk():
     return 'two windows, the keyboard is the game\'s, the cross of either ends it; the second is %s' % re.findall(r'\d+x\d+', size)[-1]
 
 
-CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, rests, dark, row, choices, sizes, touch, dead, buttons, bar, taps, battery, gone, title, pace, desk]
+CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, dim, rests, dark, row, choices, sizes, touch, dead, buttons, bar, taps, battery, gone, title, pace, desk]
 
 
 def main():

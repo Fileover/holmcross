@@ -256,6 +256,20 @@ void LowerMain_Read( lowerMain_t *to )
     }
 }
 
+// As Fld_DrawPlaceName has it.
+int LowerMain_ReadPlaceName( int *x, int *y, int *w )
+{
+    const SPRT *sprt = &placeNameSprts[displayState.buffer & 1];
+
+    if ( placeActor >= 0 || flightView[2] != 0 || ( runFlags & ( RUNF_BATTLE | RUNF_SCREEN ) ) || gameState.player == NULL || gameState.player->escape != 0 ) {
+        return 0;
+    }
+    *x = sprt->x0;
+    *y = sprt->y0;
+    *w = sprt->w;
+    return 1;
+}
+
 /* ===== The status ===== */
 
 void LowerMain_ReadStatus( lowerStatus_t *to )

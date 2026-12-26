@@ -792,7 +792,7 @@ static void Run( void )
         if ( !SetMenu_View() ) {
             Draw( frame );
             MenuDraw_Show();
-        } else if ( wasAbove || !frame ) {
+        } else if ( wasAbove || !frame || LowerDim_HasChanged() ) {
             Screen_ShowInstead( NULL, 0, 0, 0, 1 );     // the game's own picture stays there
         }
         wasAbove = !SetMenu_View();

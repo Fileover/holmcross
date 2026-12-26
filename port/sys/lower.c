@@ -667,6 +667,7 @@ static void Frame( void )
     int                 blank = Clock_HostVBlanks();
 
     lowerTakes = !Lower_IsOn() ? 0 : ( secondBattles ? TAKES_BATTLE : 0 ) | ( secondMenus ? TAKES_MENU : 0 );
+    LowerDim_Frame();
     if ( Input_IsHeld() ) {
         stirredAt = blank;
         darker = 0;
@@ -800,6 +801,7 @@ int Lower_HasShot( void )
 void Lower_TakenUp( void )
 {
     page = NULL;
+    LowerDim_TakenUp();
     LowerMap_Forget();
     LowerBattle_Forget();
     LowerList_Forget();

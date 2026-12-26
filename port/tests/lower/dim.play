@@ -1,0 +1,84 @@
+# dim.play -- the light of the picture above: before the main menu, while it opens, on its pages and those of the port, and after it; $name-STEP.png, and the game's own video memory
+# of the same moment, $name-STEP-vram.png
+#     slot=N name=PATH toMap=N toX=X toZ=Z toDir=D dark=0
+include port/tests/load.play
+wait 30
+include port/tests/goto.play
+wait 500                                        # it gets light there
+random 3
+finger-lower save                               # a quick save without the menu
+finger-lower save
+wait 400                                        # what the port says of it goes away
+let ring : mainMenuRing:s2
+shot $name-before.png
+shot-vram $name-before-vram.png
+finger-lower menu
+until ring == 1 max 60
+let i = 10
+loop 14
+    shot $name-opens$i.png
+    shot-vram $name-opens$i-vram.png
+    wait 1
+    let i = i + 1
+end
+wait 20
+shot $name-menu.png
+shot-vram $name-menu-vram.png
+finger-lower icon 8                             # Settings, a page of the port's
+wait 20
+shot $name-port.png
+shot-vram $name-port-vram.png
+finger-lower leave
+wait 20
+finger-lower icon 7                             # Options, "Screen Svr": above
+wait 20
+shot $name-options.png
+shot-vram $name-options-vram.png
+finger-lower line 3
+wait 40
+shot $name-options2.png
+shot-vram $name-options2-vram.png
+finger-lower key 0x2000
+wait 40
+finger-lower back
+wait 20
+state keep 0                                    # a state with the menu open
+wait 8
+finger-lower back
+until ring == 0 max 60
+wait 30
+shot $name-after.png
+shot-vram $name-after-vram.png
+finger-lower menu
+wait 60
+shot $name-menu2.png
+shot-vram $name-menu2-vram.png
+finger-lower load                               # taken up while it is dark
+finger-lower load
+until ring == 0 max 60
+wait 20                                         # the picture from before it fades away
+shot $name-taken1.png
+shot-vram $name-taken1-vram.png
+state take 0                                    # and one with it
+wait 30
+shot $name-taken0.png
+shot-vram $name-taken0-vram.png
+display 0 0                                     # no second screen: the menu is above
+wait 30
+shot $name-gone.png
+shot-vram $name-gone-vram.png
+display 1240 1080
+wait 30
+shot $name-back.png
+shot-vram $name-back-vram.png
+finger-lower back
+until ring == 0 max 60
+wait 30
+shot $name-end.png
+shot-vram $name-end-vram.png
+finger-lower menu
+wait 60
+finger-lower save                               # and a quick save from the menu: its picture is the ordinary one
+finger-lower save
+wait 60
+stop

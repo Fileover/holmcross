@@ -42,6 +42,7 @@ port/sys/largemap.c      while the large map is open, no state is made
 port/sys/lower.c         the second screen, which is made again
 port/sys/lowerbar.c      a first tap that waits for the second, and what the bar shows
 port/sys/lowerbattle.c   the same
+port/sys/lowerdim.c      how light the picture above is, which follows what is open
 port/sys/lowerlist.c     the same
 port/sys/lowermain.c     the same
 port/sys/lowermap.c      the same

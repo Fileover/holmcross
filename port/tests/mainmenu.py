@@ -12,7 +12,7 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
                 "Trade" that is taken back, and one half by the buttons; a save state; a screen that goes, and comes back with another size; the pages of the port
     trade       two items change places in a battle, by "Trade" and two taps
     above       what stays above, with the pad below alone: the screen saver's page, the icon editor, "Load"
-    choices     "Main menu" is changed while the items are open: above are the game's windows then, and else nothing of them
+    choices     "Main menu" is changed while the items are open: above are the game's windows then, and else nothing of them, but it is darker (lower.py dim)
     pictures    every page at every size, all lists full: each has the size of the screen, what has the cursor has its edge. They stay in build/port/mainmenu/
 
 What it writes goes to build/port/mainmenu/ (never into git).
@@ -79,7 +79,7 @@ def above():
 
 def choices():
     found = lower.run('choices', 'mainchoices', *ON, keep=True, option='Main')
-    alike = {name: like(found[name], found['closed']) for name in ('list', 'above', 'again')}
+    alike = {name: like(found[name], found['closed'] if name == 'above' else lower.darker(found['closed'])) for name in ('list', 'above', 'again')}
     assert alike['list'] > 0.9 and alike['again'] > 0.9 and alike['above'] < 0.7, 'so much above is as without the menu: %s' % alike
     assert has_cursor(found['again-lower'], 4) and not has_cursor(found['above-lower'], 4), 'the list is not where it should be'
     return 'nothing is lost, and only one of the two screens has the menu'

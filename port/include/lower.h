@@ -249,6 +249,11 @@ int  LowerMain_ToolsBeside( int member, int by );       // whose window is above
 int  LowerMain_IsAbove( int window );           // of mainMenuWindows: it needs the picture
 lowerMainKind_t LowerMain_Kind( void );
 const char *MainMenu_ReadOwn( int place, lowerIcon_t *to );      // one of the port's own icons, and its help; NULL: it is one of the game's (port/game/mainmenu.c)
+// The name of a place on the map of the world, which stays above: where it is on the game's picture, 0: there is none. Its letters are in video memory, 4 bits for a dot.
+#define PLACE_NAME_X    320
+#define PLACE_NAME_Y    500
+#define PLACE_NAME_H    12
+int  LowerMain_ReadPlaceName( int *x, int *y, int *w );
 void LowerMain_Read( lowerMain_t *to );
 void LowerMain_ReadStatus( lowerStatus_t *to );
 void LowerMain_ReadTools( lowerTools_t *to );
