@@ -70,13 +70,27 @@ def heading(name):
 
 # ===== One run of the game =====
 
+def copy_card(card, to):
+    """a memory card for a run. A player may give the spells names of their own, and a save keeps them, as the one behind CARD2 to CARD4 does ("Kidlat" for
+    "Spark"): the copy gets the names of the disc, for people who know the game look at this"""
+    data = bytearray((CARDS / (card + '.mcd')).read_bytes())
+    exe = next(Path('extracted').rglob('WILDARMS.EXE')).read_bytes()[0x800:]
+    place = 0x800166DC - 0x80011420                 # of the first of spellNames
+    names = exe[place:place + 0x580]
+    first = 0x200 + 0xF14                           # in a block: the pictures of the save, then spellNames in a saveData_t
+    for block in range(0x2000, len(data), 0x2000):
+        if data[block:block + 2] == b'SC':          # one with a save in it
+            data[block + first:block + first + len(names)] = names
+    Path(to).write_bytes(data)
+
+
 def play(title, script, options, card, names, films, env=None):
     """runs a script of port/media/ (or another, by its path); films: what its lines "record" say after $name. Each becomes work/TITLE+film.mkv, without a
     loss, or a sheet of its pictures with LOOK. Gives the log"""
     WORK.mkdir(parents=True, exist_ok=True)
     base = WORK / title
     image = WORK / (title + '.mcd')
-    shutil.copy(CARDS / (card + '.mcd'), image)
+    copy_card(card, image)
     pipes = []
     seconds = [film + '-lower' for film in films] if any(o.startswith('--second=') for o in options) else []
     for film in [*films, *seconds]:                 # of the second screen there is one as well

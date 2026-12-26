@@ -381,7 +381,7 @@ def phone(job):
             ('field', 'over a picture as wide as the screen, with a thumb on the directions', CARD2, CENTOUR | dict(fights=0), 'screen', 1),
             ('battle', 'beside the picture of a battle in the original\'s shape', BEST, place() | dict(fights=1, encounter=77, backdrop=1, seed=7), '4:3', 0)):
         file = touch.OUT / ('media-%s.mcd' % name)
-        shutil.copy(make.CARDS / (card + '.mcd'), file)
+        make.copy_card(card, file)
         game = touch.Phone('media-' + name, '--touch=always', '--aspect=' + aspect, '--resolution=4', '--fill-strips', '--sixty', *SEEN.split(), card=file,
                            play=','.join(['port/media/phone.play', *('%s=%s' % pair for pair in names.items())]))
         try:

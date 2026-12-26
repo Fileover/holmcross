@@ -34,7 +34,7 @@ RUNS = {
     'world-16x10': run('world', WIDE.replace('428x240', '384x240') + ' --world-zoom=1/2', BEST, WORLD_WALK),
     'world-21x9': run('world', WIDE.replace('428x240', '560x240') + ' --world-zoom=1/2', BEST, WORLD_WALK),
     'fire-1x': run('fight', WIDE.replace('resolution=4', 'resolution=1'), BEST, fight(77, 1, FIRE)),
-    'fire': run('fight', WIDE, BEST, fight(77, 1, FIRE)),
+    'fire': run('fight', WIDE.replace('resolution=4', 'resolution=8'), BEST, fight(77, 1, FIRE)),
     'battle': run('fight', WIDE, BEST, CLASH),
     'battle-30': run('fight', WIDE.replace(' --sixty', ''), BEST, CLASH),
     'zoom-far': run('town', WIDE + ' --field-zoom=1/2', BEST, ADLEHYDE_WALK),
@@ -105,18 +105,18 @@ def shape(text, wide, start, end):
 OPENING = dict(name='original', bars=2, layout='full', pictures=[('town-original', 70)], fade_in=50)
 WIDER = dict(name='wide', bars=3, layout='full', pictures=[('town', 344)], opens=(6, 80), labels=[('', (None, 56), dict(logo=1300, start=0.1, slow=6))],
              texts=[('A native port of Wild Arms', 0.8, 3)])
-SHAPES = dict(name='shapes', bars=3, layout='shapes', pictures=[[('world-4x3', 60, 0.5), ('world', 128, 0.5), ('world-16x10', 197, 0.5), ('world-21x9', 265, 1.5)]],
+SHAPES = dict(name='shapes', bars=3, layout='shapes', pictures=[[('world-4x3', 60, 0.5), ('world-16x10', 128, 0.5), ('world', 197, 0.5), ('world-21x9', 265, 1.5)]],
               texts=['Fits your screen'],
-              labels=[shape('4:3', 960, 0, 0.5), shape('16:9', 1284, 0.5, 1), shape('16:10', 1152, 1, 1.5), shape('21:9', 1680, 1.5, 3)])
-RESOLUTION = dict(name='resolution', bars=3, layout='sweep', pictures=[('fire-1x', 100), ('fire', 100)], texts=['Up to 4x the resolution'],
-                  labels=[('Original', (48, 48), dict(boxed=1)), ('4x', (1690, 48), dict(boxed=1))], sweep=((0, 0.5), (0.8, 0.5), (1.5, 0.25), (2.3, 0.75), (2.8, 0.5)))
+              labels=[shape('4:3', 960, 0, 0.5), shape('16:10', 1152, 0.5, 1), shape('16:9', 1284, 1, 1.5), shape('21:9', 1680, 1.5, 3)])
+RESOLUTION = dict(name='resolution', bars=3, layout='sweep', pictures=[('fire-1x', 100), ('fire', 100)], texts=['Up to 8x the resolution'],
+                  labels=[('Original', (48, 48), dict(boxed=1)), ('8x', (1690, 48), dict(boxed=1))], sweep=((0, 0.5), (0.8, 0.5), (1.5, 0.25), (2.3, 0.75), (2.8, 0.5)))
 SIXTY = dict(name='sixty', bars=3, layout='pair', pictures=[('battle-30', 575), ('battle', 575)], crop=(71, 56), texts=['60 fps in battles'],
              labels=[over('Original: 30 fps', LEFT), over('60 fps', RIGHT)], slow=2)
 ZOOM = dict(name='zoom', bars=3, layout='full', pictures=[[('zoom-original', 60, 1), ('zoom-far', 197, 1), ('zoom-near', 334, 1)]],
             texts=['Zoom'], labels=[corner('Original', 0, 1), corner('1/2x', 1, 2), corner('2x', 2, 3)])
 QUICK = dict(name='transition', bars=3, layout='pair', pictures=[('into-original', 10), ('into-quick', 10)], texts=['Quick battle transition'],
              labels=[over('Original', LEFT), over('Quick', RIGHT)], sound=1)
-SPEED = dict(name='speed', bars=3, layout='full', pictures=[('battle-4x', 80)], texts=['Battle Speed\nFights speed up, menu moves at regular speed'])
+SPEED = dict(name='speed', bars=3, layout='full', pictures=[('battle-4x', 80)], texts=['Battle Speed\nFights speed up, menus move at regular speed'])
 FORWARD = dict(name='forward', bars=3, layout='full', pictures=[('forward', 30)], texts=['Fast forward\nMusic plays at the regular pace'])
 BARS = dict(name='bars', bars=2.5, layout='framed', pictures=[('bars', 130)], texts=['HP bars and weaknesses'])
 IDLE = dict(name='idle', bars=2.5, layout='pair', pictures=[('still', 30), ('moving', 30)], crop=(50, 38), texts=['Idle in menus'],
@@ -145,8 +145,8 @@ SHOTS = (OPENING, WIDER, SHAPES, RESOLUTION, SIXTY, ZOOM, QUICK,                
 SHORT = (
     dict(WIDER, name='short-wide', bars=2, pictures=[[('town-original', 70, 0.4), ('town', 125, 1.6)]], fade_in=20, opens=(55, 50),
          labels=[('', (None, 56), dict(logo=1300, start=0.45, slow=3))], texts=[('A native port of Wild Arms', 0.7, 2)]),
-    dict(SHAPES, name='short-shapes', bars=2, pictures=[[('world-4x3', 60, 0.5), ('world', 128, 0.5), ('world-16x10', 197, 0.5), ('world-21x9', 265, 0.5)]],
-         labels=[shape('4:3', 960, 0, 0.5), shape('16:9', 1284, 0.5, 1), shape('16:10', 1152, 1, 1.5), shape('21:9', 1680, 1.5, 2)]),      # 4 bars, then the band
+    dict(SHAPES, name='short-shapes', bars=2, pictures=[[('world-4x3', 60, 0.5), ('world-16x10', 128, 0.5), ('world', 197, 0.5), ('world-21x9', 265, 0.5)]],
+         labels=[shape('4:3', 960, 0, 0.5), shape('16:10', 1152, 0.5, 1), shape('16:9', 1284, 1, 1.5), shape('21:9', 1680, 1.5, 2)]),      # 4 bars, then the band
     dict(RESOLUTION, name='short-resolution', bars=2, pictures=[('fire-1x', 230), ('fire', 230)], sweep=((0, 0.5), (0.5, 0.5), (1.1, 0.25), (1.8, 0.75))),
     dict(SIXTY, name='short-sixty', bars=2),
     dict(QUICK, name='short-transition', bars=2),

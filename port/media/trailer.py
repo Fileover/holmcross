@@ -436,9 +436,11 @@ def shape_of(run):
     return round(720 * w / h / 2) * 2
 
 
-def fitted(layout, i, crop=None):
+def fitted(layout, i, crop=None, run=None):
     """the filter that makes a picture as large as its place, a dot of the console's a whole number of the film's"""
     _, _, w, h = (2 * v for v in PLACES[layout][i])
+    if not crop and layout == 'sweep' and make.length_of(film_of(run))[2] == 1920:      # of 8 x: 8 to 9, and no dot of it may go twice
+        return 'scale=-2:%d:flags=lanczos,crop=%d:%d' % (h, w, h)
     if crop:                                        # 4 to 6 as well; of a picture of 1 x or 4 x
         return 'scale=-2:2880:flags=neighbor,crop=%d:%d:%d:%d,scale=%d:%d:flags=area' % (2 * w, 2 * h, crop[0] * 12, crop[1] * 12, w, h)
     if layout == 'framed':                          # 4 to 6: over 12, so that all are even
