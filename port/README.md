@@ -517,6 +517,7 @@ has what it reads and writes, and waits for the steps that make what it reads, a
 | `ui.h`, `ui.c` | buttons, a list, and which of them has the focus |
 | `draw.h`, `draw.c`, `letters.py` | letters and boxes into plain memory: Noto Sans by stb_truetype, and GNU Unifont for file names in other scripts |
 | `find.h`, `find.c` | looks for the disc image |
+| `app.c`, `trial_load.c` | only in the app for Android: Setup without a window, and what starts the game's library for the trial ("It builds the game") |
 | `installed.h`, `installed.c` | the game that is there already: its version, the list of its files, removing it, and where the last one went |
 | `desktop.h`, `desktop_unix.c`, `desktop_windows.c` | the player's folders and drives, starting the game, Steam, the start menu |
 | `rehearse.c` | the pages without a window, by a script, for the tests |
@@ -2636,7 +2637,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
 
 - `port/docker/`: the build image `wildarms-port` (GCC 12, 32-bit SDL2, and for `achieve.py` curl and openssl); `port/pk` runs a command in it. `Dockerfile.test` adds a
   desktop for `deck.py`, `Dockerfile.windows` the compiler for Windows, `Dockerfile.wine` Wine for `windows.py`, `Dockerfile.wasm` what the 64-bit program needs,
-  `Dockerfile.zig` zig, for the one for Windows, `Dockerfile.test64` its desktop, `Dockerfile.mac` a compiler that knows a Mac, `Dockerfile.android` one that knows Android, `Dockerfile.apk` what makes and looks at an app, without Google's SDK.
+  `Dockerfile.zig` zig, for the one for Windows, `Dockerfile.test64` its desktop, `Dockerfile.mac` a compiler that knows a Mac, `Dockerfile.android` one that knows Android, `Dockerfile.kit` what the app builds the game with, `Dockerfile.apk` what makes and looks at an app, without Google's SDK.
 - `port/android/`: what zig lacks for Android, made of Android's open source, SDL2 for it, the app (`app/`), the test of zig in an app (`zigtest/`), and what makes, checks and sends them; see "The app for Android".
 - `port/names.txt`: where everything of the game lies in the console's memory ("Build and run").
 - `port/layout.ld`: where the variables lie (decision 3).
