@@ -2425,7 +2425,7 @@ the image `wildarms-media` (`port/docker/Dockerfile.media`: the one of the tests
     python3 port/media/index.py build/port/media/out        # the page that shows them, index.html
 
 `make.py trailer` makes the trailer of two minutes and the one of under a minute for a post, `make.py trailer trailer-short` only that one: `trailer/` with 3840 x 2160, 1920 x 1080 and one below 10 MB of each. All that it
-consists of is in `port/media/trailer_script.py`: the films of the game with their options, the shots with their heading, line and length in bars, and which bars of which tune are heard. After a change there only what
+consists of is in `port/media/trailer_script.py`: the films of the game with their options, the shots with their heading and length in bars, and which bars of which tune are heard. After a change there only what
 changed is made anew. After a change of the port `FRESH="two states buttons" make.py trailer` films again what begins with these names (`FRESH=1`: all) and makes both trailers with it: `two` has the second
 screen, `states`, `quick`, `buttons` and `mods` the pages of the port. `make.py trailer zoom states` makes only those shots, `SHEETS=1` only sheets of their films, to choose the pictures from.
 `port/media/trailer.py` does the work. Its windows and letters are the game's, read from the player's disc; the music is a tune of the disc over films in which a mod keeps the music silent, so that only the sounds are heard below it.

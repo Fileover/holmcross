@@ -312,9 +312,11 @@ class Job:
         draw.ellipse((20, 20, size * 4 - 21, size * 4 - 21), fill=(255, 255, 255, 235))
         draw.ellipse((48, 48, size * 4 - 49, size * 4 - 49), fill=(255, 255, 255, 110))
         large.resize((size, size), Image.LANCZOS).save(spot)
-        x, y = ('+'.join('between(n,%d,%d)*%d' % (a, b, place[i] - size // 2) for a, b, place in runs) for i in (0, 1))
-        on = '+'.join('between(n,%d,%d)' % (a, b) for a, b, _ in runs)
-        ffmpeg('-i', '%s.mkv' % film, '-i', spot, '-filter_complex', "[0:v][1:v]overlay=x='%s':y='%s':enable='%s':format=gbrp,format=gbrp" % (x, y, on),
+        # Without a finger the spot lies outside the picture. Not "enable": ffmpeg counts the pictures for that one apart from those for x and y, and then the spot
+        # is in the corner, at 0 0, in the first or the last picture of a touch.
+        away = -2 * size
+        x, y = ('%d+' % away + '+'.join('between(n,%d,%d)*%d' % (a, b, place[i] - size // 2 - away) for a, b, place in runs) for i in (0, 1))
+        ffmpeg('-i', '%s.mkv' % film, '-i', spot, '-filter_complex', "[0:v][1:v]overlay=x='%s':y='%s':format=gbrp,format=gbrp" % (x, y),
                '-c:v', 'libx264rgb', '-preset', 'ultrafast', '-qp', 0, '-g', 60, '%s.mkv' % marked)
         return marked
 

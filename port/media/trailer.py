@@ -114,15 +114,9 @@ def shaded(im, by=6, deep=5):
 
 
 @lru_cache(None)
-def window(heading, lines, shown, wide):
-    """a window with its heading and so many letters of its lines, for it is written as the game's people talk"""
-    high = 7 * 6 + 104 + 72 * len(lines) + 5 * 6
-    im = frame(wide // 6, high // 6).copy()
-    im.alpha_composite(letters(heading, YELLOW, 9), (60, 42))
-    for i, line in enumerate(lines):
-        if shown > 0:
-            im.alpha_composite(letters(line[:shown], WHITE, 6), (60, 42 + 104 + 72 * i))
-        shown -= len(line)
+def window(heading):
+    im = frame(-(-(len(heading) * STEP * 9 + 120) // 6), 30).copy()
+    im.alpha_composite(letters(heading, YELLOW, 9), (60, 40))
     return shaded(im)
 
 
@@ -136,29 +130,13 @@ def label(text, boxed):
     return shaded(im)
 
 
-def large(text, by):
-    """for the name of the port: gold from above to below, with a dark edge"""
-    each = []
-    for letter in text:                             # close together, each as wide as it is
-        dots = letters(letter, WHITE, 1)
-        dots = Image.composite(dots.convert('L').point(lambda v: 255 * (v > 100)), Image.new('L', dots.size), dots.getchannel('A'))
-        left, _, right, _ = dots.getbbox()
-        each.append(dots.crop((left, 0, right, dots.height)))
-    body = Image.new('L', (sum(im.width + 1 for im in each) - 1, LETTER_H))
-    at = 0
-    for im in each:
-        body.paste(im, (at, 0))
-        at += im.width + 1
-    im = Image.new('RGBA', (body.width + 4, body.height + 4))
-    for dx in range(4):
-        for dy in range(4):
-            im.paste((38, 22, 8, 255), (dx, dy), body)
-    gold = Image.new('RGBA', body.size)
-    for y in range(body.height):
-        up = max(0, min(1, y / 10))
-        ImageDraw.Draw(gold).line((0, y, body.width, y), fill=(round(255 - 50 * up), round(236 - 96 * up), round(160 - 120 * up), 255))
-    im.paste(gold, (1, 1), body)
-    return im.resize((im.width * by, im.height * by), Image.NEAREST)
+@lru_cache(None)
+def logo(wide):
+    """the port's name in stone, as on its icon"""
+    maker, file = Path('port/tools/makeicon.py'), WORK / ('logo-%d.png' % wide)
+    if not file.exists() or file.stat().st_mtime < maker.stat().st_mtime:
+        subprocess.run([sys.executable, maker, '--line', str(wide), file], check=True)
+    return Image.open(file).convert('RGBA')
 
 
 # ===== Where the pictures are =====
@@ -168,15 +146,16 @@ PLACES = {
     'full': [(0, 0, W, H)],
     'sweep': [(0, 0, W, H), (0, 0, W, H)],
     'framed': [(318, 34, 1284, 720)],
+    'shapes': [(0, 34, W, 720)],                    # one after the other, each as wide as it is, in a frame that follows
     'pair': [(64, 190, 856, 480), (1000, 190, 856, 480)],
     'screens': [(1012, 24, 856, 480), (1130, 520, 620, 540)],
 }
-TEXT_Y, TEXT_W, SIDE_W = 792, 1620, 900
+TEXT_Y = 834
 
 
 @lru_cache(None)
-def ground(layout):
-    """what is around the pictures: the inside of the game's window, dark, and the border of one around each picture"""
+def ground(layout, wide=0):
+    """what is around the pictures: the inside of the game's window, dark, and the border of one around each picture; wide: of the one that "shapes" shows"""
     if layout in ('full', 'sweep'):
         return Image.new('RGBA', (W, H))
     _, sheet, colours = art()
@@ -188,7 +167,7 @@ def ground(layout):
     for x in range(0, W, 96):
         for y in range(0, H, 96):
             im.paste(tile, (x, y))
-    for x, y, w, h in PLACES[layout]:
+    for x, y, w, h in [((W - wide) // 2, 34, wide, 720)] if wide else PLACES[layout]:
         rim = 24 if layout != 'screens' else 6
         if layout == 'screens':
             ImageDraw.Draw(im).rectangle((x - 12, y - 12, x + w + 11, y + h + 11), fill=(10, 10, 12, 255), outline=(70, 72, 80, 255), width=3)
@@ -200,9 +179,9 @@ def ground(layout):
 
 # ===== The layer =====
 
-def steps(n, start, end):
-    """how much of a window is there, 0 to FADE"""
-    return max(0, min(FADE, n - start, end - n))
+def steps(n, start, end, slow=1):
+    """how much of a window is there, 0 to FADE; slow: it takes so many times as long to come"""
+    return max(0, min(FADE, (n - start) // slow, end - n))
 
 
 class Layer:
@@ -216,11 +195,9 @@ class Layer:
         s = self.shot
         parts = []
         for t in s.texts:
-            much = steps(n, t.start, t.end)
-            shown = max(0, min(sum(map(len, t.lines)), n - t.start - FADE + 2))
-            parts.append((much, shown if much else 0))
+            parts.append(steps(n, t.start, t.end))
         for t in s.labels:
-            parts.append((steps(n, t.start, t.end),))
+            parts.append(steps(n, t.start, t.end, t.slow))
         fade = 0
         if s.fade_in and n < s.fade_in:
             fade = 255 - 255 * n // s.fade_in
@@ -232,7 +209,7 @@ class Layer:
             opened = round((at * at * (3 - 2 * at)) * 240)
         if s.layout == 'sweep':
             divider = s.divider(n)
-        return tuple(parts), fade, opened, divider
+        return tuple(parts), fade, opened, divider, s.shape(n)
 
     def picture(self, n):
         state = self.state(n)
@@ -242,9 +219,9 @@ class Layer:
             self.made = {state: self.draw(*state).tobytes()}
         return self.made[state]
 
-    def draw(self, parts, fade, opened, divider):
+    def draw(self, parts, fade, opened, divider, wide):
         s = self.shot
-        im = ground(s.layout).copy()
+        im = ground(s.layout, wide).copy()
         draw = ImageDraw.Draw(im)
         if s.dim:
             draw.rectangle((0, 0, W, H), fill=(0, 0, 0, s.dim))
@@ -255,12 +232,12 @@ class Layer:
                     draw.rectangle(box, fill=(0, 0, 0, 255))
         if divider >= 0:
             draw.rectangle((divider - 3, 0, divider + 2, H), fill=(240, 240, 240, 255))
-        for t, (much, shown) in zip(s.texts, parts):
+        for t, much in zip(s.texts, parts):
             if much:
-                self.put(im, window(t.heading, t.lines, shown, t.wide), t.x, t.y, much)
-        for t, (much,) in zip(s.labels, parts[len(s.texts):]):
+                self.put(im, window(t.heading), t.x, t.y, much)
+        for t, much in zip(s.labels, parts[len(s.texts):]):
             if much:
-                self.put(im, large(t.text, t.by) if t.by else label(t.text, t.boxed), t.x, t.y, much)
+                self.put(im, logo(t.logo) if t.logo else label(t.text, t.boxed), t.x, t.y, much)
         if fade:
             im.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, fade)))
         return im
@@ -278,22 +255,20 @@ class Layer:
 # ===== The shots =====
 
 class Text:
-    def __init__(self, heading, lines, start, end, layout):
-        self.heading, self.lines = heading, (lines,) if isinstance(lines, str) else tuple(lines)
-        self.start, self.end = start, end
-        self.x, self.y, self.wide = 54, TEXT_Y, SIDE_W
-        if layout != 'screens':
-            longest = max(9 * len(heading), *(6 * len(line) for line in self.lines)) * STEP + 120
-            self.wide = max(TEXT_W, -(-longest // 6) * 6)
-            self.x = (W - self.wide) // 2
-        room = (self.wide - 120) // STEP
-        assert len(heading) * 9 <= room + 9 and all(len(line) * 6 <= room + 6 for line in self.lines), 'too long: %s %s' % (heading, self.lines)
-        self.y = 240 if layout == 'screens' else TEXT_Y - 72 * (len(self.lines) - 1)
+    """a window with a heading, below the picture, or beside two screens"""
+
+    def __init__(self, heading, start, end, layout):
+        self.heading, self.start, self.end = heading, start, end
+        wide = len(heading) * STEP * 9 + 120
+        room = PLACES[layout][0][0] if layout == 'screens' else W
+        assert wide <= room - 40, 'too long: %s' % heading
+        self.x, self.y = (room - wide) // 2, 440 if layout == 'screens' else TEXT_Y
 
 
 class Label:
-    def __init__(self, text, x, y, start=0, end=1 << 30, boxed=0, by=0):
-        self.text, self.x, self.y, self.start, self.end, self.boxed, self.by = text, x, y, start - FADE if start == 0 else start, end, boxed, by
+    def __init__(self, text, x, y, start=0, end=1 << 30, boxed=0, logo=0, slow=1):
+        self.text, self.x, self.y, self.start, self.end, self.boxed, self.logo, self.slow = \
+            text, x, y, start - FADE if start == 0 else start, end, boxed, logo, slow
 
 
 class Shot:
@@ -305,10 +280,10 @@ class Shot:
             sound, slow, dim, fade_in, fade_out, opens, sweep, crop, loud
         at = lambda bar: round(bar * script.BAR * SECOND)                   # noqa: E731
         self.texts = []
-        for one in texts:                           # (heading, lines) for all of it, or with the bars from which to which
-            heading, lines, *when = one
+        for one in texts:                           # a heading for all of it, or (heading, from which bar, to which)
+            heading, *when = [one] if isinstance(one, str) else one
             a, b = when or (0, bars)
-            self.texts.append(Text(heading, lines, at(a) + 12, min(at(b), self.frames) - 8, layout))
+            self.texts.append(Text(heading, at(a) + 12, min(at(b), self.frames) - 8, layout))
         self.labels = []
         for one in labels:
             text, where, *more = one
@@ -328,6 +303,16 @@ class Shot:
             run, first, n = some[-1]
             some[-1] = run, first, n + left
             self.parts.append(some)
+
+    def shape(self, n):
+        """how wide the picture is that "shapes" shows then"""
+        if self.layout != 'shapes':
+            return 0
+        for run, _, length in self.parts[0]:
+            n -= length
+            if n < 0:
+                break
+        return shape_of(run)
 
     def divider(self, n):
         """where the line between two pictures is: (bar, share of the width), ... with a soft way between them"""
@@ -432,6 +417,13 @@ def film_of(run):
     return WORK / ('run-%s.mkv' % run)
 
 
+@lru_cache(None)
+def shape_of(run):
+    """how wide a film is when it is 720 high, in dots of 1920 x 1080"""
+    _, w, h = make.length_of(film_of(run))
+    return round(720 * w / h / 2) * 2
+
+
 def fitted(layout, i, crop=None):
     """the filter that makes a picture as large as its place, a dot of the console's a whole number of the film's"""
     _, _, w, h = (2 * v for v in PLACES[layout][i])
@@ -439,7 +431,25 @@ def fitted(layout, i, crop=None):
         return 'scale=-2:2880:flags=neighbor,crop=%d:%d:%d:%d,scale=%d:%d:flags=area' % (2 * w, 2 * h, crop[0] * 12, crop[1] * 12, w, h)
     if layout == 'framed':                          # 4 to 6: over 12, so that all are even
         return 'scale=-2:%d:flags=neighbor,scale=-2:%d:flags=area' % (2 * h, h) + ',crop=%d:%d' % (w, h)
+    if layout == 'shapes':
+        return 'null'                               # joined() has done it
     return "scale=-2:%d:flags=neighbor,crop='min(iw,%d)':%d,pad=%d:%d:(ow-iw)/2:0" % (h, w, h, w, h)
+
+
+def joined(shot):
+    """the films of "shapes" as one, each as large as its place and in the middle of black. Each is cut by itself: ffmpeg would keep all of them in memory"""
+    some = shot.parts[0]
+    _, _, w, h = (2 * v for v in PLACES['shapes'][0])
+    pieces, listed, whole = [], WORK / ('shot-%s.txt' % shot.name), WORK / ('shot-%s-joined.mkv' % shot.name)
+    for i, (run, first, n) in enumerate(some):
+        pieces.append(WORK / ('shot-%s-%d.mkv' % (shot.name, i)))
+        make.ffmpeg('-ss', '%.5f' % (max(0, first - 0.5) / SECOND), '-i', film_of(run), '-vf', 'scale=-2:%d:flags=neighbor,scale=-2:%d:flags=area,pad=%d:%d:(ow-iw)/2:0' % (2 * h, h, w, h), '-frames:v', n, '-an',
+                    '-c:v', 'libx264rgb', '-preset', 'ultrafast', '-qp', 0, '-threads', 3, pieces[-1])
+    listed.write_text(''.join("file '%s'\n" % piece.name for piece in pieces))
+    make.ffmpeg('-f', 'concat', '-safe', 0, '-i', listed, '-c', 'copy', whole)
+    for piece in pieces:
+        piece.unlink()
+    return whole
 
 
 def compose(shot, sizes):
@@ -452,11 +462,12 @@ def compose(shot, sizes):
     if noted.exists() and noted.read_text() == key + str(sizes):
         return
     inputs, graph, layers = [], '', []
-    for i, some in enumerate(shot.parts):
-        for run, first, n in some:
+    parts = [[(joined(shot), 0, shot.frames)]] if shot.layout == 'shapes' else [[(film_of(run), first, n) for run, first, n in some] for some in shot.parts]
+    for i, some in enumerate(parts):
+        for film, first, n in some:
             taken = -(-n // shot.slow)
             graph += '[%d:v]settb=1001/60000,setpts=N,trim=end_pts=%d,setpts=%d*N,format=gbrp[t%d];' % (len(inputs), taken, shot.slow, len(inputs))
-            inputs.append((film_of(run), max(0, first - 0.5) / SECOND))
+            inputs.append((film, max(0, first - 0.5) / SECOND))
         numbers = range(len(inputs) - len(some), len(inputs))
         graph += ''.join('[t%d]%s[f%d];' % (k, fitted(shot.layout, i, shot.crop), k) for k in numbers)
         graph += ''.join('[f%d]' % k for k in numbers) + 'concat=n=%d:v=1:a=0,settb=1001/60000,fps=60000/1001:start_time=0,tpad=stop=8:stop_mode=clone[p%d];' % (len(some), i)

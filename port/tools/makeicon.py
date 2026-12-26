@@ -3,6 +3,7 @@
 
     port/tools/makeicon.py                                      all that lie in the source: Windows' (port/sys/windows/wildarms.ico), Linux' and the Mac's (port/package/)
     port/tools/makeicon.py --android GROUND.png FIGURE.png      for make-apk.sh: a launcher moves these two over each other and cuts them to a shape of its own
+    port/tools/makeicon.py --line DOTS FILE.png                 the name on one line, so many dots wide, for the trailer
 
 The name, cut into a slab of sandstone, in the manner of the game's title (user, 2026-12-26). It is our own drawing: the letters are the shapes below, the stone is
 reckoned, and nothing of the game's pictures is in it. A small icon has the first letter alone.
@@ -98,10 +99,10 @@ def write(mask, word, x, y, wide, high):
         x += (width + GAP) * unit
 
 
-def crumble(mask, seed, by):
+def crumble(mask, seed, by, cells=28):
     """edges as a chisel leaves them: each dot is taken from a little beside"""
     size = len(mask)
-    across, down = cloud(size, 28, 3, seed), cloud(size, 28, 3, seed + 50)
+    across, down = cloud(size, cells, 3, seed), cloud(size, cells, 3, seed + 50)
     return [[mask[min(size - 1, max(0, int(y + (down[y][x] - .5) * by)))][min(size - 1, max(0, int(x + (across[y][x] - .5) * by)))] for x in range(size)] for y in range(size)]
 
 
@@ -110,23 +111,23 @@ def mix(a, b, t):
     return [p + (q - p) * t for p, q in zip(a, b)]
 
 
-def slab(size, words, rim, only=None):
-    """rows of (r, g, b, a). words: (text, x, y, width, height) in thousandths. only: 'stone' or 'letters', for Android"""
+def slab(size, words, rim, only=None, grain=1):
+    """rows of (r, g, b, a). words: (text, x, y, width, height) in thousandths. rim: the stone's outline, a polygon, or None for all of it. grain: how many times as fine the stone is. only: 'stone' or 'letters', for Android"""
     k = size / 1000
     mask = [[0.] * size for _ in range(size)]
     for text, x, y, wide, high in words:
         write(mask, text, x * k, y * k, wide * k, high * k)
-    mask = soften(crumble(mask, 7, 13 * k), 1)
+    mask = soften(crumble(mask, 7, 13 * k / grain, 28 * grain), 1)
     shadow = soften(mask, max(1, round(7 * k)))
     if rim:
         body = [[0.] * size for _ in range(size)]
-        fill(body, [(p * k, q * k) for p, q in ((26, 40), (190, 26), (700, 34), (742, 62), (800, 50), (836, 24), (930, 28), (972, 78), (966, 500), (976, 930), (940, 974), (420, 966), (60, 976), (28, 940), (34, 520))], 1.)
-        body = soften(crumble(body, 31, 46 * k), 1)
+        fill(body, [(p * k, q * k) for p, q in rim], 1.)
+        body = soften(crumble(body, 31, 46 * k / grain, 28 * grain), 1)
     else:
         body = [[1.] * size for _ in range(size)]
     border = soften(body, max(1, round(9 * k)))
-    large, fine, spots = cloud(size, 4, 6, 100), cloud(size, 40, 4, 200), cloud(size, 5, 3, 300)
-    off, far = max(1, round(9 * k)), max(1, round(3 * k))
+    large, fine, spots = cloud(size, 4 * grain, 6, 100), cloud(size, 40 * grain, 4, 200), cloud(size, 5 * grain, 3, 300)
+    off, far = max(1, round(9 * k)), max(1, round(3 * k / grain))
     rows = []
     for y in range(size):
         row = []
@@ -171,6 +172,8 @@ def smaller(rows, size):
     return done
 
 
+SQUARE = ((26, 40), (190, 26), (700, 34), (742, 62), (800, 50), (836, 24), (930, 28), (972, 78), (966, 500), (976, 930), (940, 974), (420, 966), (60, 976), (28, 940), (34, 520))
+STRIP = ((20, 372), (180, 362), (470, 368), (500, 384), (540, 378), (566, 360), (900, 364), (980, 380), (976, 500), (984, 628), (950, 640), (610, 634), (590, 622), (420, 638), (60, 640), (18, 626), (24, 510))
 NAME = [('HOLM', 92, 130, 816, 352), ('CROSS', 92, 528, 816, 352)]
 LETTER = [('H', 210, 130, 580, 740)]
 masters = {}
@@ -179,7 +182,7 @@ masters = {}
 def draw(size):
     words = LETTER if size < 48 else NAME
     if id(words) not in masters:
-        masters[id(words)] = slab(512 if words is LETTER else MASTER, words, True)
+        masters[id(words)] = slab(512 if words is LETTER else MASTER, words, SQUARE)
     return smaller(masters[id(words)], size)
 
 
@@ -200,8 +203,8 @@ def bitmap(rows):
 
 def android(ground, figure):
     words = [('HOLM', 266, 304, 468, 188), ('CROSS', 266, 512, 468, 188)]
-    open(ground, 'wb').write(png(slab(ANDROID, [], False)))
-    open(figure, 'wb').write(png(slab(ANDROID, words, False, 'letters')))
+    open(ground, 'wb').write(png(slab(ANDROID, [], None)))
+    open(figure, 'wb').write(png(slab(ANDROID, words, None, 'letters')))
 
 
 def windows(path, sizes=(16, 20, 24, 32, 40, 48, 64, 128, 256)):
@@ -231,6 +234,9 @@ def mac(path):
 
 if sys.argv[1:2] == ['--android']:
     android(*sys.argv[2:4])
+elif sys.argv[1:2] == ['--line']:
+    drawn = slab(int(sys.argv[2]), [('HOLMCROSS', 62, 404, 876, 194)], STRIP, None, 3)
+    open(sys.argv[3], 'wb').write(png([row for row in drawn if any(dot[3] for dot in row)]))
 else:
     windows('port/sys/windows/wildarms.ico')
     mac('port/package/mac/Holmcross.icns')
