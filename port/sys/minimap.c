@@ -21,6 +21,7 @@
 // it hides the small one and shows it again. The game does not get it, but only where it does something: in
 // a menu or a battle such a button is what it always was. Two exceptions. One that a save has as the only one of an action stays the
 // game's (as in forward.c). And pressed with others of the six that lead back to the title it is the game's too.
+#include <stdlib.h>
 #include <string.h>
 #include "port.h"
 #include "largemap.h"
@@ -125,9 +126,10 @@ static mapDrawing_t Drawing( void )
 
 typedef struct {
     int         w, h, by;                       // of the console's dots, by times as many each; w 0: there is none
-    unsigned    dots[SMALL_W * FINE_MOST * SMALL_H * FINE_MOST];
+    int         room;                           // by of the largest that fits into the two below
+    unsigned    *dots;
     int         countW;                         // of the strip with the counters, COUNT_H high; 0: there is none
-    unsigned    count[SMALL_W * FINE_MOST * COUNT_H * FINE_MOST];
+    unsigned    *count;
 } small_t;
 
 static small_t      smalls[3];
@@ -184,6 +186,15 @@ static void DrawSmall( void )
     int                 allW = ( part->x1 - part->x0 ) * size, allH = ( part->z1 - part->z0 ) * size;
     mapDrawing_t        to = Drawing();
 
+    if ( next->room < by ) {
+        free( next->dots );
+        next->dots = malloc( SMALL_W * by * ( SMALL_H + COUNT_H ) * by * sizeof( *next->dots ) );
+        if ( !next->dots ) {
+            Port_Stop( "no memory for the small map" );
+        }
+        next->count = next->dots + SMALL_W * by * SMALL_H * by;
+        next->room = by;
+    }
     to.dots = next->dots;
     to.size = size;
     to.mark = 3 * by;

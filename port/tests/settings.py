@@ -288,7 +288,7 @@ def file_order():
               play='change.play,row=%d,steps=1,picture=build/port/settings/file_order' % line_of('volume'))
     assert 'volume is 10 now' in log, 'not changed'
     assert re.sub(' +#.*', '', path.read_text()) == text.replace('volume = 3', 'volume = 10'), path.read_text()
-    for wrong in '--volume=11', '--volume=', '--scale=2', '--resolution=5', '--aspect=4:4', '--field-zoom=3', '--screen=16:9', '--settings=':
+    for wrong in '--volume=11', '--volume=', '--scale=2', '--resolution=9', '--aspect=4:4', '--field-zoom=3', '--screen=16:9', '--settings=':
         code = subprocess.run([PROGRAM, '--headless', wrong], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
         assert code == 1, wrong + ' is taken'
     return 'the command line, then the file, then the defaults; only what the menu changes is written'
