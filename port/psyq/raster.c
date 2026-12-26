@@ -11,6 +11,7 @@
 // - A texel times a colour counts 0x80 as 1. Texel 0 is not drawn. Bit 15 of a texel says whether it blends, when the
 //   primitive is semi-transparent.
 // - Dithering is only for what is shaded: gouraud or a texture times a colour, never for rectangles.
+#include <stdlib.h>
 #include <string.h>
 #include "port.h"
 #include "raster.h"
@@ -35,7 +36,7 @@
 #define MODE_PAGE       0x9FF           // what a textured polygon brings itself
 
 static unsigned short   (*memory)[VRAM_W] = vram;       // where the textures are, and where the dots go
-static rowSpace_t       spaces[ROWS_THREADS];           // the first is the game's thread's
+static rowSpace_t       *spaces;                        // ROWS_THREADS; the first is the game's thread's
 
 /* ===== A row of dots ===== */
 
@@ -214,10 +215,23 @@ static void FindSet( void )
 
 static int              isAtOnce;               // it cannot wait: its colour table will not
 
+static void MakeSpaces( void )
+{
+    char *at = realloc( NULL, ROWS_THREADS * sizeof( *spaces ) + 15 );
+
+    if ( !at ) {
+        Port_Stop( "no memory to draw in" );
+    }
+    spaces = (rowSpace_t *)( at + ( -(unsigned long)at & 15 ) );    // dots.h wants it, and not every malloc gives that
+}
+
 static void SetPaint( paint_t *p, int code, unsigned clut )
 {
     int                     depth = draw.mode >> 7 & 3;
 
+    if ( !spaces ) {
+        MakeSpaces();
+    }
     FindSet();
     isAtOnce = 0;
     p->clipX0 = draw.clipX0;

@@ -85,7 +85,7 @@ the opening film, the title. Options, most of them for tests:
 | `--wav=FILE` | writes what sounds to a file, also without a device or a window; with `--fast` the same file every time |
 | `--sound-twins` | with `--fast` and `--skip-intro`: runs the original's sound library beside the port's, see "Sound" |
 | `--film-twins=FILE` | unpacks a film of the disc also with the original's code, compares, and ends; see "Films" |
-| `--resolution=N` | 1 (the console's, the default) to 4: so many times the dots across and down, see "A higher resolution" |
+| `--resolution=N` | 1 (the console's, the default) to 8: so many times the dots across and down, see "A higher resolution" |
 | `--aspect=SHAPE` | `4:3` (the default), `16:10`, `16:9` or `screen`: a wider picture, see "A wider picture" |
 | `--fill-strips`, `--no-fill-strips` | the 8 rows above and below that the original leaves black are drawn too, see "The black strips above and below" |
 | `--field-zoom=N`, `--world-zoom=N` | `1/2`, `2/3`, `original` (the default), `4/3`, `3/2` or `2`: the places, and the world map, from farther off or nearer, see "How near the view is" |
@@ -633,7 +633,7 @@ of a save. On the last two a line at the bottom, "Settings" and "Save states" wi
 | | Black strips | `strips = original` or `filled` | original: black above and below the picture |
 | | Location zoom | `fieldzoom = 1/2`, `2/3`, `original`, `4/3`, `3/2` or `2` | original |
 | | World map zoom | `worldzoom =` the same | original |
-| | Resolution | `resolution = 1` to `4` | 1: as the original |
+| | Resolution | `resolution = 1` to `8` | 1: as the original |
 | | Smooth movement | `smooth = on` or `off` | on; does something from resolution 2 x on |
 | | Dithering | `dithering = on` or `off` | on |
 | | 60 fps | `sixty = off` or `on` | off: 30 pictures a second, as the original |
@@ -878,7 +878,7 @@ faces differ in the last step.
 
 ## A higher resolution
 
-The option "Resolution" draws polygons with 2, 3 or 4 times as many dots across and down. Without it nothing changes, to the dot.
+The option "Resolution" draws polygons with 2 to 8 times as many dots across and down. Without it nothing changes, to the dot.
 
 **The way.** `raster.c` goes on drawing everything into the console's video memory. With the option on it draws the same primitive a
 second time, into a finer picture beside it, and the window shows that one. The reasons, against drawing with the graphics card:
@@ -893,7 +893,7 @@ second time, into a finer picture beside it, and the window shows that one. The 
 **What gets sharper:** in battles the models, the ground, shadows, rings, rays, and sprites that turn or are enlarged; the view of the
 world from the air; and slanted lines. Textures that lie slanted or far away show more of their dots. **What does not:** pictures made
 of dots. Maps, the world map on foot, people, letters, windows, icons and the title are drawn dot for dot and stay blocks of 2 x 2 to
-4 x 4 on exactly the same places; no filter goes over them. Films and the screens of 640 x 480 are shown as they are: they already
+8 x 8 on exactly the same places; no filter goes over them. Films and the screens of 640 x 480 are shown as they are: they already
 have the dots.
 
 **How it works**
@@ -915,8 +915,8 @@ have the dots.
   still stands there when it is drawn. The game never sees it. Flat pictures ignore it, or their dots would no longer lie on whole
   blocks. It is an option of its own because it changes how things move, not only how sharp they are.
 
-**Changing it** takes effect with the next picture, at any moment, also over a battle. The finer picture takes 4, 9 or 16 MB of
-memory, the fractions of the corners 8 MB.
+**Changing it** takes effect with the next picture, at any moment, also over a battle. The finer picture takes up to 4 MB of
+memory at 2 x, 16 at 4 x and 64 at 8 x (only what is drawn in counts), the fractions of the corners 8 MB.
 
 **A machine that is too slow.** The game never slows down for it: when five of sixteen pictures are late and drawing is the larger part of the
 time, the resolution goes one step down until there is room again for at least ten seconds (twice as long each time that fails). The log says
@@ -1153,7 +1153,7 @@ memory, log and save states are the same as without it (`port/tests/zoom.py`).
 | 2 x | half | all |
 
 **Why these.** Tiles and figures are made of dots, and those have to stay as large as each other. A dot of the ground is zoom times resolution dots of the picture, so only steps come into question that make this a whole number at one of the
-resolutions up to 4 x. While such a step is in use the picture has the next resolution that suits it, whatever is set (`zoomFiner`): with 1/2 x at resolution 1 x or 2 x it is 2 x, with 2/3 x 3 x. Set to 4 x, 2/3 x and
+resolutions up to 4 x, or up to what is set when that is more. While such a step is in use the picture has the next resolution that suits it, whatever is set (`zoomFiner`): with 1/2 x at resolution 1 x or 2 x it is 2 x, with 2/3 x 3 x. Set to 4 x, 2/3 x and
 4/3 x have 3 x. On the world map the game itself draws the ground through its camera, a little larger than its tiles are, and in flight as a sheet that bends: there dots are not even in the original either.
 
 **What the port draws** (`port/game/zoom.c`, `port/psyq/zoomed.c`). After a frame's work and before its drawing the game's own functions draw all that is seen from there, as with a wider picture: the tiles block by block, the figures

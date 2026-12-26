@@ -558,7 +558,7 @@ void Music_GiveKept( const void *from, unsigned size );     // before Music_Take
 
 /* ===== The finer picture (fine.c), and drawing in it (port/psyq/finer.c) ===== */
 
-#define FINE_MOST           4
+#define FINE_MOST           8
 
 extern int              resolution;                 // the setting: 0 to FINE_MOST - 1, one less than the factor
 extern int              fineBy;                     // the factor in force; 1: there is no finer picture

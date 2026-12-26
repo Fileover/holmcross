@@ -46,6 +46,12 @@ void Log_Print( logKind_t kind, const char *format, ... )
 {
 }
 
+void Port_Stop( const char *format, ... )
+{
+    puts( format );
+    exit( 2 );
+}
+
 void *Program_Memory( unsigned size )
 {
     return calloc( 1, size );

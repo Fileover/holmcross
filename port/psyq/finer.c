@@ -316,9 +316,13 @@ void Finer_BlockRow( const paint_t *p, int x, int y, int count, const unsigned s
         Widen( lit, colour, count, 3 );
         Widen( texels, from, count, 3 );
         break;
-    default:
+    case 4:
         Widen( lit, colour, count, 4 );
         Widen( texels, from, count, 4 );
+        break;
+    default:
+        Widen( lit, colour, count, fineBy );
+        Widen( texels, from, count, fineBy );
         break;
     }
     for ( i = 0; i < fineBy; i++ ) {

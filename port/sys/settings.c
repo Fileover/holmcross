@@ -55,7 +55,8 @@ static const choice_t aspects[] = {
 };
 static const choice_t resolutions[] = {
     { "1", "Original", "--resolution=1" }, { "2", "2 x", "--resolution=2" }, { "3", "3 x", "--resolution=3" },
-    { "4", "4 x", "--resolution=4" }, {}
+    { "4", "4 x", "--resolution=4" }, { "5", "5 x", "--resolution=5" }, { "6", "6 x", "--resolution=6" },
+    { "7", "7 x", "--resolution=7" }, { "8", "8 x", "--resolution=8" }, {}
 };
 static const choice_t zooms[] = {
     { "1/2", "1/2 x", "--field-zoom=1/2" }, { "2/3", "2/3 x", "--field-zoom=2/3" }, { "original", "Original", "--field-zoom=original" },
