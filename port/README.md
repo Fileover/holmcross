@@ -1235,7 +1235,8 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
   - **Whose skills, equipment, plan or status**: the icons become dark and a member is tapped. Once in there, an arrow at each end of the head goes to the next member, as L1 and R1 do.
   - **For whom**: what is given, what it does and how many are left or what it costs, below the party; for an apple the values that it can raise. For the whole party there is one button.
   - **Trade**: a button of the items and the skills, also in a battle. The next two that are tapped change places. "Back" lets the first one go. "Arrange" is where the game has it: behind "Back" from the items.
-  - **The tools** are a page of rows, one for each member: their tools, and "Leader" for who goes first; for somebody who is elsewhere, "Go to".
+  - **The tools** are a page of rows, one for each member: their card and their tools. A tap on a tool puts it into its owner's hand and makes them the leader, in one go; a tap on a card makes that one the leader with the tool they have (user, 2026-12-26). Whoever stays on a tool reads what it is for, and
+    nobody else leads. The leader's card has a blue edge and says so, the tools they hold have one too, and the light edge is the controller's cursor. What the game refuses, it refuses here with its sound: the member who cannot lead now has a dark card. Somebody who is elsewhere has a card with the place, and a tap goes there.
   - **What stays above**, with the pad below: of Options the screen saver, the controller, the map, the place of the picture, the icon and window editors, and "Load"; the Magic Map; and the port's own pages. The first ones change the picture above, or are a drawing board there; the port's have their own way for every line, and one pad
     works all of them (`port/sys/lowerpad.c`). A button of it is that button of the controller as long as a finger is on it, and one can slide from one direction to the next.
 - **It takes a finger** (user, 2026-12-26), beside the controller, which goes on working. A touch goes through the game's own cursor and buttons (`port/game/lowermenu.c` around `Btl_RunMenu` and `Menu_MoveCursor`), so nothing can be chosen that the controller could not, and it does not matter which buttons the player has given the actions:
@@ -1247,7 +1248,8 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
   | the same, when the game would ask nothing more after it | the first tap puts the cursor there and "OK" appears; a second tap on it or on "OK" chooses it. That is an item or a spell without a target, "Summon Guardian", "Protector" and "High Guardian", the ARM that gets the bullets, and "Auto Equip" |
   | a drag over a list | moves it |
   | the card of a monster or a member, when the game asks for a target | that one; if the game asks for a group or for all, any of them. For all there is also a button in the middle, "All enemies" or "The whole party" |
-  | an icon, a member or a tool of the main menu | the same as with a list: that one, or its help when it is held |
+  | an icon or a member of the main menu | the same as with a list: that one, or its help when it is held |
+  | a tool | its owner holds it and leads. Held, only its help and nobody else leads |
   | the arrows beside a name | the same window for the member before, or the next |
   | "Trade" | the next two that are tapped change places; once more, and they do not |
   | "Back" | what the game's button for back does |

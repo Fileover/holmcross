@@ -222,16 +222,19 @@ finger-lower back
 until running !& 4 max 60
 wait 30
 
-# the tools: up and down by the buttons, a tool and "Leader" by a finger; whoever leads is there on the map
+# the tools: up and down by the buttons, a tool by a finger that stays and one that taps; whoever leads is there on the map
 let leader : gameState+8:2
 finger-lower tools
 until running & 4 max 60
 wait 30
 press down
 wait 8
-finger-lower tool 1                             # Rudy's second one, though the cursor is on Jack
+finger-lower tool 1 45                          # Rudy's second one, though the cursor is on Jack: only to read about it
 wait 16
-finger-lower tool 14
+if running !& 4
+    fail a finger that stays has made somebody the leader
+end
+finger-lower tool 14                            # Cecilia's card
 until running !& 4 max 60
 wait 60
 if leader != 2

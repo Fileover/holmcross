@@ -84,7 +84,8 @@ typedef enum {
     DEED_PREVIOUS,                              // member
     DEED_NEXT,
     DEED_TRADE,                                 // the next two lines that are taken change places; or not after all
-    DEED_TOOL,                                  // number: the member * LOWER_TOOLS and the tool, or behind the tools: that one is to lead
+    DEED_TOOL,                                  // number: the member * LOWER_TOOLS and the tool, or behind the tools: the one they have. That one is to lead
+    DEED_TRY,                                   // the same, but nobody is to lead: one reads what the tool is for
     DEED_MENU,                                  // on a map: the main menu, whichever button opens it,
     DEED_PARTY                                  // and the party menu with the tools
 } lowerDeed_t;
@@ -178,7 +179,7 @@ typedef enum {
 
 #define LOWER_ICONS     9                       // three below each other, then the next three
 #define LOWER_PIECES    5
-#define LOWER_TOOLS     5                       // four and "Leader"
+#define LOWER_TOOLS     5                       // four, and the one that they have
 
 typedef struct {
     int             side;                       // of the picture: 16, or 12

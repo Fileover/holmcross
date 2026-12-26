@@ -84,7 +84,7 @@ static struct {
     s32             padBefore;
     s32             isFirstOfTwo;           // the button has to come a second time
     s32             which;                  // the button comes in the next frame, when this is still asked
-    s32             goesOn, number;         // to another member of the party menu, and then to this tool
+    s32             goesOn, deed, number;   // to another member of the party menu, and then this of that tool
     s32             opens;                  // the bit that was to open a menu
     s32             wasHeld;
 } turn;
@@ -270,6 +270,8 @@ static s32 WithIcon( s32 pad )
     return wish.deed == DEED_CONFIRM ? pad | WANTS_YES : wish.deed == DEED_EXPLAIN ? pad | WANTS_HELP : pad;
 }
 
+// First to the member, as the buttons for up and down would go. There the cursor comes on the tool (Menu_MoveCursor), and in the same frame the game hears the button that
+// says yes: it makes that member the leader, or refuses it. DEED_TRY is without that button.
 static s32 WithTool( s32 pad )
 {
     s32 member = wish.number / LOWER_TOOLS;
@@ -277,7 +279,7 @@ static s32 WithTool( s32 pad )
     if ( member != partyMenuRing.icon ) {
         return ( pad & ~WANTS_MOVES ) | ( member < partyMenuRing.icon ? WANTS_UP : WANTS_DOWN );
     }
-    return wish.number % LOWER_TOOLS == LOWER_TOOLS - 1 ? pad | WANTS_YES : pad & ~WANTS_MOVES;
+    return ( pad & ~WANTS_MOVES ) | ( wish.deed == DEED_TOOL ? WANTS_YES : 0 );
 }
 
 static s32 WithWish( s32 pad )
@@ -290,6 +292,7 @@ static s32 WithWish( s32 pad )
     case DEED_NEXT:
         return ( pad & ~( WANTS_MOVES | WANTS_SWITCH ) ) | WANTS_NEXT;
     case DEED_TOOL:
+    case DEED_TRY:
         return WithTool( pad );
     default:
         break;
@@ -397,7 +400,8 @@ s32 LowerMenu_Begin( lowerMenu_t of, s32 pad )
         padActions = WithWish( padActions );
         turn.isFirstOfTwo = wish.deed == DEED_CONFIRM && !IsRing() && asked.win && CanTrade( asked.win ) && !IsHeld( asked.win ) && trading.win == NULL;
         turn.which = wish.deed == DEED_TAKE ? wish.which : 0;
-        if ( wish.deed == DEED_TOOL ) {
+        if ( wish.deed == DEED_TOOL || wish.deed == DEED_TRY ) {
+            turn.deed = wish.deed;
             turn.goesOn = wish.number / LOWER_TOOLS != partyMenuRing.icon;
             turn.number = wish.number;
             wish.isThere = !turn.goesOn && wish.number % LOWER_TOOLS != LOWER_TOOLS - 1;
@@ -433,7 +437,7 @@ s32 LowerMenu_End( s32 pad )
     } else if ( turn.which && asked.win && turn.which == Which( &asked ) ) {
         LowerMenu_Do( DEED_CONFIRM, 0, turn.which );
     } else if ( turn.goesOn ) {
-        LowerMenu_Do( DEED_TOOL, turn.number, Which( &asked ) );
+        LowerMenu_Do( turn.deed, turn.number, Which( &asked ) );
     }
     return pad;
 }

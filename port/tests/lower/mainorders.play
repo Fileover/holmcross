@@ -287,9 +287,7 @@ if fingers == 1
     finger-lower tools
     until tools != 0 max 60
     wait 30
-    finger-lower tool 6                         # Jack's second tool,
-    wait 12
-    finger-lower tool 9                         # and he leads
+    finger-lower tool 6                         # Jack's second tool, and with it he leads
 else
     press start
     until tools != 0 max 60

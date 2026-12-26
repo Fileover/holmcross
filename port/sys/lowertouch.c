@@ -9,7 +9,8 @@
 //   "Back"                  the button that says no
 //   "Trade"                 the next two lines that are tapped change places
 //   the arrows              the same window for the next member
-//   a tool, "Leader"        whoever has it takes it into their hand; and goes first
+//   a tool                  whoever has it takes it into their hand and leads. Whoever stays on it reads what it is for, and then nobody leads who did not before
+//   the card beside them    that one leads, with the tool they have
 //   the pad                 while a page is open above that has no other below (lowerpad.c): each of its buttons is that of the controller for as long as a finger is on it
 //   "Menu", "Tools"         on the map: they open the main menu and the game's menu with the tools
 // The bar at the top, with the speed and the save states, has its own rules (lowerbar.c).
@@ -236,6 +237,9 @@ static void Hold( int held )
     } else if ( finger.on.what == ON_LINE && held >= TAP_AT_MOST && !finger.isScrolling && !finger.hasExplained ) {
         finger.hasExplained = 1;
         LowerMenu_Do( DEED_CHOOSE, finger.on.number, finger.which );
+    } else if ( finger.on.what == ON_TOOL && held >= TAP_AT_MOST && !finger.hasExplained ) {
+        finger.hasExplained = 1;
+        LowerMenu_Do( DEED_TRY, finger.on.number, finger.which );
     }
 }
 
