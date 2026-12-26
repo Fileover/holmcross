@@ -138,7 +138,7 @@ def contents():
         for name, data in files_in(download.name, download.read_bytes()):
             count, size = count + 1, size + len(data)
             path = name.split(':')[-1]
-            if re.search(r'(^|/)(asm|extracted|disc|build)/|include/psyq/(?!.*README)|\.(bin|cue|chd|mcd|mcr|elf|exe\.elf|png|wav|ixa|ovr|str)$|SCUS|SCPH', path) and not re.search(r'(^|/)(port/include/psyq|tools/zig|tools/wasi)/|^res/', path):
+            if re.search(r'(^|/)(asm|extracted|disc|build)/|include/psyq/(?!.*README)|\.(bin|cue|chd|mcd|mcr|elf|exe\.elf|png|wav|ixa|ovr|str)$|SCUS|SCPH', path) and not re.search(r'(^|/)(port/include/psyq|tools/zig|tools/wasi|tools/android)/|^res/|/Holmcross\.png$', path):
                 finds.append('%s: such a file does not belong here' % name)
             for word in private:
                 if word.encode() in data:
