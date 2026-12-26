@@ -261,6 +261,22 @@ int Fight_Order( int who, int kind, int action, int group, int slot, int force, 
     return 1;
 }
 
+#define MODELS          72              // records at btlModels
+
+static int  modelsBefore;
+
+// The models that effects show now. After a turn there are no more of them than before: one more is an effect that ended without taking its model away,
+// as Heal Blade did, whose sword stayed in the air (user, 2026-12-26).
+static int CountModels( void )
+{
+    int     i, count = 0;
+
+    for ( i = 0; i < MODELS; i++ ) {
+        count += btlModels[i].used && ( btlModels[i].flags & MDLF_SHOWN );
+    }
+    return count;
+}
+
 // Closes the menu, so that the turn begins. alone: only the units with an order act.
 void Fight_Begin( int onlyThem )
 {
@@ -276,6 +292,7 @@ void Fight_Begin( int onlyThem )
     running = 1;
     battleEnded = begun = 0;
     shown = kindCount = 0;
+    modelsBefore = CountModels();
 }
 
 /* ===== The turn ===== */
@@ -422,8 +439,8 @@ void Fight_Report( const char *title )
 
         count += unit != NULL;
     }
-    Log_Always( "battle: %s: goes on, %d units; %d frames seen; overlay %d.%d, effects%s", title, count, shown, effectBin,
-                effectOverlay, text );
+    Log_Always( "battle: %s: goes on, %d units; %d frames seen; overlay %d.%d, effects%s%s", title, count, shown, effectBin,
+                effectOverlay, text, CountModels() > modelsBefore ? "; MODELS LEFT OVER" : "" );
 }
 
 /* ===== What every monster is weak against ===== */
