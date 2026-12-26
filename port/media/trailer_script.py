@@ -30,6 +30,9 @@ RUNS = {
     'town-original': run('town', ORIGINAL, CARD2, TOWN_WALK),
     'town': run('town', WIDE, CARD2, TOWN_WALK),
     'world': run('world', WIDE + ' --world-zoom=1/2', BEST, WORLD_WALK),
+    'world-4x3': run('world', WIDE.replace('428x240', '320x240') + ' --world-zoom=1/2', BEST, WORLD_WALK),
+    'world-16x10': run('world', WIDE.replace('428x240', '384x240') + ' --world-zoom=1/2', BEST, WORLD_WALK),
+    'world-21x9': run('world', WIDE.replace('428x240', '560x240') + ' --world-zoom=1/2', BEST, WORLD_WALK),
     'fire-1x': run('fight', WIDE.replace('resolution=4', 'resolution=1'), BEST, fight(77, 1, FIRE)),
     'fire': run('fight', WIDE, BEST, fight(77, 1, FIRE)),
     'battle': run('fight', WIDE, BEST, CLASH),
@@ -79,10 +82,10 @@ SMALL_HALF = 0                                      # 1: 30 pictures a second in
 
 # ===== The shots =====
 
-# name; bars (2.285 s each); layout: full, sweep (two in step with a line between), framed, pair, screens (an upper and a lower one); pictures: for each place
-# (run, from which of its pictures), or a list of those one after the other, each with its bars; texts: (heading, line[, from which bar, to which]);
+# name; bars (2.285 s each); layout: full, sweep (two in step with a line between), framed, shapes (one after the other, each as wide as it is), pair, screens (an upper and a lower one); pictures: for each place
+# (run, from which of its pictures), or a list of those one after the other, each with its bars; texts: a heading, or (heading, from which bar, to which);
 # crop: only a part of the pictures of a pair, from this place on in the console's dots, 285 x 160 of them;
-# labels: (words, (x, y)[, {start, end, boxed}]) in dots of 1920 x 1080; sound: of which picture, None: none
+# labels: (words, (x, y)[, {start, end, boxed, logo, slow}]) in dots of 1920 x 1080; logo: the name in stone instead, so wide; slow: it comes so many times as slowly; sound: of which picture, None: none
 
 LEFT, RIGHT = 492, 1428                             # the middles of a pair
 
@@ -95,54 +98,62 @@ def corner(text, start, end):
     return text, (48, 48), dict(start=start, end=end, boxed=1)
 
 
-OPENING = dict(name='original', bars=3, layout='full', pictures=[('town-original', 70)], texts=[('Wild Arms, 1996', 'The original picture, in 4:3')], fade_in=50)
-WIDER = dict(name='wide', bars=3, layout='full', pictures=[('town', 481)], texts=[('Widescreen', "16:9, 16:10 or your screen's shape")], opens=(6, 80))
-TITLE = dict(name='title', bars=2, layout='full', pictures=[('world', 60)], dim=90, texts=[('A native port of Wild Arms', 'Built from a matching decompilation')],
-             labels=[('Holmcross', (None, 300), dict(by=24))])
-RESOLUTION = dict(name='resolution', bars=3, layout='sweep', pictures=[('fire-1x', 100), ('fire', 100)], texts=[('Up to 4x the resolution', 'The same battle, four times as fine')],
+def shape(text, wide, start, end):
+    return text, ((1920 - wide) // 2 + 30, 64), dict(start=start, end=end, boxed=1)
+
+
+OPENING = dict(name='original', bars=2, layout='full', pictures=[('town-original', 70)], fade_in=50)
+WIDER = dict(name='wide', bars=3, layout='full', pictures=[('town', 344)], opens=(6, 80), labels=[('', (None, 56), dict(logo=1300, start=0.1, slow=6))],
+             texts=[('A native port of Wild Arms', 0.8, 3)])
+SHAPES = dict(name='shapes', bars=3, layout='shapes', pictures=[[('world-4x3', 60, 0.5), ('world', 128, 0.5), ('world-16x10', 197, 0.5), ('world-21x9', 265, 1.5)]],
+              texts=['Fits your screen'],
+              labels=[shape('4:3', 960, 0, 0.5), shape('16:9', 1284, 0.5, 1), shape('16:10', 1152, 1, 1.5), shape('21:9', 1680, 1.5, 3)])
+RESOLUTION = dict(name='resolution', bars=3, layout='sweep', pictures=[('fire-1x', 100), ('fire', 100)], texts=['Up to 4x the resolution'],
                   labels=[('Original', (48, 48), dict(boxed=1)), ('4x', (1690, 48), dict(boxed=1))], sweep=((0, 0.5), (0.8, 0.5), (1.5, 0.25), (2.3, 0.75), (2.8, 0.5)))
-SIXTY = dict(name='sixty', bars=3, layout='pair', pictures=[('battle-30', 575), ('battle', 575)], crop=(71, 56), texts=[('60 fps in battles', 'Here both at half the speed')],
+SIXTY = dict(name='sixty', bars=3, layout='pair', pictures=[('battle-30', 575), ('battle', 575)], crop=(71, 56), texts=['60 fps in battles'],
              labels=[over('Original: 30 fps', LEFT), over('60 fps', RIGHT)], slow=2)
 ZOOM = dict(name='zoom', bars=3, layout='full', pictures=[[('zoom-original', 60, 1), ('zoom-far', 197, 1), ('zoom-near', 334, 1)]],
-            texts=[('Zoom', 'Towns and the world, near or far')], labels=[corner('Original', 0, 1), corner('1/2x', 1, 2), corner('2x', 2, 3)])
-QUICK = dict(name='transition', bars=3, layout='pair', pictures=[('into-original', 10), ('into-quick', 10)], texts=[('Quick battle transition', 'Straight from the field to the menu')],
+            texts=['Zoom'], labels=[corner('Original', 0, 1), corner('1/2x', 1, 2), corner('2x', 2, 3)])
+QUICK = dict(name='transition', bars=3, layout='pair', pictures=[('into-original', 10), ('into-quick', 10)], texts=['Quick battle transition'],
              labels=[over('Original', LEFT), over('Quick', RIGHT)], sound=1)
-SPEED = dict(name='speed', bars=2.5, layout='full', pictures=[('battle-4x', 80)], texts=[('Battle Speed', 'Up to 4x. Menus keep their pace.')])
-FORWARD = dict(name='forward', bars=2.5, layout='full', pictures=[('forward', 30)], texts=[('Fast forward', 'Up to 4x. The music keeps its pace.')])
-BARS = dict(name='bars', bars=2.5, layout='framed', pictures=[('bars', 130)], texts=[('HP bars and weaknesses', 'Always, or only after Analyze')])
-IDLE = dict(name='idle', bars=2.5, layout='pair', pictures=[('still', 30), ('moving', 30)], crop=(50, 38), texts=[('Idle in menus', 'They keep moving while you choose')],
+SPEED = dict(name='speed', bars=2.5, layout='full', pictures=[('battle-4x', 80)], texts=['Battle Speed'])
+FORWARD = dict(name='forward', bars=2.5, layout='full', pictures=[('forward', 30)], texts=['Fast forward'])
+BARS = dict(name='bars', bars=2.5, layout='framed', pictures=[('bars', 130)], texts=['HP bars and weaknesses'])
+IDLE = dict(name='idle', bars=2.5, layout='pair', pictures=[('still', 30), ('moving', 30)], crop=(50, 38), texts=['Idle in menus'],
             labels=[over('Original', LEFT), over('Idle in menus', RIGHT)])
-MINIMAP = dict(name='minimap', bars=2.5, layout='full', pictures=[('maps', 540)], texts=[('Minimap', 'People, shops and a chest counter')])
-LARGE = dict(name='large-map', bars=2.5, layout='framed', pictures=[[('maps', 268, 1.25), ('maps', 900, 1.25)]], texts=[('Large map', 'It fills in as you explore')])
-WORLDMAP = dict(name='world-map', bars=3, layout='framed', pictures=[('world-map', 60)], texts=[('Better World Map', 'Places and land, as you find them')])
+MINIMAP = dict(name='minimap', bars=2.5, layout='full', pictures=[('maps', 540)], texts=['Minimap'])
+LARGE = dict(name='large-map', bars=2.5, layout='framed', pictures=[[('maps', 268, 1.25), ('maps', 900, 1.25)]], texts=['Large map'])
+WORLDMAP = dict(name='world-map', bars=3, layout='framed', pictures=[('world-map', 60)], texts=['Better World Map'])
 KEPT = dict(name='states', bars=4, layout='framed', pictures=[[('states', 165, 2), ('quick', 0, 2)]],
-            texts=[('Save states', 'Also in the middle of a battle', 0, 2), ('Quick save', 'One button, and you play on', 2, 4)])
-EARNED = dict(name='achievements', bars=2, layout='framed', pictures=[('achievements', 575)], texts=[('RetroAchievements', 'Log in and earn them as you play')])
-BUTTONS = dict(name='buttons', bars=2, layout='framed', pictures=[('buttons', 150)], texts=[('Your own buttons', 'With the symbols of your controller')])
-WORDS = dict(name='words', bars=2, layout='pair', pictures=[('words-original', 0), ('words-fixed', 0)], crop=(72, 80), texts=[('Mods', 'Here: "Translation fixed"')],
+            texts=[('Save states', 0, 2), ('Quick save', 2, 4)])
+EARNED = dict(name='achievements', bars=2, layout='framed', pictures=[('achievements', 575)], texts=['RetroAchievements'])
+BUTTONS = dict(name='buttons', bars=2, layout='framed', pictures=[('buttons', 150)], texts=['Your own buttons'])
+WORDS = dict(name='words', bars=2, layout='pair', pictures=[('words-original', 0), ('words-fixed', 0)], crop=(72, 80), texts=['Mods'],
              labels=[over('Original', LEFT), over('With the mod', RIGHT)])
-MODS = dict(name='mods', bars=2, layout='framed', pictures=[('mods', 400)], texts=[('Mods', 'Each can have its own settings')], sound=None)
+MODS = dict(name='mods', bars=2, layout='framed', pictures=[('mods', 400)], texts=['Mods'], sound=None)
 TWO_BATTLE = dict(name='two-battle', bars=2.5, layout='screens', pictures=[('two-battle', 385), ('two-battle+lower', 385)],
-                  texts=[('Two screens', ('Give the orders of', 'a battle by touch,', 'on a handheld with', 'a second screen.'))])
+                  texts=['Two screens'])
 TWO_MENU = dict(name='two-menu', bars=2, layout='screens', pictures=[('two-menu', 15), ('two-menu+lower', 15)],
-                texts=[('Two screens', ('The main menu is', 'below, the game', 'stays above.'))])
-END = dict(name='end', bars=3, layout='full', pictures=[('world', 170)], dim=110, labels=[('Holmcross', (None, 250), dict(by=24))],
-           texts=[('Bring your own disc', 'Steam Deck, Linux, Windows, Mac, Android')], fade_out=80)
+                texts=['Touch menus'])
+END = dict(name='end', bars=3, layout='full', pictures=[('world', 170)], dim=110, labels=[('', (None, 240), dict(logo=1300, start=0.1, slow=3))],
+           texts=['Bring your own disc'], fade_out=80)
 
-SHOTS = (OPENING, WIDER, TITLE, RESOLUTION, SIXTY, ZOOM, QUICK,                 # 20 bars, then the band
+SHOTS = (OPENING, WIDER, SHAPES, RESOLUTION, SIXTY, ZOOM, QUICK,                 # 20 bars, then the band
          SPEED, FORWARD, BARS, IDLE, MINIMAP, LARGE, WORLDMAP, KEPT, EARNED, BUTTONS,           # 26, then it is quiet again
-         WORDS, MODS, TWO_BATTLE, TWO_MENU, END)
+         MODS, WORDS, TWO_BATTLE, TWO_MENU, END)
 
 # Those of the short film; dict(X, ...) is X with something else
 SHORT = (
-    dict(WIDER, name='short-wide', bars=2, pictures=[[('town-original', 70, 0.8), ('town', 180, 1.2)]], opens=None, fade_in=30, labels=[corner('Original', 0, 0.8)]),
-    dict(TITLE, name='short-title'),                                                    # 4 bars, then the band
+    dict(WIDER, name='short-wide', bars=2, pictures=[[('town-original', 70, 0.4), ('town', 125, 1.6)]], fade_in=20, opens=(55, 50),
+         labels=[('', (None, 56), dict(logo=1300, start=0.45, slow=3))], texts=[('A native port of Wild Arms', 0.7, 2)]),
+    dict(SHAPES, name='short-shapes', bars=2, pictures=[[('world-4x3', 60, 0.5), ('world', 128, 0.5), ('world-16x10', 197, 0.5), ('world-21x9', 265, 0.5)]],
+         labels=[shape('4:3', 960, 0, 0.5), shape('16:9', 1284, 0.5, 1), shape('16:10', 1152, 1, 1.5), shape('21:9', 1680, 1.5, 2)]),      # 4 bars, then the band
     dict(RESOLUTION, name='short-resolution', bars=2, pictures=[('fire-1x', 230), ('fire', 230)], sweep=((0, 0.5), (0.5, 0.5), (1.1, 0.25), (1.8, 0.75))),
     dict(SIXTY, name='short-sixty', bars=2),
     dict(QUICK, name='short-transition', bars=2),
     dict(SPEED, name='short-speed', bars=2),
     dict(LARGE, name='short-map', bars=2, pictures=[[('maps', 270, 0.9), ('maps', 905, 1.1)]]),
-    dict(KEPT, name='short-states', bars=2, pictures=[('states', 165)], texts=[('Save states', 'Also in the middle of a battle')]),
+    dict(KEPT, name='short-states', bars=2, pictures=[('states', 165)], texts=['Save states']),
     dict(EARNED, name='short-achievements', bars=2),
     dict(TWO_BATTLE, name='short-two', bars=2),                                         # 16, then it is quiet again
     dict(WORDS, name='short-words'),
