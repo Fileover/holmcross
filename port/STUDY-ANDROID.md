@@ -49,8 +49,8 @@ So the riskiest part, the game itself, is not one. **Nothing here has shown a pi
 
 | | |
 |---|---|
-| The whole of it with the very programs of the app, under `qemu` with Android 13's C library: the disc looked at, 638 files made, the game linked, tried out by a second program | works; 27 minutes that way on 4 processors, which says nothing of a device. All 300 pictures of the trial are right |
-| What it takes | the app 69 MB (zig 63 of it), 180 MB where Android unpacks its programs; while it builds 500 MB of disk, afterwards 8; one step of it at most some 330 MB of memory, the linking 570 |
+| The whole of it with the very programs of the app, under `qemu` with Android 13's C library: the disc looked at, 639 files made, the game linked, tried out by a second program | works; 15 to 27 minutes that way on 4 processors, which says nothing of a device. All 300 pictures of the trial are right, and 5 of 5 runs of `wasm.py` with that library are the same as the 32-bit program's |
+| What it takes | the app 69 MB (zig 63 of it), 180 MB where Android unpacks its programs; while it builds 520 MB of disk, afterwards 8; one step of it at most some 330 MB of memory, the linking 570 |
 | Killed on its way, stopped, a file that is half there, a game that does not run, a damaged app, no room, an update, the way back | each does what it should (`android_kit.py`) |
 | The calls to the system of WABT's programs, which bring a C library of their own | all on the lists of what an app may call, of Android 11, 13 and 17 |
 | The Java | looked through by `dex2oat` of Android 13; the pages themselves have not been seen yet |
