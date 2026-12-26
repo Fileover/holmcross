@@ -53,7 +53,7 @@
 
 enum { AS_THE_GAME, BY_NAME, NEWEST, BY_AMOUNT, BY_KIND, BY_COST, BY_BULLETS, BY_POWER };
 
-static const char *const    names[] = { "Game order", "A to Z", "Newest", "Amount", "By kind", "MP cost", "Bullets left", "Power" };
+static const char *const    names[] = { "Game order", "A to Z", "Newest", "Amount", "By kind", "MP cost", "Bullets", "Power" };
 
 #define ORDERS          5
 
@@ -460,13 +460,13 @@ static void DrawLabel( menuWindow_t *win, u_long *ot )
     Menu_SetDrawTarget( ot, &win->panel );
     x = win->panel.rect.w - 12 - strlen( name ) * LETTER_STEP;
     textSpacing.advance = -LETTER_STEP;
-    Menu_Printf( x, 1, LABEL_COLOUR, 0, "%s", name );
-    Menu_SetTPage( 832, 256 );
+    Menu_Printf( x, 2, LABEL_COLOUR, 0, "%s", name );
+    Menu_SetTPage( 960, 256 );
     textSpacing.advance = spacing;
     if ( NUMBER_IS_GAMES( number ) ) {
         number = number == 12 ? 9 : number - 1;
         Buttons_Place( number, &u, &v );
-        Menu_DrawSprt( x - ButtonArt_Width( number ) - 2, 0, ButtonArt_Width( number ), 12, u, v, 976, 268 );
+        Menu_DrawSprt( x - ButtonArt_Width( number ) - 2, 2, ButtonArt_Width( number ), 12, u, v, 976, 268 );
         Menu_SetTPage( 896, 256 );
     }
 }

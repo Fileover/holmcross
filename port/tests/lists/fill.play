@@ -1,0 +1,28 @@
+# fill.play -- included by lists.py's plays: all lists full and mixed, with empty places between
+include port/tests/lower/full.play
+let i = 0
+let n = 5
+loop 100
+    poke gameState+0x274+i:1 = n
+    let n = n + 7
+    if n > 90
+        let n = n - 90
+    end
+    let i = i + 1
+end
+poke gameState+0x277:1 = 0
+poke gameState+0x288:1 = 0
+poke gameState+0x289:1 = 0
+poke gameState+0x29a:1 = 0
+let i = 0
+let id = 63
+loop 64
+    poke gameState+0x3c4+i:1 = id
+    let i = i + 1
+    let id = id - 1
+end
+poke gameState+0x3c8:1 = 255
+poke gameState+0x3ce:1 = 255
+poke gameState+0x378:2 = 3                      # bullets of the first ARM
+poke gameState+0x384:2 = 5
+poke gameState+0x387:1 = 3                      # and the attack of the fourth has been raised
