@@ -182,7 +182,7 @@ int Unpack( build_t *build, const char *archive, const char *folder, const char 
             Build_Count( build, before + ( at - packed ) / MB, whole );
         }
     }
-    if ( n < 0 || ( !n && !tar.isAtEnd ) ) {
+    if ( !Build_IsStopped( build ) && ( n < 0 || ( !n && !tar.isAtEnd ) ) ) {
         Build_FailDownload( build, "The download is damaged, or there is too little memory. Please close other programs and try again; if that does not help, load it once more." );
     } else {
         good = !n && !Build_IsStopped( build );
