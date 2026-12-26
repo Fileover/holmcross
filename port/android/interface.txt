@@ -1,0 +1,11 @@
+# What the app's Java (port/android/app/Game.java) and the game's library have of each other, in the way of port/android/check-apk.py, which looks whether it is so.
+#
+# After an update of the app the player may still have the library that an older one has built (Kit.java), and it has to go on working with the newer Java. So nothing is ever taken
+# out of this list or changed; what is new gets a name of its own. "game": a method of Game that the library calls. "library": a function of the library that Game calls; one that comes
+# later may be missing in an older library, so Java has to catch UnsatisfiedLinkError where it calls it. Both sides also hold to the environment that Game.onCreate sets.
+game	ask	(Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;[I)[B
+game	showFiles	()V
+game	secondSize	(Z)I
+game	showSecond	(Ljava/nio/ByteBuffer;IIIIII)Z
+game	touchScreen	(II)[I
+library	touchedSecond	(IIII)V
