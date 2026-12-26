@@ -10,14 +10,13 @@
 #include "main/btl_monsterwin.h"
 #include "main/btl_unit.h"
 #include "main/menu_main.h"
-#include "numbers.h"
+#include "scene.h"
 #include "sides.h"
 #include "words.h"
 #include "../include/lower.h"
 #include "../include/option.h"
 #include "../psyq/wide.h"
 
-#define NUMBERS         50              // sprites for them in one picture
 #define ONE_GROUP       0x800           // a flag of the window with the monsters: the cursor goes from group to group
 #define PICKS_TARGET    802             // its modes, and those of the party's (btl_monsterwin.c, btl_partywin.c)
 #define PICKS_MEMBER    900
@@ -259,13 +258,6 @@ int Lower_ReadMenu( cover_t *around, cover_t *help )
     return any;
 }
 
-// The numbers of the hits come behind the two boxes in the same entry of the list, without a note of their own (Btl_DrawNums): they stay at the figures.
-static s32 IsNumber( const unsigned long *word )
-{
-    return IsIn( word, btlNumPrims[0], NUMBERS * sizeof( POLY_FT4 ) ) || IsIn( word, btlNumPrims[1], NUMBERS * sizeof( POLY_FT4 ) )
-           || Numbers_Has( word );
-}
-
 int Lower_IsBattles( const unsigned long *word )
 {
     const menuPanel_t *panel;
@@ -277,8 +269,9 @@ int Lower_IsBattles( const unsigned long *word )
         return 1;
     }
     panel = Windows_PanelOf( word );
+    // The numbers of the hits come behind the two boxes in the same entry of the list, without a note of their own (Btl_DrawNums): they stay at the figures.
     return panel != NULL && ( IsOfBattle( panel ) || Windows_IsHelp( panel )
-                              || ( panel == &btlStatusBox.panel && !IsNumber( word ) ) );
+                              || ( panel == &btlStatusBox.panel && !Scene_IsNumber( word ) ) );
 }
 
 int Lower_IsMenus( const unsigned long *word )

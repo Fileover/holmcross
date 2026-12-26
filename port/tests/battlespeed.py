@@ -20,6 +20,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=6 
                 as long as the game has them, and nothing else differs from the pictures at 1 x; less where the pace becomes the usual one, so that
                 none is there for longer than at 1 x; none hangs after a save state is taken up. BEFORE=FILE: at 1 x the pictures are as there.
                 numbers.png (each case at 1 and at 4 x) and numbers-large.png (three times as sharp, 4:3 and 16:9)
+    edges       at 16:9 and 21:9, at 1 and 4 x and at 4 times the resolution, a number that lies over the edge of the original's picture is whole: it has as
+                many dots as when it is moved to within that. The game's own and those that stay, at the left and at the right. edges.png
     forward     beside fast forward the faster one counts
     sixty       with "60 fps": pictures between only where the pace is the usual one
     states      a save state from the middle of a turn at 2 x, taken up at 3 x: the turn ends as without all that
@@ -319,7 +321,7 @@ TAIL = 44                                           # pictures after the game's 
 def hurt(title, speed, shots, *options, program=PROGRAM, **given):
     """numbers.play; ({frame: its picture}, its log). A picture that is asked for at a frame is that of the frame before"""
     names = dict(dict(encounter=1, backdrop=5, seed=7, who=0, what=1, action=0, group=-2, target=-2, force=0, hp=-1, pictures=400, every=0, sick=0,
-                      keep=-1, take=-1), **given)
+                      keep=-1, take=-1, only=-1, beside=0), **given)
     files = {frame: OUT / ('%s-%d.png' % (title, frame)) for frame in shots}
     more = ['--shot=' + ','.join('%d:%s' % (frame + 1, path) for frame, path in files.items())] if files else []
     log = run(title, PLAYS + 'numbers.play', '--battle-speed=%d' % speed, *more, *options, program=program, **names)
@@ -432,6 +434,42 @@ def numbers():
 
     compare.sheet(OUT / 'numbers-large.png', 2, *POOL.map(large, itertools.product(HITS, ('4x3', '16x9'))))
     return '%d pictures by the game and at 2, 3 and 4 x so many more: %s' % (OWN, ', '.join('%s %s' % pair for pair in found.items()))
+
+
+# (of HITS, the fighter, how far its number is moved, pictures): those in which it lies over an edge of the original's picture, and some beside them
+EDGES = ('group', 5, -48, range(619, 623)), ('party', 2, 48, range(541, 550)), ('party', 0, -48, range(546, 554))
+WIDE = {'16x9': ('--aspect=16:9',), '21x9': ('--aspect=screen', '--screen=3440x1440')}
+
+
+def edge(job):
+    """how many pictures have the number over the edge, and one of those"""
+    (name, fighter, beside, shots), shape, speed, by = job
+    title = 'edges-%s%d-%s-%d-%d' % (name, fighter, shape, speed, by)
+    options = *WIDE[shape], '--resolution=%d' % by
+    nobody, there, moved = (hurt('%s-%d' % (title, i), speed, shots, *options, only=only, beside=way, **HITS[name])[0]
+                            for i, (only, way) in enumerate(((-2, 0), (fighter, 0), (fighter, beside))))
+    over = []
+    for frame in shots:
+        rows = [read(files[frame]) for files in (nobody, there, moved)]
+        number, whole = digits_of(rows[1], rows[0]), digits_of(rows[2], rows[0])
+        if not number and not whole:
+            continue                                        # at 1 x it has gone
+        left = (len(rows[0][0]) // 3 // by - 320) // 2 * by
+        assert whole and all(left <= x < left + 320 * by for x, _ in whole), '%s, %d: it is not moved to within the edges' % (title, frame)
+        assert abs(len(number) - len(whole)) < 0.05 * len(whole), '%s, %d: %d of its %d dots are there' % (title, frame, len(number), len(whole))
+        columns = [x for x, _ in number]
+        if min(columns) < left < max(columns) or min(columns) < left + 320 * by <= max(columns):
+            over.append(there[frame])
+    assert len(over) > 1, title + ': it does not lie over the edge'
+    return len(over), over[len(over) // 2]
+
+
+def edges():
+    # (at 1 x the number of the last one has gone before it is there)
+    jobs = [(one, shape, speed, by) for shape in WIDE for speed, by in ((1, 1), (4, 1), (4, 4)) for one in EDGES[:3 if speed > 1 else 2]]
+    found = list(POOL.map(edge, jobs))
+    compare.sheet(OUT / 'edges.png', 5, *[path for (_, path), job in zip(found, jobs) if job[3] == 1])
+    return 'whole in %d pictures over the edges, at %s' % (sum(count for count, _ in found), ' and '.join(shape.replace('x', ':') for shape in WIDE))
 
 
 # ===== Beside others =====
@@ -559,7 +597,7 @@ def pad():
     return 'the right stick of a controller goes 2, 3, 4, 1'
 
 
-CHECKS = course, before, button, given, rows, signs, numbers, beside_forward, sixty, states, older, pace, pad
+CHECKS = course, before, button, given, rows, signs, numbers, edges, beside_forward, sixty, states, older, pace, pad
 
 
 def main():

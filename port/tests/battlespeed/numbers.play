@@ -1,6 +1,7 @@
 # numbers.play -- one unit does one thing, and what the game has of its numbers in each picture (battlespeed.py takes the pictures by their frames):
 #   slot encounter backdrop seed who what action group target force hp (of the monsters; -1: as they are) pictures
 #   every (0, or: from the first number on another one for the same fighter in every so many pictures, as Btl_ShowNum puts it up) sick (1: poison and rage for all three)
+#   only (the numbers of this fighter alone, -2: of nobody; -1: all) beside (they are so far to the right of their place, in dots of the smallest number)
 #   keep take (a save state is kept at the start of this picture of the loop and taken up at that one, once; -1: not)
 include port/tests/load.play
 wait 40
@@ -50,6 +51,17 @@ loop pictures
             let left = btlCtx@+nums+84:4
             let fighter = btlCtx@+nums+88:4
             show i kind left fighter picture
+            if only != 0 - 1 and left == 31             # its first picture has been drawn: it stands there on edge
+                if fighter == only
+                    let at = nums + 48                  # x of each sprite
+                    loop 5
+                        poke btlCtx@+at:2 = btlCtx@+at:2 + beside
+                        let at = at + 2
+                    end
+                else
+                    poke btlCtx@+nums+80:4 = 0          # no sprites
+                end
+            end
             if since < 0
                 let since = 0
             end

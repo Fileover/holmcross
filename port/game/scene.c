@@ -66,12 +66,18 @@ thing_t Scene_KindOf( const void *turn, int *number )
     return THING_OTHER;
 }
 
+// A number that the game shows in a battle, or one of ours that stays for longer.
+s32 Scene_IsNumber( const u_long *word )
+{
+    return IndexIn( btlNumPrims[0], NUMBER_SHAPES, word ) >= 0 || IndexIn( btlNumPrims[1], NUMBER_SHAPES, word ) >= 0 || Numbers_Has( word );
+}
+
 const char *Scene_ShapeName( const void *word )
 {
     if ( IndexIn( &btlBackdrops[0][0], 4, word ) >= 0 ) {
         return "backdrop";
     }
-    if ( IndexIn( btlNumPrims[0], NUMBER_SHAPES, word ) >= 0 || IndexIn( btlNumPrims[1], NUMBER_SHAPES, word ) >= 0 || Numbers_Has( word ) ) {
+    if ( Scene_IsNumber( word ) ) {
         return "number";
     }
     if ( IndexIn( quadLists[0].quads, 256, word ) >= 0 ) {
