@@ -1,0 +1,74 @@
+# buttons.play -- "Controller Config." below: a place by a finger, a button by the controller; "Cancel", "Clear" and "Reset" by a finger; by the buttons alone; $name-STEP-lower.png     slot=N name=PATH
+include port/tests/load.play
+wait 60
+random 3
+let ring : mainMenuRing:s2
+finger-lower menu
+until ring == 1 max 60
+wait 30
+finger-lower icon 7
+wait 20
+finger-lower line 0
+wait 20
+finger-lower row 0                              # "Controller Config."
+until screens == 1 max 60
+wait 60
+shot $name-above.png
+shot-lower $name-first-lower.png
+finger-lower value 1                            # the second place of the first action
+wait 12
+shot-lower $name-waits-lower.png
+press l2
+wait 12
+shot-lower $name-set-lower.png
+finger-lower value 257
+wait 12
+finger-lower leave                              # "Cancel"
+wait 12
+shot-lower $name-cancelled-lower.png
+press r2                                        # is not for a place now
+wait 12
+shot-lower $name-same-lower.png
+finger-lower value 1
+wait 12
+finger-lower leave
+wait 12
+finger-lower deed 0                             # "Clear"
+wait 12
+shot-lower $name-cleared-lower.png
+press right                                     # with the buttons: the place, and a button for it
+press cross
+wait 4
+press l2
+wait 12
+shot-lower $name-again-lower.png
+loop 4
+    finger-lower at 300 650 300 250 10
+    wait 20
+end
+finger-lower row 10                             # "Reset"
+wait 12
+loop 4
+    finger-lower at 300 250 300 650 10
+    wait 20
+end
+shot-lower $name-reset-lower.png
+shot $name-above2.png
+finger-lower leave
+until screens == 0 max 200
+wait 60
+shot-lower $name-options-lower.png
+if running & 0x20000000
+    finger-lower leave                          # the page that it was opened from
+    wait 30
+end
+finger-lower back
+wait 20
+if ring != 1
+    fail the way back does not lead to the main menu
+end
+finger-lower back
+until ring == 0 max 60
+wait 30
+shot $name-field.png
+stop

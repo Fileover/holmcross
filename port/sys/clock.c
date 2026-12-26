@@ -214,7 +214,7 @@ void Clock_WaitVBlank( void )
     }
     Record_VBlank();
     if ( clockFast ) {
-        fastVBlanks += !holding;
+        fastVBlanks++;                          // also while the game is held: a list on the second screen runs on then
     } else if ( speed > 1 ) {
         long long now = Events( Elapsed(), ROUND_BLANKS * speed );
 

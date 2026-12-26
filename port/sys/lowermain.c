@@ -26,8 +26,7 @@
 #define TILE_MOST       90
 #define ROW_MOST        92
 #define WHO_W           92                      // of a row with tools
-#define LEADER_W        58
-#define TOOL_MOST       64
+#define TOOL_MOST       110
 #define COLS            3
 #define CHOSEN          0xFFE070
 #define HELD            0x60B8F8
@@ -39,7 +38,7 @@ typedef struct part_s {
     int         x, y, w, h;                     // in the console's dots
     void        (*draw)( const lowerSheet_t *to, const struct part_s *part, int x, int y );         // from that dot of the screen on
     int         number, isDim;
-    unsigned    edge;                           // around it; 0: none
+    unsigned    edge, inner;                    // around it, and within that; 0: none
     lowerSpot_t on;                             // what a finger there means
     unsigned    key;                            // of what is on it
 } part_t;
@@ -109,7 +108,7 @@ static void DrawMember( const lowerSheet_t *to, const part_t *part, int x, int y
     if ( of->hp <= 0 ) {
         Lower_Dim( to, x + 6 * by, y + 5 * by, FACE_W * by, FACE_H * by );
     }
-    if ( part->number == 0 && menu.tool.w ) {
+    if ( of->place == 0 && menu.tool.w ) {          // who leads
         Lower_Sprite( to, x + 10 * by, y + 37 * by, by, &menu.tool );
     }
     Lower_Write( to, left, y + 4 * by, LETTERS_WHITE, of->name );
@@ -241,7 +240,10 @@ static void DrawOwner( const lowerSheet_t *to, const part_t *part, int x, int y 
     Window( to, part, x, y );
     top = top < 4 ? 4 : top;
     SetMenu_WriteFace( to->dots, to->w, to->h, x + 7 * by, y + top * by, by, tools.rows[i].who.look );
-    Lower_Write( to, x + 35 * by, y + ( top + 9 ) * by, LETTERS_WHITE, tools.rows[i].who.name );
+    Lower_Write( to, x + 35 * by, y + ( top + ( tools.rows[i].isLeader ? 2 : 9 ) ) * by, LETTERS_WHITE, tools.rows[i].who.name );
+    if ( tools.rows[i].isLeader ) {
+        Lower_Write( to, x + 35 * by, y + ( top + 16 ) * by, BETTER, "Leader" );
+    }
     Lower_Write( to, x + 7 * by, y + ( top + FACE_H + 3 ) * by, LETTERS_WHITE, tools.rows[i].text );
 }
 
@@ -250,17 +252,9 @@ static void DrawTool( const lowerSheet_t *to, const part_t *part, int x, int y )
     const lowerSprite_t *tool = &tools.rows[part->number / LOWER_TOOLS].sprites[part->number % LOWER_TOOLS];
     int                 by = to->by, room = ( part->w < part->h ? part->w : part->h ) - 10, large = room * by / 16;
 
-    large = large > 2 * by ? 2 * by : large;
+    large = large > 3 * by ? 3 * by : large;
     Window( to, part, x, y );
     Lower_Sprite( to, x + ( part->w * by - 16 * large ) / 2, y + ( part->h * by - 16 * large ) / 2, large, tool );
-}
-
-static void DrawLeader( const lowerSheet_t *to, const part_t *part, int x, int y )
-{
-    const char *text = tools.rows[part->number / LOWER_TOOLS].isThere ? "Leader" : "Go to";
-
-    Window( to, part, x, y );
-    Lower_Write( to, x + ( part->w - (int)strlen( text ) * MENU_LETTER_STEP ) * to->by / 2, y + ( part->h - MENU_LETTER_H ) * to->by / 2, LETTERS_WHITE, text );
 }
 
 /* ===== Where it is ===== */
@@ -312,9 +306,9 @@ static void PutCards( layout_t *how, int w, int y )
         of->isPointedAt = of->isChoosing = 0;       // that is not on the board
         part = Add( how, DrawMember, i, GAP + i * ( cardW + GAP ), y, cardW, CARD_H, of, sizeof( *of ) );
         part->edge = edge;
-        part->key += i == 0 ? Lower_Sum( LOWER_SUM, &menu.tool, sizeof( menu.tool ) ) : 0;
+        part->key += of->place == 0 ? Lower_Sum( LOWER_SUM, &menu.tool, sizeof( menu.tool ) ) : 0;
         if ( menu.kind == MAIN_MEMBER || menu.kind == MAIN_TARGET ) {
-            Means( part, ON_CARD, i );
+            Means( part, ON_CARD, of->place );
         }
     }
 }
@@ -351,6 +345,7 @@ static void PutStatus( layout_t *how, const lowerSheet_t *to, int w, int end )
     }
 }
 
+// A tool gives it to its owner and makes that one the leader; the card of its owner makes them the leader with the tool they have.
 static void PutTools( layout_t *how, int w, int y, int end )
 {
     int rowH = ( end - y + GAP ) / ( tools.count ? tools.count : 1 ), most = 2, toolW, i, k;
@@ -358,23 +353,23 @@ static void PutTools( layout_t *how, int w, int y, int end )
     for ( i = 0; i < tools.count; i++ ) {
         most = tools.rows[i].tools > most ? tools.rows[i].tools : most;
     }
-    toolW = ( w - WHO_W - LEADER_W - 3 * GAP ) / most;
+    toolW = ( w - WHO_W - 3 * GAP ) / most;
     rowH = rowH > ROW_MOST ? ROW_MOST : rowH;
     toolW = toolW > TOOL_MOST ? TOOL_MOST : toolW;
     for ( i = 0; i < tools.count; i++, y += rowH ) {
-        part_t *part = Add( how, DrawOwner, i, GAP, y, WHO_W, rowH - GAP, &tools.rows[i], sizeof( tools.rows[i] ) );
+        int     isCard = tools.rows[i].tools > 0;       // else nothing stands beside it: somebody who is elsewhere, or has no tool
+        part_t  *part = Add( how, DrawOwner, i, GAP, y, isCard ? WHO_W : w - 2 * GAP, rowH - GAP, &tools.rows[i], sizeof( tools.rows[i] ) );
 
-        part->isDim = !tools.rows[i].isThere;
-        part->edge = i == tools.chosen ? CHOSEN : 0;
+        part->isDim = tools.rows[i].isRefused;
+        part->edge = i == tools.chosen ? CHOSEN : tools.rows[i].isLeader ? HELD : 0;
+        part->inner = i == tools.chosen && tools.rows[i].isLeader ? HELD : 0;
+        if ( !tools.rows[i].isRefused ) {
+            Means( part, ON_TOOL, tools.rows[i].member * LOWER_TOOLS + LOWER_TOOLS - 1 );
+        }
         for ( k = 0; k < tools.rows[i].tools; k++ ) {
             part = Add( how, DrawTool, i * LOWER_TOOLS + k, WHO_W + 2 * GAP + k * toolW, y, toolW - GAP, rowH - GAP, &tools.rows[i].sprites[k], sizeof( lowerSprite_t ) );
             part->edge = k == tools.rows[i].chosen ? i == tools.chosen ? CHOSEN : HELD : 0;
-            Means( part, ON_TOOL, i * LOWER_TOOLS + k );
-        }
-        if ( !tools.rows[i].isRefused ) {
-            part = Add( how, DrawLeader, i * LOWER_TOOLS + LOWER_TOOLS - 1, w - GAP - LEADER_W, y, LEADER_W, rowH - GAP, &tools.rows[i].isThere, sizeof( int ) );
-            part->edge = tools.rows[i].isLeader ? HELD : 0;
-            Means( part, ON_TOOL, i * LOWER_TOOLS + LOWER_TOOLS - 1 );
+            Means( part, ON_TOOL, tools.rows[i].member * LOWER_TOOLS + k );
         }
     }
 }
@@ -434,7 +429,7 @@ static unsigned Key( const lowerSheet_t *to )
     }
     making = LayOut( to );
     for ( sum = LowerTouch_Key(), i = 0; i < making.count; i++ ) {
-        sum = Lower_Sum( Lower_Sum( sum, &making.parts[i].key, sizeof( unsigned ) ), &making.parts[i].edge, sizeof( unsigned ) );
+        sum = Lower_Sum( Lower_Sum( sum, &making.parts[i].key, sizeof( unsigned ) ), &making.parts[i].edge, 2 * sizeof( unsigned ) );
     }
     return Lower_Sum( Lower_Sum( sum, &making.places, sizeof( unsigned ) ), &making.buttonCount, sizeof( int ) );
 }
@@ -470,6 +465,9 @@ static void Join( const lowerSheet_t *to )
 
         if ( part->edge ) {
             Lower_Edge( to, part->x * by, part->y * by, part->w * by, part->h * by, 2 * by, part->edge );
+        }
+        if ( part->inner ) {
+            Lower_Edge( to, ( part->x + 2 ) * by, ( part->y + 2 ) * by, ( part->w - 4 ) * by, ( part->h - 4 ) * by, 2 * by, part->inner );
         }
         if ( part->on.what && part->on.what == pressed.what && part->on.number == pressed.number ) {
             Lower_Edge( to, part->x * by, part->y * by, part->w * by, part->h * by, by, PRESSED );

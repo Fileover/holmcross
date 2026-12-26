@@ -588,7 +588,7 @@ static volatile int textWanted;
 void Window_TakeText( int on )
 {
     pthread_mutex_lock( &lock );
-    textWanted = on;
+    textWanted = on ? textWanted + 1 : 0;       // asked for again: Android's keyboard may have been sent away meanwhile
     memset( typed, 0, sizeof( typed ) );
     typedCount = 0;
     pthread_mutex_unlock( &lock );
@@ -982,9 +982,11 @@ static void FollowText( void )
 {
     static int now;
 
-    if ( now != textWanted ) {
-        now = !now;
-        keysHeld = 0;                                       // a key that is held was a button until now, or a letter
+    int         wanted = textWanted;
+
+    if ( now != wanted ) {
+        keysHeld = !now == !wanted ? keysHeld : 0;          // a key that is held was a button until now, or a letter
+        now = wanted;
         if ( now ) {
             sdl.StartTextInput();
         } else {

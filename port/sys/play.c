@@ -1174,6 +1174,7 @@ static int Step( const char *text )
     if ( !strcmp( word, "say" ) ) {
         Expand( p, other, sizeof( other ) );
         Log_Always( "play: %s", other );
+        Record_Mark();
         return 1;
     }
     if ( !strcmp( word, "show" ) ) {

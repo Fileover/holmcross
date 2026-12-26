@@ -1,7 +1,27 @@
-# page.play -- the quick save on the page "Save states": the first one, loaded and deleted there:  slot=N,name=PATH
+# page.play -- the quick save on the page "Save states": apart at the top, loaded and deleted there, never written:  slot=N,name=PATH
 include port/tests/load.play
 wait 60
 let old = leaderX
+press l3+r3
+wait 10
+press down
+press cross
+wait 4
+press up                                            # there is none yet
+wait 4
+shot $name-none.png
+press cross                                         # does nothing
+wait 4
+press cross
+wait 4
+press down
+wait 2
+press cross                                         # "Save new state"
+wait 4
+press circle
+wait 2
+press circle
+wait 20
 press f5
 wait 40
 hold left 60
@@ -11,36 +31,39 @@ wait 10
 press down
 press cross
 wait 4
-press cross                                         # "Save new state": a newer one
+press cross                                         # "Save new state": a second one, newer than the quick save
 wait 4
 shot $name-new.png
+press up
 press up
 wait 4
 shot $name-quick.png
 press cross
 wait 4
 shot $name-choice.png
-press cross                                         # "Load"
+press down                                          # "Delete": there is no "Overwrite"
+press cross
+wait 4
+shot $name-sure.png
+press up                                            # no: "Load"
+wait 2
+press cross
 wait 60
 if leaderX != old
     fail not where the quick save was made
 end
+say again
+press f5                                            # the button takes its place, and the two that the player has saved stay
+wait 60
 press l3+r3
 wait 10
 press down
 press cross
 wait 4
-press down
-press cross
-wait 4
-press down                                          # "Overwrite"
-press cross
+press up
 wait 2
 press cross
-wait 10
-press cross                                         # the same one again: "Delete"
 wait 4
-press down
 press down
 press cross
 wait 2

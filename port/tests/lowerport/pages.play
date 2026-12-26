@@ -1,0 +1,130 @@
+# pages.play -- every page of the port below, with a finger alone: $name-PAGE-lower.png, and $name-above*.png     slot=N name=PATH
+include port/tests/load.play
+wait 60
+loop 3                                          # what is said of the mods above goes by: it begins with a picture
+    shot $name-first.png
+    wait 310
+end
+random 3
+press l3+r3
+wait 20
+shot $name-above.png
+shot-lower $name-all-lower.png
+finger-lower row 3
+wait 12
+shot-lower $name-screen-lower.png
+press r1
+wait 8
+shot-lower $name-screen2-lower.png
+press r1
+wait 8
+shot-lower $name-screen3-lower.png
+finger-lower leave
+wait 12
+finger-lower row 4
+wait 12
+shot-lower $name-second-lower.png
+finger-lower leave
+wait 12
+finger-lower row 5
+wait 12
+shot-lower $name-sound-lower.png
+finger-lower leave
+wait 12
+finger-lower row 6
+wait 12
+shot-lower $name-controller-lower.png
+finger-lower leave
+wait 12
+finger-lower row 7
+wait 12
+shot-lower $name-map-lower.png
+press r1
+wait 8
+shot-lower $name-map2-lower.png
+press r1
+wait 8
+shot-lower $name-map3-lower.png
+press r1
+wait 8
+shot-lower $name-map4-lower.png
+finger-lower leave
+wait 12
+finger-lower row 8
+wait 12
+shot-lower $name-game-lower.png
+press r1
+wait 8
+shot-lower $name-game2-lower.png
+press r1
+wait 8
+shot-lower $name-game3-lower.png
+finger-lower leave
+wait 12
+finger-lower row 0
+wait 12
+shot-lower $name-states-lower.png
+finger-lower row 3
+wait 12
+finger-lower deed
+wait 60
+finger-lower row 3
+wait 12
+finger-lower deed
+wait 60
+shot-lower $name-states2-lower.png
+finger-lower row 4
+wait 12
+shot-lower $name-states3-lower.png
+finger-lower deed 2
+wait 12
+shot-lower $name-states4-lower.png
+shot $name-above2.png
+finger-lower leave
+wait 12
+finger-lower row 1
+wait 12
+shot-lower $name-achievements-lower.png
+finger-lower row 3
+wait 12
+shot-lower $name-achievements2-lower.png
+press r1
+wait 8
+shot-lower $name-achievements3-lower.png
+finger-lower leave
+wait 12
+finger-lower row 2
+wait 12
+shot-lower $name-mods-lower.png
+finger-lower row 0
+wait 12
+shot-lower $name-mods2-lower.png
+press r1
+wait 8
+shot-lower $name-mods3-lower.png
+finger-lower leave
+wait 12
+finger-lower leave
+wait 12
+finger-lower row 9
+wait 12
+shot-lower $name-account-lower.png
+finger-lower leave
+wait 12
+finger-lower row 10
+wait 12
+shot-lower $name-defaults-lower.png
+finger-lower row 11
+wait 12
+shot-lower $name-quit-lower.png
+shot $name-above3.png
+finger-lower leave
+wait 40
+press f5
+wait 40
+finger-lower states
+wait 20
+shot-lower $name-states5-lower.png
+finger-lower leave
+wait 40
+stop

@@ -520,10 +520,12 @@ static const char *TitleOf( lowerListKind_t kind, const menuWindow_t *win )
 static void ReadWho( lowerMember_t *to, s32 slot )
 {
     lowerMember_t   party[PARTY_MOST];
-    s32             count = Lower_ReadParty( party );       // in a battle from left to right, the first at the right
+    s32             count = Lower_ReadParty( party ), i;
 
-    if ( slot < count ) {
-        *to = party[IsField() ? slot : count - 1 - slot];
+    for ( i = 0; i < count; i++ ) {
+        if ( party[i].place == slot ) {
+            *to = party[i];
+        }
     }
 }
 
