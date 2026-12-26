@@ -32,10 +32,10 @@
 #include "main/menu_main.h"
 #include "main/menu_skill.h"
 #include "../include/controller.h"
-#include "../include/enemies.h"
 #include "../include/lower.h"
 #include "../include/state.h"
 #include "listorder.h"
+#include "scene.h"
 #include "words.h"
 
 #define WANTS_HELP          0x10                // the game's bits for the buttons (Sys_ReadPads)
@@ -636,7 +636,7 @@ void ListOrder_Note( void )
     for ( i = 0; i < HAD_KINDS; i++ ) {
         Seen_NoteHad( i, isThere[i] );
     }
-    if ( Enemies_AreFighting() ) {
+    if ( Scene_IsFighting() ) {
         NoteUsed();
     }
 }
