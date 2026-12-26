@@ -17,7 +17,8 @@ ADLEHYDE_WALK = place(0, (4, 1152, 1264, 0), route='none 20 up 285 left 144 up 1
 CLASH = fight(77, 1, ARCH_SMASH, TRUMP_CARD)
 INTO = CENTOUR | dict(encounter=77, backdrop=1, wipe=0, hold=190, seed=7)
 MAPS = ' --small-map=upperright --large-map=on --map-rooms=seen --map-chests=hidden --map-people --map-shops=visited --map-count --world-on-map=explored'
-BOTH = WIDE + ' --second=1240x1080 --second-screen --idle-in-menus --large-map=on --map-rooms=seen --map-people --map-shops=visited'
+BOTH = WIDE + ' --second=1240x1080 --second-screen --idle-in-menus --large-map=on --map-rooms=seen --map-people --map-shops=visited' \
+       ' --battery=76 --states=build/port/media/work/two-states'
 SEIM = place(0, (14, 1016, 900, 0), text=0x52D20)
 
 
