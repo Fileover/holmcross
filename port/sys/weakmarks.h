@@ -11,7 +11,9 @@ typedef struct {
     unsigned    part;                           // 0..256: so much it covers of the dot below
 } markDot_t;
 
-void WeakMarks_Make( void );                    // draws them all, once. On the game's thread, before the first WeakMarks_Dot
+// Draws them all for a picture that is by times as fine, once. On the game's thread, before the first WeakMarks_Dot of that by.
+void WeakMarks_Make( int by );
+int  WeakMarks_Has( int by );
 
 // The dot (x, y) of a mark, MARK_SIDE * by across and down, for a picture that is by times as fine. element: 0 evil, 1 holy, 2 thunder, 3 wind,
 // 4 fire, 5 water, 6 earth, in the order of the game's bits.

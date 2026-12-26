@@ -3,6 +3,7 @@
 #include "main/main.h"
 #include "main/btl_local.h"
 #include "main/btl_main.h"
+#include "numbers.h"
 #include "scene.h"
 
 #define offsetof( type, member )    __builtin_offsetof( type, member )
@@ -15,6 +16,27 @@
 s32 Scene_IsBattle( void )
 {
     return ( runFlags & RUNF_BATTLE ) && btlLoadState == -1;
+}
+
+// From when the monsters stand there until the party has won, runs away or is beaten.
+s32 Scene_IsFighting( void )
+{
+    if ( !( runFlags & RUNF_BATTLE ) || btlLoadState != -1 ) {
+        return 0;
+    }
+    switch ( btlCtx->state ) {
+    case BTL_STATE_ENCOUNTER:
+    case BTL_STATE_INPUT:
+    case BTL_STATE_RUN_FAILED:
+    case BTL_STATE_TURN:
+    case BTL_STATE_NEXT_UNIT:
+    case BTL_STATE_PARTY_ACT:
+    case BTL_STATE_MONSTER_ACT:
+    case BTL_STATE_ACTED:
+    case BTL_STATE_TURN_END:
+        return 1;
+    }
+    return 0;
 }
 
 // Which record of a table a pointer lies in, or -1.
@@ -44,12 +66,18 @@ thing_t Scene_KindOf( const void *turn, int *number )
     return THING_OTHER;
 }
 
+// A number that the game shows in a battle, or one of ours that stays for longer.
+s32 Scene_IsNumber( const u_long *word )
+{
+    return IndexIn( btlNumPrims[0], NUMBER_SHAPES, word ) >= 0 || IndexIn( btlNumPrims[1], NUMBER_SHAPES, word ) >= 0 || Numbers_Has( word );
+}
+
 const char *Scene_ShapeName( const void *word )
 {
     if ( IndexIn( &btlBackdrops[0][0], 4, word ) >= 0 ) {
         return "backdrop";
     }
-    if ( IndexIn( btlNumPrims[0], NUMBER_SHAPES, word ) >= 0 || IndexIn( btlNumPrims[1], NUMBER_SHAPES, word ) >= 0 ) {
+    if ( Scene_IsNumber( word ) ) {
         return "number";
     }
     if ( IndexIn( quadLists[0].quads, 256, word ) >= 0 ) {

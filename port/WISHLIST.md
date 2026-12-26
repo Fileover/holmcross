@@ -9,7 +9,7 @@ The table is in the order of building (user, 2026-12-23): the settings menu, the
 | wish | asked by | state |
 |---|---|---|
 | Settings menu in the game | user, 2026-12-23 | **done** (2026-12-23): F1, both sticks, or Options |
-| Resolution | user, 2026-12-23 | **done** (2026-12-23): 2, 3 or 4 times the dots, in the settings menu |
+| Resolution | user, 2026-12-23 | **done** (2026-12-23): 2, 3 or 4 times the dots, in the settings menu; up to 8 times since 2026-12-26 |
 | Aspect ratio (widescreen) | user, 2026-12-23 | **done** (2026-12-23): 16:10, 16:9 or as the screen, in the settings menu; small rooms, films and the title keep black sides |
 | Button symbols: PlayStation, ABXY, Nintendo, ... | user, 2026-12-23 | **done** (2026-12-24): also the Steam Deck's, the keyboard's and "Automatic", in the settings menu; Nintendo's own controllers go by their letters; not tried with real controllers yet |
 | Quick battle transition | user, 2026-12-23 | **done** (2026-12-24): the field fades over into the battle in 8 frames; in the settings menu |
@@ -184,6 +184,7 @@ In the order of building; each is an option and off by default, as all of the ab
 | | The same bars over the party (user, 2026-12-26), off by default | **done** (2026-12-26): "Party HP bars" in the settings menu, by itself or with the enemies'; `README.md`, "Bars for the party's HP" |
 | | More cores, and a fast forward that is as fast as it says | **done** (2026-12-25): on a Steam Deck a battle at 3 times the dots goes 4 times as fast at 4 x (it was 2.5), and its pictures take 5 ms in place of 13 |
 | | Battle speed: battles at 2, 3 or 4 times their speed, their menus and messages not | **done** (2026-12-25): "Battle Speed" in the settings menu, R3 in a battle; `README.md`, "The speed of battles". Without 1.5 x: at 60 Hz its pictures come unevenly |
+| | With "Battle Speed" the numbers of damage and heals in view for twice as long (user, 2026-12-26) | **done** (2026-12-26): at 2, 3 and 4 x, never for longer than at 1 x; `README.md`, "The speed of battles". Not tried on a Deck or the Thor yet |
 | | How near the view is, on the field and on the world map | **done** (2026-12-25): "Location zoom" and "World map zoom" on the page "Screen"; `README.md`, "How near the view is". A room too small for a farther view keeps the original's |
 | 1 | "Controller Config." feels glitchy: with A and B given to X and Y neither X nor Y dashes, a press gives a button at once, and an older save brings the older buttons back | **mended** (2026-12-26): `README.md`, "The buttons, and Controller Config." Not tried on the Thor yet |
 | 1 | On an AYN Thor the Nintendo symbols stood at the wrong buttons (X shown as Y, B as A) | **mended** (2026-12-26): it sends its buttons by the letters already. Not tried on the Thor yet |

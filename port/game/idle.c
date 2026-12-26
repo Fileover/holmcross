@@ -166,24 +166,6 @@ static void BeginAll( btlCtx_t *ctx )
     }
 }
 
-// The states in which a battle goes on, from its first menu to its end: only there it is still the same battle.
-static s32 IsFighting( const btlCtx_t *ctx )
-{
-    switch ( ctx->state ) {
-    case BTL_STATE_ENCOUNTER:
-    case BTL_STATE_INPUT:
-    case BTL_STATE_RUN_FAILED:
-    case BTL_STATE_TURN:
-    case BTL_STATE_NEXT_UNIT:
-    case BTL_STATE_PARTY_ACT:
-    case BTL_STATE_MONSTER_ACT:
-    case BTL_STATE_ACTED:
-    case BTL_STATE_TURN_END:
-        return 1;
-    }
-    return 0;
-}
-
 static void Animate( s32 i )
 {
     btlObj_t *games = btlObjs;
@@ -202,8 +184,8 @@ void Idle_Step( btlCtx_t *ctx )
     gteState_t  unit = gte;
     gteNotes_t  notes = gteNotes;
 
-    if ( !IsFighting( ctx ) ) {
-        Idle_Forget();
+    if ( !Scene_IsFighting() ) {
+        Idle_Forget();                  // only there it is still the same battle
         return;
     }
     for ( i = 0; i < FIGHTERS; i++ ) {

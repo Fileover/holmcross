@@ -1,0 +1,97 @@
+# numbers.play -- one unit does one thing, and what the game has of its numbers in each picture (battlespeed.py takes the pictures by their frames):
+#   slot encounter backdrop seed who what action group target force hp (of the monsters; -1: as they are) pictures
+#   every (0, or: from the first number on another one for the same fighter in every so many pictures, as Btl_ShowNum puts it up) sick (1: poison and rage for all three)
+#   only (the numbers of this fighter alone, -2: of nobody; -1: all) beside (they are so far to the right of their place, in dots of the smallest number)
+#   keep take (a save state is kept at the start of this picture of the loop and taken up at that one, once; -1: not)
+include port/tests/load.play
+wait 40
+random 7
+battle encounter backdrop
+menu
+heal lasting
+if hp >= 0
+    let i = 3
+    loop 6
+        try health i hp
+        let i = i + 1
+    end
+end
+if sick == 1
+    let i = 0
+    loop 3
+        health i 1000
+        state i 0 9
+        state i 27 9
+        let i = i + 1
+    end
+end
+wait 50
+random seed
+order who what action group target force
+try turn alone max 1
+let since = 0 - 1                                   # pictures since the last number, when there has been one
+let digit = 1
+let picture = 0
+loop pictures
+    if picture == keep
+        state keep 0
+    end
+    if picture == take
+        say taken
+        state take 0
+        say up
+    end
+    let picture = picture + 1
+    let free = 0 - 1
+    let nums = 28960                                # btlCtx_t.nums, each of 92 bytes: state, kind .. frames, objId
+    let i = 0
+    loop 11
+        if btlCtx@+nums:4 != 0
+            let kind = btlCtx@+nums+4:4
+            let left = btlCtx@+nums+84:4
+            let fighter = btlCtx@+nums+88:4
+            show i kind left fighter picture
+            if only != 0 - 1 and left == 31             # its first picture has been drawn: it stands there on edge
+                if fighter == only
+                    let at = nums + 48                  # x of each sprite
+                    loop 5
+                        poke btlCtx@+at:2 = btlCtx@+at:2 + beside
+                        let at = at + 2
+                    end
+                else
+                    poke btlCtx@+nums+80:4 = 0          # no sprites
+                end
+            end
+            if since < 0
+                let since = 0
+            end
+        else
+            if free < 0
+                let free = nums
+            end
+        end
+        let nums = nums + 92
+        let i = i + 1
+    end
+    if every > 0 and since >= every and free >= 0
+        let since = 0
+        let at = 0
+        loop 23                                     # the first record still has what it had
+            poke btlCtx@+free+at:4 = btlCtx@+28960+at:4
+            let at = at + 4
+        end
+        poke btlCtx@+free:4 = 1
+        poke btlCtx@+free+8:2 = digit * 16          # the first digit is another one
+        poke btlCtx@+free+78:2 = 0
+        poke btlCtx@+free+84:4 = 32
+        let digit = digit + 1
+        if digit == 10
+            let digit = 1
+        end
+    end
+    if since >= 0
+        let since = since + 1
+    end
+    wait 1
+end
+stop

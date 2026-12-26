@@ -85,7 +85,7 @@ the opening film, the title. Options, most of them for tests:
 | `--wav=FILE` | writes what sounds to a file, also without a device or a window; with `--fast` the same file every time |
 | `--sound-twins` | with `--fast` and `--skip-intro`: runs the original's sound library beside the port's, see "Sound" |
 | `--film-twins=FILE` | unpacks a film of the disc also with the original's code, compares, and ends; see "Films" |
-| `--resolution=N` | 1 (the console's, the default) to 4: so many times the dots across and down, see "A higher resolution" |
+| `--resolution=N` | 1 (the console's, the default) to 8: so many times the dots across and down, see "A higher resolution" |
 | `--aspect=SHAPE` | `4:3` (the default), `16:10`, `16:9` or `screen`: a wider picture, see "A wider picture" |
 | `--fill-strips`, `--no-fill-strips` | the 8 rows above and below that the original leaves black are drawn too, see "The black strips above and below" |
 | `--field-zoom=N`, `--world-zoom=N` | `1/2`, `2/3`, `original` (the default), `4/3`, `3/2` or `2`: the places, and the world map, from farther off or nearer, see "How near the view is" |
@@ -633,7 +633,7 @@ of a save. On the last two a line at the bottom, "Settings" and "Save states" wi
 | | Black strips | `strips = original` or `filled` | original: black above and below the picture |
 | | Location zoom | `fieldzoom = 1/2`, `2/3`, `original`, `4/3`, `3/2` or `2` | original |
 | | World map zoom | `worldzoom =` the same | original |
-| | Resolution | `resolution = 1` to `4` | 1: as the original |
+| | Resolution | `resolution = 1` to `8` | 1: as the original |
 | | Smooth movement | `smooth = on` or `off` | on; does something from resolution 2 x on |
 | | Dithering | `dithering = on` or `off` | on |
 | | 60 fps | `sixty = off` or `on` | off: 30 pictures a second, as the original |
@@ -878,7 +878,7 @@ faces differ in the last step.
 
 ## A higher resolution
 
-The option "Resolution" draws polygons with 2, 3 or 4 times as many dots across and down. Without it nothing changes, to the dot.
+The option "Resolution" draws polygons with 2 to 8 times as many dots across and down. Without it nothing changes, to the dot.
 
 **The way.** `raster.c` goes on drawing everything into the console's video memory. With the option on it draws the same primitive a
 second time, into a finer picture beside it, and the window shows that one. The reasons, against drawing with the graphics card:
@@ -893,7 +893,7 @@ second time, into a finer picture beside it, and the window shows that one. The 
 **What gets sharper:** in battles the models, the ground, shadows, rings, rays, and sprites that turn or are enlarged; the view of the
 world from the air; and slanted lines. Textures that lie slanted or far away show more of their dots. **What does not:** pictures made
 of dots. Maps, the world map on foot, people, letters, windows, icons and the title are drawn dot for dot and stay blocks of 2 x 2 to
-4 x 4 on exactly the same places; no filter goes over them. Films and the screens of 640 x 480 are shown as they are: they already
+8 x 8 on exactly the same places; no filter goes over them. Films and the screens of 640 x 480 are shown as they are: they already
 have the dots.
 
 **How it works**
@@ -915,8 +915,8 @@ have the dots.
   still stands there when it is drawn. The game never sees it. Flat pictures ignore it, or their dots would no longer lie on whole
   blocks. It is an option of its own because it changes how things move, not only how sharp they are.
 
-**Changing it** takes effect with the next picture, at any moment, also over a battle. The finer picture takes 4, 9 or 16 MB of
-memory, the fractions of the corners 8 MB.
+**Changing it** takes effect with the next picture, at any moment, also over a battle. The finer picture takes up to 4 MB of
+memory at 2 x, 16 at 4 x and 64 at 8 x (only what is drawn in counts), the fractions of the corners 8 MB.
 
 **A machine that is too slow.** The game never slows down for it: when five of sixteen pictures are late and drawing is the larger part of the
 time, the resolution goes one step down until there is room again for at least ten seconds (twice as long each time that fails). The log says
@@ -1067,7 +1067,7 @@ the leader walks to the edge of the picture as in the original, only further fro
 Text boxes, shops, the results and all whole screens stay in the middle. There is no setting: it goes with the shape of the picture, and at 4:3 nothing moves.
 The game's own places do not change, so all that goes by them (the cursor, the numbers, which window lies over which) is as it was. Only on the wide picture
 what a window consists of is drawn some columns further on. To know that, `before.S` notes in the game's drawing list where one window ends and the next begins.
-The mark over a figure that is being chosen belongs to that figure, and is now drawn too when it stands beside the old picture. The edge is that of what is
+The mark over a figure that is being chosen belongs to that figure, and is now drawn too when it stands beside the old picture. So do the numbers of a hit. The edge is that of what is
 shown: in a room with black sides the windows stay within the room. `--windows-in-middle` leaves them all where they were, for the tests.
 
 ### What to know
@@ -1153,7 +1153,7 @@ memory, log and save states are the same as without it (`port/tests/zoom.py`).
 | 2 x | half | all |
 
 **Why these.** Tiles and figures are made of dots, and those have to stay as large as each other. A dot of the ground is zoom times resolution dots of the picture, so only steps come into question that make this a whole number at one of the
-resolutions up to 4 x. While such a step is in use the picture has the next resolution that suits it, whatever is set (`zoomFiner`): with 1/2 x at resolution 1 x or 2 x it is 2 x, with 2/3 x 3 x. Set to 4 x, 2/3 x and
+resolutions up to 4 x, or up to what is set when that is more. While such a step is in use the picture has the next resolution that suits it, whatever is set (`zoomFiner`): with 1/2 x at resolution 1 x or 2 x it is 2 x, with 2/3 x 3 x. Set to 4 x, 2/3 x and
 4/3 x have 3 x. On the world map the game itself draws the ground through its camera, a little larger than its tiles are, and in flight as a sheet that bends: there dots are not even in the original either.
 
 **What the port draws** (`port/game/zoom.c`, `port/psyq/zoomed.c`). After a frame's work and before its drawing the game's own functions draw all that is seen from there, as with a wider picture: the tiles block by block, the figures
@@ -1761,11 +1761,20 @@ Nothing in a battle of this game goes by the player's timing: there is no wheel 
 **The sign,** "2x", "3x" or "4x", stands in the upper right corner for as long as a battle goes, also while its menu is open: it says what is set. After a change to 1 x that is there for a second and a quarter.
 It makes way for a window in that corner. Like fast forward's two triangles it is only in the picture for the screen.
 
+**The numbers of a hit,** damage, HP restored and "MISS!", stay in the picture for twice as long at 2, 3 and 4 x (user, 2026-12-26; `port/game/numbers.c`). The game shows one for 32 of its pictures: a second in the original, a quarter of one at 4 x.
+- *The game does not know it.* It lets nobody fall as long as one of its numbers is there (`Btl_CountNums`), so its own come and go as ever. What it has just ended the port goes on drawing, with the same digits, colours and size, in the game's list only while that is drawn.
+- *For how long:* once more as long as the game had it, by the player's time, and never for longer in all than in the original. So at an even pace it is 32 pictures more. When the menu opens or a message comes that is to be read, what is left goes by in fewer. At 1 x nothing is left.
+- *Where:* it goes along with its fighter, as the game's do. When a monster falls or a fighter is gone it stays where it was, in the world: when the camera turns it moves with the ground.
+- *Several on one fighter* stand above each other, the older the higher. One that would be pushed out of the picture, or behind a message, ends.
+- It is under the windows of a menu and under messages. Bars, arrows and marks make way for it as for the game's. A save state has nothing of it, and none is left after one is taken up or when the battle is over.
+- In a wide picture every number of a hit, the game's own too, goes on beyond the edge of the original's picture and is cut off only at that of the wide one, at 1 x as well (user, 2026-12-26; `Windows_Shift` in `port/game/windows.c`, `battlespeed.py edges`).
+
 **1.5 x** was tried and left out. On a screen of 60 Hz two of three pictures stay for one blank and the third for two, fifteen times a second: walking and the camera stutter, which 30 pictures a second at an even pace
 do not. (At 3 x every third picture is left out and at 4 x every second one, as with fast forward. At 90 Hz, on a Steam Deck with that screen, 1.5 x and 3 x are even.)
 
 **The same battle.** Memory, video memory, log and length at the end, and at two moments before it, are the same at 1, 2, 3 and 4 x for the same input in the game's frames (`battlespeed.py course`). What differs:
 - the sound driver's lists, as with fast forward;
+- in the two pictures of the video memory, the numbers that stay for longer;
 - how often the game has to end a voice from the disc before it reads a file: the voice lasts as long as ever;
 - after that, members of an effect that it never sets nor uses. It copies them from the stack, with what the last function left there.
 
@@ -2468,7 +2477,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `sixty.py` | battles at 60: `same`, the console's memories, sound, card and course with it and without, to the last bit, in 190 battles; `middle`, over all 1108 battles whether a dot of a picture between has a like one near it in one of its neighbours, the worst first; `sheets` to look at, each row a picture, the one between and the next; `time`; `late`, the same as `same` by the real clock, for pictures that come late; `pace` in a window at 60, 90 and 40 Hz and on slow machines, some of them like a Steam Deck; `ways`, into and out of late pictures: the settings menu, a state, fast forward, the end of a battle and the next one; `found`, how many shapes are found again |
 | `cores.py` | pictures drawn by several cores, and in fast forward only when they are looked at: `scenes` and `battles`, a sum of every picture with one core, two, four and at 4 x, at every resolution, in every shape; `before`, the same pictures as another program makes; `speed`, how fast fast forward really is, also with drawing two and three times as slow |
 | `forward.py` | fast forward: blanks a second at every speed, a tune sample for sample as without it, the same memory at the same frames, switching off, films and title, the buttons, whose R2 is when, its row in "Controller Config." and what is kept of them, the menu, focus and sleep, a machine that is too slow; two sheets to look at; some minutes (needs the image with a desktop for the keys); its scripts, and a test of the clock alone, are in `forward/` |
-| `battlespeed.py` | the speed of battles: 26 battles of every kind, the same at 1, 2, 3 and 4 x to the byte (`ALL=1`: every tenth of the 1108), the button, in a battle and outside, its row in "Controller Config.", the sign in every shape, beside fast forward and "60 fps", save states, one from before this option, and by the real clock which parts go at which pace; `sheet.png` to look at; five minutes with `JOBS=6` (needs the image with a desktop for the last two); its scripts are in `battlespeed/` |
+| `battlespeed.py` | the speed of battles: 26 battles of every kind, the same at 1, 2, 3 and 4 x to the byte (`ALL=1`: every tenth of the 1108), the button, in a battle and outside, its row in "Controller Config.", the sign in every shape, how long the numbers of a hit stay (`numbers`), that they are whole in a wide picture (`edges`), beside fast forward and "60 fps", save states, one from before this option, and by the real clock which parts go at which pace; `sheet.png` to look at; five minutes with `JOBS=6` (needs the image with a desktop for the last two); its scripts are in `battlespeed/` |
 | `minimap.py` | the maps for the player: the arrow is where the leader is, the map shows what the picture shows (also after a door), nothing that has not been seen, or that see-through, the three looks, chests, people and the trail, on 116 maps every chest, hidden item and place with a Fast Draw with its contents and their number against the game's memory and scripts (needs `make maps`), the counter as it is drawn, the labels, what is kept with a save and what a damaged file does, every shape at 1 x and 4 x, gone where it should be, the same game with it as without, its buttons, with a large map and without, their row in "Controller Config."; a minute with `JOBS=8` (`port/pk env JOBS=8 ...`), else five; its scripts are in `minimap/` |
 | `largemaps.py` | all rooms: each with a door has its place and covers no other, only those that have been seen, from one to the next, close up and back, the sizes; the houses of towns: the same plan, doors, items and town from outside, from inside and from the cellar; the map of the world on Select: the leader and the tiles are where they are in the game's picture, its edges and the way back to the party, the known places, no name over a place, by Select and by the item, and without the item by the option, with the same card afterwards; the number of treasures of each place against those in the memory of the game on all of its maps, with five sets of flags (needs `make maps`), before and after a chest is opened; the legend on every kind of map: closed at first, open, as it was left, each sign that the map has once and none that it has not, whole, in six shapes; the line at the bottom names no place too many; no arrow at an edge covers a name; after all of them the game goes on as if nothing had been; a good minute with `JOBS=4`; its scripts are in `largemaps/` |
 | `shops.py` | the symbols for inns and shops: who offers what on all 127 maps, with five sets of flags, against a second reader of the scripts (needs `make maps`), the doors of every town, the one who reloads in each town that has one, three towns before and after something happens there, "visited" and "all", sizes, shapes and looks, each symbol in the legend once, the world, the same pictures as before without the option (`BEFORE=FILE`), the same game and the same save state with it; under a minute with `JOBS=8`; its scripts are in `shops/` |
@@ -2558,7 +2567,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
   before every file of the game.
 - `port/game/`: game functions that exist only as assembly, written in C (the battle's six drawing functions), and `fighter.c`,
   which gives the scripted player's orders in a battle; `scene.c`, what a battle's things are and how fast they move, for the pictures between; `sounds.c`, his sounds and tunes; `option.c`, the game's Options window with the pages of the settings in it; `mainmenu.c`, the port's two icons in its main menu; `controller.c`, "Controller Config." in the port's way, with the rows of the speed, of the maps and of quick save and load; `startscreens.c`, whether the title or the choice of a save is there;
-  `quickwipe.c`, the quick way into a battle, `itemfix.c`, the fix of the "255 item trick", `idle.c`, fighters that go on waiting while a menu is open, `sides.c`, what lies beside the field in a wider picture, `zoom.c`, the field from nearer or farther, `backdrops.c`, the maps' own clouds and lights there, `maps.c`, effects and scripts of a map for tests, `mapplaces.c`, the treasures of the maps that the party is not in and which maps make up a place, `mapview.c`, what a map can be drawn from, `enemies.c`, where the monsters of a battle are, their HP and what lies over them, `battlepace.c`, whether the player has something to choose or to read in a battle, `treasure.c`, the chests and hidden items of a map, `services.c`, who has an inn, a shop and the like, `mapscript.c`, which reads scripts for all of them.
+  `quickwipe.c`, the quick way into a battle, `itemfix.c`, the fix of the "255 item trick", `idle.c`, fighters that go on waiting while a menu is open, `numbers.c`, numbers of a hit that stay for longer at a faster pace, `sides.c`, what lies beside the field in a wider picture, `zoom.c`, the field from nearer or farther, `backdrops.c`, the maps' own clouds and lights there, `maps.c`, effects and scripts of a map for tests, `mapplaces.c`, the treasures of the maps that the party is not in and which maps make up a place, `mapview.c`, what a map can be drawn from, `enemies.c`, where the monsters of a battle are, their HP and what lies over them, `battlepace.c`, whether the player has something to choose or to read in a battle, `treasure.c`, the chests and hidden items of a map, `services.c`, who has an inn, a shop and the like, `mapscript.c`, which reads scripts for all of them.
 - `port/psyq/`: the library functions, a file per library; `raster.c` draws the primitives, `finer.c` draws them with more dots, `corners.c` keeps the fractions of
   their corners (`dots.h`: what the three share), `wide.c` puts everything a second time into a wider picture, `zoomed.c` the field there from nearer or farther, `sequence.c` plays the music,
   `middle.c` draws the picture between two of a battle's and `between.c` knows where its corners were before, `film.c` and `libpress.c` show the films.

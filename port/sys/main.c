@@ -186,7 +186,7 @@ static void Usage( void )
         "  --dither, --no-dither           the console's dot pattern in smooth colours\n"
         "  --aspect=W:H                    4:3 (the console's), 16:10, 16:9 or screen: wider shows more at the sides\n"
         "  --field-zoom=Z, --world-zoom=Z  1/2, 2/3 (farther), original, 4/3, 3/2 or 2 (nearer): towns and dungeons, and the world map\n"
-        "  --resolution=N                  1 (the console's) to 4: so many times the dots across and down\n"
+        "  --resolution=N                  1 (the console's) to 8: so many times the dots across and down\n"
         "  --smooth, --no-smooth           with a higher one, corners of models between whole dots\n"
         "  --sixty, --no-sixty             battles at 60 pictures a second, or 30 as the original\n"
         "  --buttons=SET                   the button symbols the game shows: playstation (the default), ps5, xbox,\n"

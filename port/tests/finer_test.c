@@ -46,6 +46,12 @@ void Log_Print( logKind_t kind, const char *format, ... )
 {
 }
 
+void Port_Stop( const char *format, ... )
+{
+    puts( format );
+    exit( 2 );
+}
+
 void *Program_Memory( unsigned size )
 {
     return calloc( 1, size );
@@ -507,9 +513,9 @@ static unsigned Pictures( int factor, int number, int withThreads, int atSpeed )
 
 static int Laid( int number )
 {
-    int factor;
+    int factor, most = number / 10 % 5 ? 4 : FINE_MOST;                         // as in main
 
-    for ( factor = 1; factor <= FINE_MOST; factor++ ) {
+    for ( factor = 1; factor <= most; factor++ ) {
         unsigned sum = Pictures( factor, number, 1, 1 );
 
         if ( Pictures( factor, number, 3, 1 ) != sum ) {
@@ -550,17 +556,18 @@ static int Notes( void )
     return !x && !y;
 }
 
+// finer_test ROUNDS [WHICH OF]: only every OFth round, from number WHICH on, so that several can share the work
 int main( int argc, char **argv )
 {
-    int rounds = argc > 1 ? atoi( argv[1] ) : 20, good[6] = { 1, 1, 1, 1, Notes(), 1 }, factor, n, kind;
+    int which = argc > 3 ? atoi( argv[2] ) : 0, of = argc > 3 ? atoi( argv[3] ) : 1, rounds = argc > 1 ? atoi( argv[1] ) : 20, good[6] = { 1, 1, 1, 1, Notes(), 1 }, factor, n, kind;
 
-    for ( n = 0; n < rounds; n++ ) {
+    for ( n = which; n < rounds; n += of ) {
         unsigned sum = AnyThing( 1, n );
 
         for ( kind = 0; kind < 10; kind++ ) {
             good[5] = good[5] && Laid( n * 10 + kind );
         }
-        for ( factor = 2; factor <= FINE_MOST; factor++ ) {
+        for ( factor = 2; factor <= ( n % 5 ? 4 : FINE_MOST ); factor++ ) {         // the high ones take long: in every fifth round
             good[0] = good[0] && Blocks( factor, n );
             for ( kind = 0; kind < 4; kind++ ) {
                 good[1] = good[1] && Seams( factor, n, kind );

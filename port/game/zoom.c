@@ -267,7 +267,7 @@ static s32 IsScene( void )
 // The view for this frame. 0: it is the original's.
 static s32 FindZoom( void )
 {
-    s32     setting = worldMode ? worldZoom : fieldZoom, step = StepFor( setting ), isScene = IsScene();
+    s32     setting = worldMode ? worldZoom : fieldZoom, step = StepFor( setting ), isScene = IsScene(), most;
     double  to = isScene ? 1 : steps[step], t;
 
     if ( setting == ZOOM_USUAL ) {
@@ -279,7 +279,8 @@ static s32 FindZoom( void )
         zoomFiner = 0;
     } else {
         zoomFiner = ( resolution + wholeAt[step] ) / wholeAt[step] * wholeAt[step];
-        zoomFiner = zoomFiner > 4 ? 4 / wholeAt[step] * wholeAt[step] : zoomFiner;
+        most = resolution + 1 > 4 ? resolution + 1 : 4;
+        zoomFiner = zoomFiner > most ? most / wholeAt[step] * wholeAt[step] : zoomFiner;
     }
     way.isFirst = !way.isLive;
     if ( !way.isLive || way.map != gameState.map || way.rect != currentRect || way.setting != setting || by == 0 ) {
