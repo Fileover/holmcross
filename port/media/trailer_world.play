@@ -1,28 +1,9 @@
-# trailer_world.play -- a part of the world is explored, place by place, and then its large map is opened, nearer and farther:  slot known name
+# trailer_world.play -- the large map of the whole world, from afar and then nearer, along its coasts:  slot known name
 let toMap = 0
 let toX = 1492
-let toZ = 1000
+let toZ = 1164
 include port/tests/load.play
 include port/tests/largemaps/toworld.play
-poke encountersOn:1 = 0
-let toZ = 620
-let shift = 0
-loop 4
-    let toX = 960 + shift
-    loop 4
-        include port/tests/goto.play
-        wait 30
-        until fading == 0 max 600
-        wait 20
-        let toX = toX + 280
-    end
-    let toZ = toZ + 240
-    let shift = 120 - shift
-end
-let toX = 1492
-let toZ = 1164
-include port/tests/goto.play
-wait 60
 poke encountersOn:1 = 0
 record $name.film
 until fading == 0 max 600
@@ -30,15 +11,14 @@ wait 20
 along right 60
 wait 10
 press select
-wait 120
-press r1
-wait 40
-hold up 24
-hold none
-wait 70
+wait 45
 press l1
-wait 40
-hold down 16
+wait 85
+press r1
+wait 25
+hold down 55
+hold left 45
+hold down 30
 hold none
 wait 150
 record

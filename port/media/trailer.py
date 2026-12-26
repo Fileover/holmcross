@@ -32,6 +32,7 @@ WORK = Path('build/port/media/trailer')
 OUT = make.OUT / 'trailer'
 W, H = 1920, 1080
 STEP, LETTER_H = 7, 12                              # of the game's letters, in its dots
+SMALL = 5                                           # how large the lines below a heading are, which itself is 9
 WHITE, YELLOW = 1, 4
 FADE = 10                                           # pictures in which a window comes or goes
 SECOND = 60000 / 1001
@@ -114,10 +115,21 @@ def shaded(im, by=6, deep=5):
 
 
 @lru_cache(None)
-def window(heading):
-    im = frame(-(-(len(heading) * STEP * 9 + 120) // 6), 30).copy()
+def window(text):
+    """a heading, and what stands below it on lines of its own, smaller"""
+    heading, *lines = text.split('\n')
+    wide, high = size_of(text)
+    im = frame(wide // 6, high // 6).copy()
     im.alpha_composite(letters(heading, YELLOW, 9), (60, 40))
+    for i, line in enumerate(lines):
+        im.alpha_composite(letters(line, WHITE, SMALL), (60, 160 + 66 * i))
     return shaded(im)
+
+
+def size_of(text):
+    heading, *lines = text.split('\n')
+    wide = STEP * max(9 * len(heading), *(SMALL * len(line) for line in lines), 0) + 120
+    return -(-wide // 6) * 6, 180 + 66 * len(lines)
 
 
 @lru_cache(None)
@@ -259,10 +271,10 @@ class Text:
 
     def __init__(self, heading, start, end, layout):
         self.heading, self.start, self.end = heading, start, end
-        wide = len(heading) * STEP * 9 + 120
+        wide, high = size_of(heading)
         room = PLACES[layout][0][0] if layout == 'screens' else W
         assert wide <= room - 40, 'too long: %s' % heading
-        self.x, self.y = (room - wide) // 2, 440 if layout == 'screens' else TEXT_Y
+        self.x, self.y = (room - wide) // 2, (H - high) // 2 if layout == 'screens' else TEXT_Y - (high - 180) * 3 // 4
 
 
 class Label:

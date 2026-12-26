@@ -231,7 +231,8 @@ static void Frame( void )
     memset( next, 0, sizeof( *next ) );
     memset( told, 0, sizeof( told ) );
     if ( enemyWeakness != BARS_OFF ) {
-        WeakMarks_Make();                       // at the start or when the menu closes: it takes longer than one picture of a battle may
+        WeakMarks_Make( 1 );                    // at the start or when the menu closes: it takes longer than one picture of a battle may
+        WeakMarks_Make( fineBy );
     }
     if ( !Program_IsPlayed() ) {
         return;
@@ -349,6 +350,9 @@ static void DrawMarks( const picture_t *in, const marks_t *marks, unsigned *dots
 {
     int which = marks->which, left = Round( ( marks->x + beside ) * by ), element, x, i;
 
+    if ( !WeakMarks_Has( by ) ) {
+        return;                                 // the resolution has just changed: from the next picture on
+    }
     for ( element = 0; which >> element; element++ ) {
         if ( !( which >> element & 1 ) ) {
             continue;
