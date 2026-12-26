@@ -171,15 +171,15 @@ WORLD = dict(slot=0, known=KNOWN)
 # from the plain between the mountains to Adlehyde, and the last part of it
 WORLD_WALK = dict(WORLD, toX=1415, toZ=900, large=0, route='none 20 down 190 down+right 110 right 150 down 25 none 40')
 WORLD_MAP = dict(WORLD, toX=1492, toZ=1164, large=1, route='none 30 right 148 down 22 none 40')
-ZOOMS = ('1/2', '1/2x'), ('original', 'Original'), ('2', '2x')
+ZOOMS = ('1/2', '0.5x'), ('original', 'Original'), ('2', '2x')
 
 
 def zoomed(job, option, name, what, moment):
     bases = [job.run(options='%s --%s-zoom=%s' % (WIDE, option, zoom), more='-%s' % zoom.replace('/', '-')) for zoom, _ in ZOOMS]
     far, plain, near = bases
-    job.turns((plain, far, plain, near), ('Original', '1/2x', 'Original', '2x'), 2.0, name, what)
+    job.turns((plain, far, plain, near), ('Original', '0.5x', 'Original', '2x'), 2.0, name, what)
     for base, (_, words) in zip(bases, ZOOMS):
-        job.picture(job.frame(base, moment), '%s-%s' % (name, words.split()[0].lower().replace('/', '-')), '%s: %s' % (what, words))
+        job.picture(job.frame(base, moment), '%s-%s' % (name, words.lower()), '%s: %s' % (what, words))
     job.picture(rows([(enlarged(job.frame(base, moment), None, None, 4), words) for base, (_, words) in zip(bases, ZOOMS)]), name + '-all', what, best=1)
 
 

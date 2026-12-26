@@ -1,0 +1,29 @@
+# trailer_rates.play -- "Encounter rate", "Exp" and "Gella" are changed on the page of the settings:  place.play's; name
+include port/media/place.play
+press l3+r3
+wait 20
+row Encounter
+wait 20
+record $name.film
+wait 12                                             # 30 of these are a second here
+loop 2
+    press left                                      # 1/2 and 1/4
+    wait 7
+end
+wait 5
+press down
+wait 7
+loop 3
+    press right                                     # 3/2, 2 and 3
+    wait 7
+end
+wait 5
+press down
+wait 7
+loop 3
+    press right
+    wait 7
+end
+wait 60
+record
+stop

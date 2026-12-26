@@ -57,6 +57,8 @@ RUNS = {
     'words-original': run('words', WIDE, BEST, SEIM),
     'words-fixed': run('words', WIDE + mods_folder('words', 'translation-fixed') + ' --mod=translation-fixed', BEST, SEIM),
     'mods': run('mods', mods_folder('page', 'example-choices', 'translation-fixed'), CARD2, dict(slot=1), file=in_file),
+    'rates': run('trailer_rates', '', CARD2, CENTOUR, file=in_file),
+    'won': run('trailer_won', WIDE + ' --exp=3 --gella=3', BEST, dict(slot=0, encounter=77, backdrop=1, seed=7)),
     'two-battle': run('second_battle', BOTH, BEST, dict(slot=0, encounter=77, backdrop=1, seed=7)),
     'two-menu': run('second_menu', BOTH, CARD2, CENTOUR),
 }
@@ -113,18 +115,19 @@ RESOLUTION = dict(name='resolution', bars=3, layout='sweep', pictures=[('fire-1x
 SIXTY = dict(name='sixty', bars=3, layout='pair', pictures=[('battle-30', 575), ('battle', 575)], crop=(71, 56), texts=['60 fps in battles'],
              labels=[over('Original: 30 fps', LEFT), over('60 fps', RIGHT)], slow=2)
 ZOOM = dict(name='zoom', bars=3, layout='full', pictures=[[('zoom-original', 60, 1), ('zoom-far', 197, 1), ('zoom-near', 334, 1)]],
-            texts=['Zoom'], labels=[corner('Original', 0, 1), corner('1/2x', 1, 2), corner('2x', 2, 3)])
+            texts=['Zoom'], labels=[corner('Original', 0, 1), corner('0.5x', 1, 2), corner('2x', 2, 3)])
 QUICK = dict(name='transition', bars=3, layout='pair', pictures=[('into-original', 10), ('into-quick', 10)], texts=['Quick battle transition'],
              labels=[over('Original', LEFT), over('Quick', RIGHT)], sound=1)
 SPEED = dict(name='speed', bars=3, layout='full', pictures=[('battle-4x', 80)], texts=['Battle Speed\nFights speed up, menus move at regular speed'])
-FORWARD = dict(name='forward', bars=3, layout='full', pictures=[('forward', 30)], texts=['Fast forward\nMusic plays at the regular pace'])
+FORWARD = dict(name='forward', bars=2.5, layout='full', pictures=[('forward', 30)], texts=['Fast forward\nMusic plays at the regular pace'])
+RATES = dict(name='rates', bars=2.5, layout='framed', pictures=[[('rates', 0, 1.5), ('won', 60, 1)]], texts=['Encounters, Exp and Gella'])
 BARS = dict(name='bars', bars=2.5, layout='framed', pictures=[('bars', 130)], texts=['HP bars and weaknesses'])
-IDLE = dict(name='idle', bars=2.5, layout='pair', pictures=[('still', 30), ('moving', 30)], crop=(50, 38), texts=['Idle in menus'],
+IDLE = dict(name='idle', bars=2, layout='pair', pictures=[('still', 30), ('moving', 30)], crop=(50, 38), texts=['Idle in menus'],
             labels=[over('Original', LEFT), over('Idle in menus', RIGHT)])
-MINIMAP = dict(name='minimap', bars=3.5, layout='full', pictures=[('minimap', 60)], texts=['Minimap\nOptional treasure indicators'])
-WORLDMAP = dict(name='world-map', bars=3.5, layout='framed', pictures=[('world-map', 60)], texts=['Better World Map'])
-KEPT = dict(name='states', bars=4, layout='framed', pictures=[[('states', 165, 2), ('quick', 0, 2)]],
-            texts=[('Save states', 0, 2), ('Quick save', 2, 4)])
+MINIMAP = dict(name='minimap', bars=3, layout='full', pictures=[('minimap', 60)], texts=['Minimap\nOptional treasure indicators'])
+WORLDMAP = dict(name='world-map', bars=3, layout='framed', pictures=[('world-map', 60)], texts=['Better World Map'])
+KEPT = dict(name='states', bars=3.5, layout='framed', pictures=[[('states', 165, 1.5), ('quick', 0, 2)]],
+            texts=[('Save states', 0, 1.5), ('Quick save', 1.5, 3.5)])
 EARNED = dict(name='achievements', bars=2, layout='framed', pictures=[('achievements', 575)], texts=['RetroAchievements'])
 BUTTONS = dict(name='buttons', bars=2, layout='framed', pictures=[('buttons', 150)], texts=['Your own buttons'])
 WORDS = dict(name='words', bars=2, layout='pair', pictures=[('words-original', 0), ('words-fixed', 0)], crop=(72, 80), texts=['Mods'],
@@ -138,7 +141,7 @@ END = dict(name='end', bars=3, layout='full', pictures=[('world', 170)], dim=110
            texts=['Bring your own disc'], fade_out=80)
 
 SHOTS = (OPENING, WIDER, SHAPES, RESOLUTION, SIXTY, ZOOM, QUICK,                 # 20 bars, then the band
-         SPEED, FORWARD, BARS, IDLE, MINIMAP, WORLDMAP, KEPT, EARNED, BUTTONS,           # 26, then it is quiet again
+         SPEED, FORWARD, RATES, BARS, IDLE, MINIMAP, WORLDMAP, KEPT, EARNED, BUTTONS,           # 26, then it is quiet again
          MODS, WORDS, TWO_BATTLE, TWO_MENU, END)
 
 # Those of the short film; dict(X, ...) is X with something else
