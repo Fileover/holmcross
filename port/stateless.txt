@@ -43,9 +43,11 @@ port/sys/largemap.c      while the large map is open, no state is made
 port/sys/lower.c         the second screen, which is made again
 port/sys/lowerbar.c      a first tap that waits for the second, and what the bar shows
 port/sys/lowerbattle.c   the same
+port/sys/lowerdim.c      how light the picture above is, which follows what is open
 port/sys/lowerlist.c     the same
 port/sys/lowermain.c     the same
 port/sys/lowermap.c      the same
+port/sys/lowerport.c     the same
 port/sys/lowertouch.c    a finger that lies on it now
 port/sys/leave.c         the state of a player who has gone away, and its file
 port/sys/log.c           for messages
@@ -85,6 +87,7 @@ port/sys/rows.c          this program's threads
 port/sys/rush.c          no state is made in a rush, and the picture that fades over is this program's
 port/sys/screen.c        the picture; state.c keeps the console's video memory, and libgpu.c says again what is shown
 port/sys/seen.c          state.c keeps it packed
+port/sys/menudraw.c      the pictures of a page while it is open
 port/sys/setmenu.c       a screen of the port's own
 port/sys/settings.c      settings are the player's
 port/sys/soundtwins.c    for tests

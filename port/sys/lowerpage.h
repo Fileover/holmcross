@@ -36,7 +36,8 @@ typedef enum {
     ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)
     ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_TOOL,
     ON_MENU, ON_PARTY,                          // on the map: they open the main menu, and the tools
-    ON_KEY                                      // of the pad (lowerpad.c)
+    ON_KEY,                                     // of the pad (lowerpad.c)
+    ON_ROW, ON_VALUE, ON_DEED, ON_LEAVE         // of a page of the port's own (lowerport.c): one of its things, a value of it (thing << 8 | value), what can be done with it, "Back"
 } lowerOn_t;
 
 typedef struct {
@@ -63,7 +64,7 @@ typedef struct {
     lowerSpot_t (*At)( const lowerSheet_t *to, int x, int y );          // of what is shown now; NULL: a finger does nothing there
 } lowerPage_t;
 
-extern const lowerPage_t lowerTitlePage, lowerFieldPage, lowerBattlePage, lowerListPage, lowerMainPage, lowerPadPage;
+extern const lowerPage_t lowerTitlePage, lowerFieldPage, lowerBattlePage, lowerListPage, lowerMainPage, lowerPadPage, lowerPortPage;
 
 // lower.c
 lowerSpot_t Lower_At( const lowerPage_t *of, int x, int y );         // in the dots of the whole screen, of which a page has only a part
@@ -76,6 +77,7 @@ void Lower_WriteHp( const lowerSheet_t *to, int right, int y, int hp, int most )
 void Lower_Bar( const lowerSheet_t *to, int x, int y, int w, int h, float part );      // of somebody's HP, in the colours of those above
 void Lower_Sprite( const lowerSheet_t *to, int x, int y, int by, const lowerSprite_t *sprite );      // by: dots of the screen for one of it
 void Lower_Dim( const lowerSheet_t *to, int x, int y, int w, int h );
+void Lower_Shade( const lowerSheet_t *to, int x, int y, int w, int h );         // less than that: 5/8 of the light
 void Lower_States( const lowerSheet_t *to, int x, int y, int states, int most );         // the game's symbols for poison and the like
 
 void Lower_WriteLines( const lowerSheet_t *to, int x, int y, int w, int h, const char *text );       // in one or two lines, in the middle of a height; w and h the console's dots
@@ -89,9 +91,17 @@ void LowerMap_EndFrame( void );                 // of the game: what it had for 
 void LowerMap_Forget( void );
 // lowerbattle.c
 void LowerBattle_Forget( void );
+int  LowerBattle_IsBetween( void );             // it asks with a ring of icons, and that is not there yet
 int  LowerBattle_HasMenu( void );                // the menu of a battle is there
 void LowerBattle_Take( void );                  // of the list that has just been drawn
-void LowerBattle_DrawForce( const lowerSheet_t *to, const lowerMember_t *who, int x, int y );
+// lowerparty.c. The sizes are the console's dots, all others the screen's
+#define CARD_W          101
+#define CARD_GAP        2
+#define MEMBER_H        61
+int  LowerParty_Left( const lowerSheet_t *to, int i, int count );   // of card i of so many beside each other
+int  LowerParty_Top( const lowerSheet_t *to );
+void LowerParty_Draw( const lowerSheet_t *to, const lowerMember_t *of, const hpTold_t *told, int x, int y );     // told: in a battle; else NULL
+void LowerParty_DrawForce( const lowerSheet_t *to, const lowerMember_t *who, int x, int y );
 // lowerlist.c
 int  LowerList_IsShown( void );                 // a window of the battle's menu asks that has a page of its own
 void LowerList_Forget( void );
@@ -100,5 +110,27 @@ void LowerList_Drag( int by );                  // a finger draws the list so ma
 void LowerList_LetGo( float speed );            // and has let go: so many dots in a vertical blank
 int  LowerList_Stop( void );                    // 1: it was still going on by itself
 unsigned LowerList_Sum( int number );           // another one when something else stands in that place
+
+// A list that a finger moves, and that runs on a little when it is let go (lowerlist.c)
+typedef struct {
+    int     offset;                             // how far it has been moved up, in the screen's dots
+    float   speed, rest;                        // of one that runs on, and what is left of a dot
+    int     ranAt;                              // vertical blank
+} lowerRun_t;
+
+void LowerRun_LetGo( lowerRun_t *run, float with );
+int  LowerRun_Stop( lowerRun_t *run );          // 1: it was still going
+void LowerRun_On( lowerRun_t *run );            // until now
+
+// lowerport.c. Which page that is: port/include/menuview.h
+const struct menuView_s *LowerPort_View( void );    // NULL: none is to be here
+void LowerPort_Forget( void );
+int LowerPort_Chosen( void );                   // the chosen thing's number, for tests
+void LowerPort_Drag( int by );
+void LowerPort_LetGo( float speed );
+int  LowerPort_Stop( void );
+unsigned LowerPort_Sum( lowerSpot_t on );
+void LowerPort_Tap( lowerSpot_t on );
+void LowerPort_Hold( lowerSpot_t on );          // whoever stays on it
 
 #endif

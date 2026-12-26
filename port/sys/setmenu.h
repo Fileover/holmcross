@@ -1,6 +1,8 @@
-// setmenu.h -- what the pages of the settings menu draw with (setmenu.c), and the pages that are more than a list of options (statemenu.c, achievemenu.c, modmenu.c)
+// setmenu.h -- what the pages of the settings menu draw with (menudraw.c), and the pages that are more than a list of options (statemenu.c, achievemenu.c, modmenu.c)
 #ifndef SYS_SETMENU_H
 #define SYS_SETMENU_H
+
+#include "../include/menuview.h"
 
 /* ===== The look: 320 x 240 dots, each a block of them where the game's picture is finer ===== */
 
@@ -17,6 +19,7 @@ void SetMenu_DrawText( int x, int y, int colour, const char *text );
 int  SetMenu_DrawLines( int x, int y, int lines, int letters, const char *text );        // so many at most, broken between words; how many it took
 int  SetMenu_DrawSymbol( int x, int y, int symbol );       // of the button that is this one on the port's pages (Actions_Number): its width, or 0
 int  SetMenu_SymbolWidth( int symbol );
+void SetMenu_DrawButton( int right, int y, int number );    // of any button (Input_ButtonOf), its right side there
 void SetMenu_DrawWindow( int x, int y, int w, int h );
 void SetMenu_DrawCursor( int x, int y, int w, int frame );
 void SetMenu_DrawArrow( int x, int y, int up );             // there is more above (up) or below
@@ -37,11 +40,19 @@ int  SetMenu_PageJump( int at, int by, int rows, int page );        // where a l
 #define TONE_CHANGE     1650
 #define TONE_NO         300
 
+/* ===== The same pages on the second screen (port/sys/lowerport.c) ===== */
+
+const menuView_t *SetMenu_View( void );                         // the page that is open, when it is there; NULL: it is above, or none is open
+int  SetMenu_IsBelow( void );                               // for a page: whether it is made for there
+
 /* ===== The save states ===== */
 
-enum { STATES_STAY, STATES_BACK, STATES_DONE };             // DONE: the whole menu closes
+enum { STATES_STAY = VIEW_STAYS, STATES_BACK = VIEW_GOES_BACK, STATES_DONE = VIEW_CLOSES };         // DONE: the whole menu closes
+
+extern const menuView_t stateMenuView;
 
 void StateMenu_Open( void );
+void StateMenu_PutDown( void );                // back from the choices of a state to the list
 void StateMenu_Draw( int frame );
 int  StateMenu_Press( unsigned pressed );
 
@@ -50,11 +61,13 @@ int  StateMenu_Press( unsigned pressed );
 void AchieveMenu_Open( int isList );                         // of the two pages
 void AchieveMenu_Draw( int frame );
 int  AchieveMenu_Press( unsigned pressed );                 // every frame, also when nothing is pressed
+const menuView_t *AchieveMenu_View( void );                     // NULL: the drawn keyboard is open, and that is above
 void AchieveMenu_Close( void );                             // the menu is closed, whatever the page was doing
 
 /* ===== The mods (modmenu.c), in the same way ===== */
 
 void ModMenu_Open( void );
+const menuView_t *ModMenu_View( void );
 void ModMenu_Draw( int frame );
 const char *ModMenu_Title( void );                          // the open mod's name, when that has a page of its own
 int  ModMenu_Press( unsigned pressed );                     // every frame, also when nothing is pressed

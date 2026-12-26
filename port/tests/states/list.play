@@ -15,7 +15,8 @@ loop count
     wait 2
     let n = n + 1
 end
-press down                                          # over "Save new state" to the first
+press down                                          # over "Save new state" to the first; from the last line the quick save came
+press down
 wait 2
 press right
 wait 2

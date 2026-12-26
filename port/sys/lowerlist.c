@@ -48,9 +48,7 @@
 static lowerList_t      list;                   // now
 static lowerNotes_t     notes;
 static lowerAsked_t     asked;
-static int              offset;                 // how far it has been moved up, in the screen's dots
-static float            speed, rest;            // of one that runs on, and what is left of a dot
-static int              ranAt;
+static lowerRun_t       run;
 static int              lastWhich, lastChosen;  // of the list, when it was last looked at
 static int              hasBeenAway;
 
@@ -117,7 +115,7 @@ static layout_t LayOut( const lowerSheet_t *to )
     }
     how.cellW = ( how.w + GAP * by ) / list.cols;
     most = how.rows * how.rowH - GAP * by - how.h;
-    how.offset = offset > most ? most : offset;
+    how.offset = run.offset > most ? most : run.offset;
     how.offset = how.offset < 0 ? 0 : how.offset;
     PutButton( &how, to, ON_BACK, GAP, foot, BACK_W, FOOT_H );
     if ( asked.canTrade ) {
@@ -138,37 +136,47 @@ static layout_t LayOut( const lowerSheet_t *to )
 
 /* ===== How far the list has been moved ===== */
 
+void LowerRun_LetGo( lowerRun_t *of, float with )
+{
+    of->speed = with;
+    of->rest = 0;
+    of->ranAt = Clock_HostVBlanks();
+}
+
+int LowerRun_Stop( lowerRun_t *of )
+{
+    int was = of->speed != 0;
+
+    of->speed = 0;
+    return was;
+}
+
+void LowerRun_On( lowerRun_t *of )
+{
+    int now = Clock_HostVBlanks();
+
+    for ( ; of->speed != 0 && of->ranAt < now; of->ranAt++ ) {
+        of->rest += of->speed;
+        of->offset -= (int)of->rest;
+        of->rest -= (int)of->rest;
+        of->speed *= SLOWER;
+        of->speed = of->speed > -STILL && of->speed < STILL ? 0 : of->speed;
+    }
+}
+
 void LowerList_Drag( int by )
 {
-    offset -= by;
+    run.offset -= by;
 }
 
 void LowerList_LetGo( float with )
 {
-    speed = with;
-    rest = 0;
-    ranAt = Clock_HostVBlanks();
+    LowerRun_LetGo( &run, with );
 }
 
 int LowerList_Stop( void )
 {
-    int was = speed != 0;
-
-    speed = 0;
-    return was;
-}
-
-static void RunOn( void )
-{
-    int now = Clock_HostVBlanks();
-
-    for ( ; speed != 0 && ranAt < now; ranAt++ ) {
-        rest += speed;
-        offset -= (int)rest;
-        rest -= (int)rest;
-        speed *= SLOWER;
-        speed = speed > -STILL && speed < STILL ? 0 : speed;
-    }
+    return LowerRun_Stop( &run );
 }
 
 // The list goes along with the cursor when that can no longer be seen: by as many rows when it goes from page to page, and at least until all of it can be
@@ -179,24 +187,24 @@ static void Follow( const lowerSheet_t *to )
     int         row = list.chosen / list.cols, moved = row - lastChosen / list.cols, isNew = list.which != lastWhich, isSeen, top;
 
     if ( isNew ) {                              // as the game's own window begins
-        offset = list.top / list.cols * how.rowH;
-        speed = 0;
+        run.offset = list.top / list.cols * how.rowH;
+        run.speed = 0;
     } else if ( list.chosen != lastChosen ) {
         isSeen = row * how.rowH >= how.offset && ( row + 1 ) * how.rowH - GAP * to->by <= how.offset + how.h;
-        offset = how.offset + ( isSeen || ( moved >= -1 && moved <= 1 ) ? 0 : moved * how.rowH );
-        speed = 0;
+        run.offset = how.offset + ( isSeen || ( moved >= -1 && moved <= 1 ) ? 0 : moved * how.rowH );
+        run.speed = 0;
     }
     if ( isNew || hasBeenAway || list.chosen != lastChosen ) {
         top = row * how.rowH;
-        offset = offset > top ? top : offset;
-        offset = offset < top + how.rowH - GAP * to->by - how.h ? top + how.rowH - GAP * to->by - how.h : offset;
+        run.offset = run.offset > top ? top : run.offset;
+        run.offset = run.offset < top + how.rowH - GAP * to->by - how.h ? top + how.rowH - GAP * to->by - how.h : run.offset;
     }
     lastWhich = list.which;
     lastChosen = list.chosen;
     hasBeenAway = 0;
     how = LayOut( to );
-    speed = how.offset != offset ? 0 : speed;   // the end of it
-    offset = how.offset;
+    run.speed = how.offset != run.offset ? 0 : run.speed;   // the end of it
+    run.offset = how.offset;
 }
 
 /* ===== The buttons ===== */
@@ -411,7 +419,7 @@ static void DrawHead( const lowerSheet_t *to )
     snprintf( text, sizeof( text ), "MP %d/%d", who->mp, who->maxMp );
     Lower_Write( to, 164 * by, y, LETTERS_WHITE, text );
     if ( list.kind == LIST_FORCES ) {
-        LowerBattle_DrawForce( to, who, 238 * by, y + 4 * by );
+        LowerParty_DrawForce( to, who, 238 * by, y + 4 * by );
     } else {
         Lower_States( to, 238 * by, y + 2 * by, who->states, 7 );
     }
@@ -499,7 +507,7 @@ static int MakeBoard( const lowerSheet_t *to )
 void LowerList_Return( void )
 {
     hasBeenAway = 1;
-    speed = 0;
+    run.speed = 0;
 }
 
 int LowerList_IsShown( void )
@@ -519,7 +527,7 @@ static unsigned Key( const lowerSheet_t *to )
     }
     LowerList_ReadNotes( &notes );
     LowerMenu_Read( &asked );
-    RunOn();
+    LowerRun_On( &run );
     Follow( to );
     how = making = LayOut( to );
     ReadOptions( &how, to );
@@ -669,5 +677,5 @@ void LowerList_Forget( void )
     board = NULL;
     memset( cells, 0, sizeof( cells ) );
     memset( &layout, 0, sizeof( layout ) );
-    offset = speed = lastWhich = 0;              // it begins where the game's window is
+    run.offset = run.speed = lastWhich = 0;              // it begins where the game's window is
 }

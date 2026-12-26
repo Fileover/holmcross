@@ -1,0 +1,88 @@
+# places.play -- the pages opened from everywhere, and closed again: the title, a map, the main menu's icons and Options, a battle     slot=N name=PATH kind=N group=N
+include port/tests/names.play
+until cardState == 1 and screens == 1 max 2000
+wait 30
+finger-lower states                             # where a save is chosen
+wait 20
+shot $name-title.png
+shot-lower $name-title-lower.png
+finger-lower leave
+wait 20
+shot-lower $name-titleback-lower.png
+finger-lower states
+wait 20
+press circle
+wait 20
+include port/tests/load.play
+wait 60
+random 3
+let ring : mainMenuRing:s2
+finger-lower menu
+until ring == 1 max 60
+wait 30
+shot-lower $name-ring-lower.png
+let i = 5
+loop 4                                          # the four of ours among the icons
+    if i != 7
+        finger-lower icon i
+        wait 30
+        shot-lower $name-icon$i-lower.png
+        finger-lower leave
+        wait 30
+        if ring != 1
+            fail a page does not go back to the main menu
+        end
+    end
+    let i = i + 1
+end
+finger-lower icon 7
+wait 20
+loop 3
+    press down
+end
+press down
+press down
+press cross                                     # "Screen", by the buttons
+wait 20
+shot-lower $name-options-lower.png
+press circle
+wait 20
+finger-lower back
+wait 20
+if ring != 1
+    fail the Options do not go back
+end
+finger-lower back
+until ring == 0 max 60
+wait 30
+battle kind group
+menu
+wait 12
+shot-lower $name-battle-lower.png
+finger-lower states
+wait 30
+shot $name-states.png
+shot-lower $name-states-lower.png
+finger-lower row 3
+wait 8
+finger-lower deed 0
+wait 60
+finger-lower leave
+wait 30
+shot-lower $name-battleback-lower.png
+finger-lower icon 0                             # and the battle's menu goes on
+wait 12
+finger-lower back
+wait 12
+press l3+r3
+wait 20
+finger-lower row 5
+wait 12
+finger-lower value 0
+wait 12
+finger-lower leave
+wait 12
+finger-lower leave
+wait 30
+shot-lower $name-battleend-lower.png
+stop

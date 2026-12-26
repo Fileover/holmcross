@@ -1,0 +1,95 @@
+# states.play -- the page of the save states with a finger: what one tap does not do and two do; the quick save has no "Overwrite"     slot=N name=PATH, --states=FOLDER
+include port/tests/load.play
+wait 60
+let leader : gameState+0x408@+4:s4
+let old = leader
+finger-lower states
+wait 20
+finger-lower at 620 500                         # the quick save's place: there is none, and nothing to do with it
+wait 8
+finger-lower row 3                              # "Save new state": chosen, and then its button
+wait 8
+say saves
+finger-lower deed 0
+wait 60
+finger-lower leave
+wait 30
+hold left 40
+wait 20
+let far = leader
+if far == old
+    fail the leader does not walk
+end
+finger-lower save                               # the quick save, from the bar, somewhere else
+finger-lower save
+wait 60
+finger-lower states
+wait 20
+finger-lower row 1
+wait 8
+shot-lower $name-quick-lower.png
+finger-lower deed 1                             # Delete, once
+wait 8
+finger-lower row 4                              # and another one: that was no yes
+wait 8
+finger-lower row 1
+wait 8
+finger-lower deed 1
+wait 8
+finger-lower leave                              # nor is this
+wait 30
+finger-lower states
+wait 20
+finger-lower row 4
+wait 8
+shot-lower $name-own-lower.png
+finger-lower deed 0                             # Load, once
+wait 60
+if leader != far
+    fail one tap has loaded a state
+end
+say loads
+finger-lower deed 0
+wait 60
+if leader != old
+    fail two taps have not loaded the state
+end
+finger-lower states
+wait 20
+finger-lower row 1
+wait 8
+finger-lower deed 0
+wait 8
+finger-lower deed 0
+wait 60
+if leader != far
+    fail two taps have not loaded the quick save
+end
+finger-lower states
+wait 20
+finger-lower row 4
+wait 8
+say overwrites
+finger-lower deed 1
+wait 8
+finger-lower deed 1
+wait 60
+shot-lower $name-over-lower.png
+if deletes == 1
+    say deletes
+    finger-lower row 4
+    wait 8
+    finger-lower deed 2
+    wait 8
+    finger-lower deed 2
+    wait 30
+    finger-lower row 1
+    wait 8
+    finger-lower deed 1
+    wait 8
+    finger-lower deed 1
+    wait 30
+    shot-lower $name-none-lower.png
+end
+say end
+stop

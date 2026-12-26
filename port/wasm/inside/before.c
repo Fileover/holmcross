@@ -10,6 +10,8 @@
 #define MARKS           256
 #define WISH_KEPT       60              // frames
 
+s32 Btl_StateRewards( btlCtx_t *ctx );             // the game knows it by a table only
+
 #define REAL( name )    extern __typeof__( name ) __real_##name
 
 REAL( Fld_AddLayers );
@@ -27,6 +29,8 @@ REAL( Fld_AddQuadLists );
 REAL( Btl_AnimateObjs );
 REAL( Btl_DrawObjs );
 REAL( Btl_DrawLineSets );
+REAL( Fld_StepEncounters );
+REAL( Btl_StateRewards );
 REAL( Menu_TypeText );
 REAL( Menu_DrawText );
 REAL( Menu_LoadText );
@@ -34,6 +38,7 @@ REAL( Menu_DrawTextLines );
 REAL( Sys_VSprintf );
 
 extern int      stageOn, windowsNoted, sidesRunning, wipeRunning, wipeQuick, itemFix, largeMap, mapAsked, idleInMenus, idleMoving, idleDrawing, wordsOn;
+extern int      encounterRate, expRate, gellaRate;
 extern s32      *const windowFrames;
 
 void Sides_Frame( u_long **ot, s32 buf );
@@ -44,6 +49,8 @@ s32  ItemFix_UseItem( btlCtx_t *ctx, btlUnit_t *unit );
 void Idle_Step( btlCtx_t *ctx );
 void Idle_BeforeFigures( u_long **ot, s32 buf );
 void Idle_AfterFigures( void );
+void Rates_StepEncounters( void );
+void Rates_BeforeRewards( btlCtx_t *ctx );
 void Words_TypeText( void );
 s32  Words_DrawText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
 s32  Words_LoadText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
@@ -138,6 +145,28 @@ void __wrap_Btl_DrawLineSets( u_long **ot, s32 buf, SVECTOR *v, VECTOR *out )
         Idle_AfterFigures();
     }
     __real_Btl_DrawLineSets( ot, buf, v, out );
+}
+
+/* ===== How many battles come, and what they give (port/game/rates.c) ===== */
+
+#define USUAL_ENCOUNTERS    3           // the original's rates, as places in the lists of settings.c
+#define USUAL_REWARD        1
+
+void __wrap_Fld_StepEncounters( void )
+{
+    if ( encounterRate != USUAL_ENCOUNTERS ) {
+        Rates_StepEncounters();
+    } else {
+        __real_Fld_StepEncounters();
+    }
+}
+
+s32 __wrap_Btl_StateRewards( btlCtx_t *ctx )
+{
+    if ( expRate != USUAL_REWARD || gellaRate != USUAL_REWARD ) {
+        Rates_BeforeRewards( ctx );
+    }
+    return __real_Btl_StateRewards( ctx );
 }
 
 /* ===== Which window the game draws now (port/game/windows.c) ===== */

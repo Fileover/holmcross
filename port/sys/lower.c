@@ -1,8 +1,8 @@
 // lower.c -- a second screen below the first, as the AYN Thor has it: what is on it, and how it gets there. An option, off at first
 //
 // The game knows nothing of it. While the party walks about it has the map, large (lowermap.c); in a battle the monsters, the menu of the battle and the
-// party (lowerbattle.c), or what one of its windows has to choose from (lowerlist.c); the main menu and the tools have pages too (lowermain.c), and what has to stay above
-// gets a pad below (lowerpad.c). On the title and while a film runs there is only the name. Above each of them, at the same place, is the bar with the buttons for the speed and the
+// party (lowerbattle.c), or what one of its windows has to choose from (lowerlist.c); the main menu and the tools have pages too (lowermain.c), and so have the port's own
+// (lowerport.c). What has to stay above gets a pad below (lowerpad.c). On the title and while a film runs there is only the name. Above each of them, at the same place, is the bar with the buttons for the speed and the
 // save states and with the battery (lowerbar.c); a page has the rest of the screen, and its own sheet begins below the bar. In a shop the last map stays, darker, and in a talk as it is. It never shows more than the player may know by the settings for the maps, the bars and the marks.
 //
 // The picture above must not lose its pace by it. So a new one is made only when there is something new on it, and then in small steps, one while the game
@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
+#include "../include/menuview.h"
 #include "lowerbar.h"
 #include "lowertouch.h"
 
@@ -37,6 +38,7 @@ int                     lowerTakes;
 #define UNITS_H         270
 #define LIGHT_FOR       ( 60 * 60 )             // vertical blanks
 #define HALF_FOR        ( 600 * 60 )
+#define BETWEEN_MOST    30                      // vertical blanks: longer than that no page waits for the game
 #define MOVE_LEAST      6000                    // microseconds from one place of whoever moves to the next: with fast forward the game has more frames than can be shown
 
 static volatile int     wantedW, wantedH;       // of the screen, 0: there is none
@@ -201,6 +203,19 @@ void Lower_Dim( const lowerSheet_t *to, int x, int y, int w, int h )
     for ( j = y; j < y + h && j < to->h; j++ ) {
         for ( i = x; i < x + w && i < to->w; i++ ) {
             to->dots[j * to->w + i] = to->dots[j * to->w + i] >> 1 & 0x7F7F7F;
+        }
+    }
+}
+
+void Lower_Shade( const lowerSheet_t *to, int x, int y, int w, int h )
+{
+    int i, j;
+
+    for ( j = y; j < y + h && j < to->h; j++ ) {
+        for ( i = x; i < x + w && i < to->w; i++ ) {
+            unsigned dot = to->dots[j * to->w + i];
+
+            to->dots[j * to->w + i] = ( dot >> 1 & 0x7F7F7F ) + ( dot >> 3 & 0x1F1F1F );
         }
     }
 }
@@ -402,8 +417,11 @@ static unsigned             longest, steps, all;        // of the steps, in micr
 
 static const lowerPage_t *WantedPage( void )
 {
-    if ( setMenuOpen ) {                        // one of the port's own pages is above
-        return secondMenus || page == &lowerPadPage ? &lowerPadPage : page;
+    if ( LowerPort_View() ) {                   // one of the port's own pages is open, and this is where it is
+        return &lowerPortPage;
+    }
+    if ( setMenuOpen ) {                        // it is above
+        return secondMenus || page == &lowerPadPage || page == &lowerPortPage ? &lowerPadPage : page;
     }
     if ( !Program_IsPlayed() || Screen_ShowsFilm() ) {
         return &lowerTitlePage;
@@ -572,7 +590,7 @@ static void Move( const lowerSheet_t *to, unsigned now )
 // A menu waits there that is nowhere else, or the buttons for one.
 static int IsNeeded( void )
 {
-    return page == &lowerListPage || page == &lowerMainPage || page == &lowerPadPage || ( page == &lowerBattlePage && LowerBattle_HasMenu() );
+    return page == &lowerListPage || page == &lowerMainPage || page == &lowerPadPage || page == &lowerPortPage || ( page == &lowerBattlePage && LowerBattle_HasMenu() );
 }
 
 // One step of the page, or a look whether there is to be another one.
@@ -614,7 +632,21 @@ static void ForgetPages( void )
     LowerBattle_Forget();
     LowerList_Forget();
     LowerMain_Forget();
+    LowerPort_Forget();
     isMaking = isShown = 0;
+}
+
+// The game takes a few frames from one window to the next. Of the new one it is not known yet what it asks, and so not all of its page; until then the old page stays, as
+// it is, and then there is the new one at once.
+static int IsBetween( int blank )
+{
+    static int since;
+
+    if ( setMenuOpen || !Program_IsPlayed() || !( LowerMenu_IsBetween() || LowerBattle_IsBetween() ) ) {
+        since = blank;
+        return 0;
+    }
+    return isShown && blank >= since && blank - since < BETWEEN_MOST;
 }
 
 static void ForgetBar( void )
@@ -630,11 +662,12 @@ static void Frame( void )
     static int          wasOn, lastW, lastH;
     const lowerPage_t   *wanted;
     lowerSheet_t        to;
-    int                 stays, h;
+    int                 isBetween, stays, h;
     unsigned            now = Clock_Microseconds();
     int                 blank = Clock_HostVBlanks();
 
     lowerTakes = !Lower_IsOn() ? 0 : ( secondBattles ? TAKES_BATTLE : 0 ) | ( secondMenus ? TAKES_MENU : 0 );
+    LowerDim_Frame();
     if ( Input_IsHeld() ) {
         stirredAt = blank;
         darker = 0;
@@ -666,7 +699,8 @@ static void Frame( void )
     to.dots = making->dots;
     to.by = to.w / UNITS_W < to.h / UNITS_H ? to.w / UNITS_W : to.h / UNITS_H;
     to.by = to.by < 1 ? 1 : to.by;
-    wanted = WantedPage();
+    isBetween = IsBetween( blank );
+    wanted = isBetween ? page : WantedPage();
     if ( wanted != page ) {
         page = wanted;
         isMaking = isShown = 0;
@@ -676,7 +710,7 @@ static void Frame( void )
         }
     }
     sheet = to;
-    stays = setMenuOpen && page != &lowerPadPage;       // what is there, until it closes
+    stays = setMenuOpen && page != &lowerPadPage && page != &lowerPortPage;       // what is there, until it closes
     h = stays ? barH : LowerBar_Choose( &to );
     if ( h != barH ) {                          // the setting is another one, or the battery is known now
         barH = h;
@@ -692,6 +726,10 @@ static void Frame( void )
     if ( LowerTouch_Frame( &to, page, darker == 2 ) ) {
         stirredAt = blank;
         darker = 0;
+    }
+    if ( isBetween ) {
+        ShowBar( shotPath != NULL );
+        return;
     }
     to.dots += barH * to.w;
     to.h -= barH;
@@ -722,11 +760,16 @@ lowerSpot_t Lower_At( const lowerPage_t *of, int x, int y )
 // By looking everywhere, as a finger would: so a test presses what is shown and where it is shown.
 int Lower_FindSpot( const char *what, int number, int *x, int *y )
 {
-    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "tool", "menu", "tools", "key" };
+    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "tool", "menu", "tools", "key", "row", "value", "deed", "leave" };
     int                         kind = 0, count = 0, sumX = 0, sumY = 0, i, atX, atY;
 
     for ( i = 1; i < sizeof( names ) / sizeof( *names ); i++ ) {
         kind = strcmp( what, names[i] ) ? kind : i;
+    }
+    if ( !strcmp( what, "value" ) && number >> 8 == 0xFF ) {    // for tests: of the chosen row
+        number = LowerPort_Chosen() << 8 | ( number & 0xFF );
+    } else if ( !strcmp( what, "row" ) && number == 0xFF ) {
+        number = LowerPort_Chosen();
     }
     for ( atY = 0; Lower_IsOn() && page && isShown && atY < sheet.h; atY += 3 ) {
         for ( atX = 0; atX < sheet.w; atX += 3 ) {
@@ -758,10 +801,12 @@ int Lower_HasShot( void )
 void Lower_TakenUp( void )
 {
     page = NULL;
+    LowerDim_TakenUp();
     LowerMap_Forget();
     LowerBattle_Forget();
     LowerList_Forget();
     LowerMain_Forget();
+    LowerPort_Forget();
     LowerTouch_Forget();
     LowerBar_Disarm();
 }

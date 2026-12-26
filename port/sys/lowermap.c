@@ -1,5 +1,5 @@
 // lowermap.c -- the second screen while the party is on a map: the map of the room or of the world, as large as it fits, with the name of the place above it and
-// the party below
+// the party below (lowerparty.c). "Menu" and "Tools" lie over its lower corners; whoever leads is seen over them
 //
 // It is drawn as the maps above are (mapdraw.c, mapworld.c) and by the same settings: what has not been seen, the chests, the people, the shops. Of the
 // world without the Magic Map there is only what the party has been near. Where it is dark and the maps are off in the dark, there is none here either.
@@ -25,7 +25,10 @@
 
 #define TILE            16                      // dots of the game
 #define HEAD            17                      // of the console's dots: the line with the name,
-#define FOOT            34                      // and the party
+#define FOOT            ( MEMBER_H + 2 * CARD_GAP )     // and the party
+#define KEYS            2                       // the two buttons that open the main menu and the tools
+#define KEY_W           46
+#define KEY_H           30
 #define SIZE_LEAST      16                      // dots of the screen for a tile: a room for which they are too many moves
 #define SIZE_MOST       48
 #define STRIP_DOTS      ( 1240 * 110 )          // of the ground in one frame,
@@ -58,8 +61,9 @@ typedef struct {
     viewRoom_t      bounds;
     mapDrawing_t    how;                        // its dots: how.w x how.h, all of them covered
     int             space;                      // of them, that is
-    unsigned        *rim;                       // the strips, the upper one first
+    unsigned        *rim;                       // the strips, the upper one first; and behind them the buttons, beside each other
     int             rimSpace;
+    int             hasKeys;
 } drawn_t;
 
 static drawn_t          drawns[2];
@@ -89,7 +93,7 @@ static counter_t        counters[2];
 static int              counterCount;
 static int              placeMap = -1;          // where the party is
 static int              isMenu, hasMap;
-static int              hasOpeners;             // "Menu" and "Tools"
+static int              hasKeys;                // "Menu" and "Tools", while that menu is below as well
 static int              partyX, partyZ;
 static unsigned         elsewhereAt;            // since when they are not on the map that is shown
 static int              isElsewhere;
@@ -261,7 +265,7 @@ static unsigned Key( const lowerSheet_t *to )
 
     seenLast = isFresh;
     isMenu = Lower_Scene() == LOWER_MENU;
-    hasOpeners = !isMenu && secondButtons && ( lowerTakes & TAKES_MENU );
+    hasKeys = !isMenu && secondButtons && ( lowerTakes & TAKES_MENU );
     memset( counters, 0, sizeof( counters ) );
     counterCount = 0;
     if ( MapView_ReadPlace( &place ) ) {
@@ -290,7 +294,7 @@ static unsigned Key( const lowerSheet_t *to )
     all[2] = hasMap;
     all[3] = placeMap;
     all[4] = LowerTouch_Key();
-    all[5] = hasOpeners;
+    all[5] = hasKeys;
     return Lower_Sum( Lower_Sum( Lower_Sum( LOWER_SUM, all, sizeof( all ) ), counters, sizeof( counters ) ), party, partyCount * sizeof( *party ) );
 }
 
@@ -421,37 +425,44 @@ static void DrawHead( const lowerSheet_t *to )
     }
 }
 
-// Two buttons at the ends of the party's strip: they open the main menu and the tools, while that menu is below as well.
-#define OPENERS         2
-#define OPENER_W        46
-
-static int PutOpeners( const lowerSheet_t *to, int top, lowerButton_t buttons[OPENERS] )
-{
-    int             by = to->by, w = OPENER_W * by;
-    lowerButton_t   menu = { ON_MENU, 2 * by, top + 2 * by, w, ( FOOT - 4 ) * by }, tools = { ON_PARTY, to->w - w - 2 * by, top + 2 * by, w, ( FOOT - 4 ) * by };
-
-    buttons[0] = menu;
-    buttons[1] = tools;
-    return hasOpeners ? OPENERS : 0;
-}
-
 static void DrawParty( const lowerSheet_t *to )
 {
-    lowerButton_t   buttons[OPENERS];
-    int             by = to->by, i, count = PutOpeners( to, 0, buttons ), first = count ? ( OPENER_W + 1 ) * by : 0, wide = to->w - 2 * first;
+    int i;
 
-    Lower_Fill( to, 0, 0, to->w, to->h, STRIP_COLOUR );
-    for ( i = 0; i < count; i++ ) {
-        LowerTouch_DrawButton( to, &buttons[i] );
-    }
+    Lower_Fill( to, 0, 0, to->w, to->h, LOWER_BACK );
     for ( i = 0; i < partyCount; i++ ) {
-        const lowerMember_t *who = &party[i];
-        int                 left = first + wide * i / PARTY_MOST + 5 * by, right = first + wide * ( i + 1 ) / PARTY_MOST - 5 * by;
+        LowerParty_Draw( to, &party[i], NULL, LowerParty_Left( to, i, partyCount ), LowerParty_Top( to ) );
+    }
+}
 
-        Lower_Write( to, left, 3 * by, LETTERS_WHITE, who->name );
-        Lower_States( to, left + ( (int)strlen( who->name ) * MENU_LETTER_STEP + 3 ) * by, 5 * by, who->states, count ? 1 : 4 );
-        Lower_WriteHp( to, right, 15 * by, who->hp, who->maxHp );
-        Lower_Bar( to, left, 27 * by, right - left, 5 * by, who->maxHp > 0 ? (float)who->hp / who->maxHp : 0 );
+// The corner of one of them on the page.
+static int KeyLeft( const lowerSheet_t *to, int which )
+{
+    return which ? to->w - ( KEY_W + CARD_GAP ) * to->by : CARD_GAP * to->by;
+}
+
+static int KeyTop( const lowerSheet_t *to )
+{
+    return to->h - ( FOOT + KEY_H ) * to->by;
+}
+
+static void DrawKeys( const lowerSheet_t *to )
+{
+    const lowerButton_t menu = { ON_MENU, 0, 0, KEY_W * to->by, KEY_H * to->by }, tools = { ON_PARTY, KEY_W * to->by, 0, KEY_W * to->by, KEY_H * to->by };
+
+    LowerTouch_DrawButton( to, &menu );
+    LowerTouch_DrawButton( to, &tools );
+}
+
+static void PutKeys( const lowerSheet_t *to )
+{
+    int             w = KEY_W * to->by, i, row;
+    const unsigned  *from = &shown->rim[( HEAD + FOOT ) * to->by * to->w];
+
+    for ( i = 0; i < KEYS && shown->hasKeys; i++ ) {
+        for ( row = 0; row < KEY_H * to->by; row++ ) {
+            memcpy( &to->dots[( KeyTop( to ) + row ) * to->w + KeyLeft( to, i )], &from[( row * KEYS + i ) * w], w * sizeof( *from ) );
+        }
     }
 }
 
@@ -463,6 +474,11 @@ static void DrawRim( const lowerSheet_t *to )
     strip.dots += strip.w * strip.h;
     strip.h = FOOT * to->by;
     DrawParty( &strip );
+    strip.dots += strip.w * strip.h;
+    strip.w = KEYS * KEY_W * to->by;
+    strip.h = KEY_H * to->by;
+    DrawKeys( &strip );
+    making->hasKeys = hasKeys;
 }
 
 static lowerStep_t Step( const lowerSheet_t *to )
@@ -493,7 +509,7 @@ static lowerStep_t Step( const lowerSheet_t *to )
             return STEP_MORE;
         }
     }
-    if ( !MakeRoom( &making->rim, &making->rimSpace, ( HEAD + FOOT ) * to->by * to->w ) ) {
+    if ( !MakeRoom( &making->rim, &making->rimSpace, ( HEAD + FOOT + KEY_H ) * to->by * to->w ) ) {
         return STEP_GIVEN_UP;
     }
     DrawRim( to );
@@ -675,9 +691,13 @@ static void Put( const lowerSheet_t *to, lowerHas_t *has )
     on.dots = &to->dots[top * to->w];
     on.w = to->w;
     on.h = MapHeight( to );
+    if ( !has->count || !movers[has->count - 1].isLeader ) {
+        PutKeys( to );
+    }
     for ( i = 0; i < has->count; i++ ) {
         has->spots[i] = SpotOf( to, &movers[i] );
-        if ( movers[i].isLeader ) {
+        if ( movers[i].isLeader ) {             // he is the last one
+            PutKeys( to );
             MapDraw_LeaderAt( &on, movers[i].x - lookX, movers[i].z - lookZ, movers[i].direction );
         } else {
             MapDraw_PersonAt( &on, movers[i].x - lookX, movers[i].z - lookZ );
@@ -691,13 +711,12 @@ static void Put( const lowerSheet_t *to, lowerHas_t *has )
 
 static lowerSpot_t At( const lowerSheet_t *to, int x, int y )
 {
-    lowerButton_t   openers[OPENERS];
-    lowerSpot_t     on = { ON_NOTHING, 0 };
-    int             count = PutOpeners( to, to->h - FOOT * to->by, openers ), i;
+    lowerSpot_t on = { ON_NOTHING, 0 };
+    int         i;
 
-    for ( i = 0; i < count; i++ ) {
-        if ( y >= openers[i].y && x >= openers[i].x && x < openers[i].x + openers[i].w ) {
-            on.what = openers[i].what;
+    for ( i = 0; i < KEYS && hasKeys; i++ ) {
+        if ( y >= KeyTop( to ) && y < KeyTop( to ) + KEY_H * to->by && x >= KeyLeft( to, i ) && x < KeyLeft( to, i ) + KEY_W * to->by ) {
+            on.what = i ? ON_PARTY : ON_MENU;
         }
     }
     return on;

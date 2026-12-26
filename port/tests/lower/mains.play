@@ -83,9 +83,14 @@ wait 16
 finger-lower icon 7                             # Options
 wait 16
 shot-lower $name-options-lower.png
-finger-lower line 0                             # Controller stays above
+finger-lower line 0                             # Controller: the port's page
 wait 40
-shot $name-controller.png
+shot-lower $name-buttons-lower.png
+finger-lower leave
+wait 40
+finger-lower line 3                             # Screen Svr stays above
+wait 40
+shot $name-saver.png
 shot-lower $name-pad-lower.png
 finger-lower key 0x2000                         # its "Back"
 until screens == 0 max 60
@@ -114,7 +119,7 @@ finger-lower icon 8                             # Settings: the port's
 wait 60
 shot $name-settings.png
 shot-lower $name-settings-lower.png
-finger-lower key 0x2000
+finger-lower leave
 wait 40
 shot-lower $name-end-lower.png
 stop

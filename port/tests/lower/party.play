@@ -1,0 +1,107 @@
+# party.play -- the row of the party: on a map, in a battle, there in another order by "Unit", and that order on the map again and in the main menu, whoever leads;
+#     $name-STEP.png and $name-STEP-lower.png     slot=N name=PATH kind=N group=N first=LINE second=LINE (of "Unit"; the last one is left over)
+include port/tests/load.play
+wait 60
+random 3
+shot $name-map1.png
+shot-lower $name-map1-lower.png
+battle kind group
+menu
+wait 30
+shot $name-battle1.png
+shot-lower $name-battle1-lower.png
+finger-lower icon 2                             # Unit
+wait 12
+finger-lower line first
+wait 8
+finger-lower line second
+wait 8
+finger-lower line 0
+wait 8
+finger-lower line 0                             # "is it all right so?"
+until battleMenuRing:s2 == 1 max 100
+wait 90
+say order
+show gameState+0x420:4 gameState+0x424:4 gameState+0x428:4
+shot $name-battle2.png
+shot-lower $name-battle2-lower.png
+hold left 6
+press left+cross                                # Item, a berry: for whom
+wait 30
+mash circle 12 until battleMenuRing:s2 == 1 max 300
+wait 8
+let i = 3
+loop 6
+    try health i 1
+    let i = i + 1
+end
+wait 8
+loop 300                                        # until nobody is left
+    if bstate < 17
+        if bstate == 7
+            menu
+            try turn alone max 1
+        end
+        wait 10
+    end
+end
+loop 60
+    if running & 0x40000000
+        press cross
+        wait 30
+    end
+end
+wait 200
+shot $name-map2.png
+shot-lower $name-map2-lower.png
+finger-lower menu
+wait 60
+shot-lower $name-menu-lower.png
+finger-lower icon 4                             # Status: whose?
+wait 30
+shot-lower $name-whose0-lower.png
+press right
+wait 12
+shot-lower $name-whose1-lower.png
+press right
+wait 12
+shot-lower $name-whose2-lower.png
+press right                                     # there is nobody
+wait 12
+shot-lower $name-whose3-lower.png
+press left
+wait 12
+shot-lower $name-whose4-lower.png
+press cross
+wait 30
+shot-lower $name-status0-lower.png
+press r1                                        # to the right
+wait 30
+shot-lower $name-status1-lower.png
+press r1
+wait 30
+shot-lower $name-status2-lower.png
+press l1
+wait 30
+shot-lower $name-status3-lower.png
+mash circle 12 until running !& 4 max 300
+wait 60
+finger-lower tools
+wait 60
+shot-lower $name-tools-lower.png
+press down
+wait 20
+shot-lower $name-tools1-lower.png
+press up
+press up
+wait 20
+shot-lower $name-tools2-lower.png
+press down
+press down
+wait 20
+finger-lower tool 14                            # Cecilia leads
+until running !& 4 max 60
+wait 60
+shot $name-map3.png
+shot-lower $name-map3-lower.png
+stop

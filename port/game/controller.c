@@ -20,10 +20,16 @@
 // The game's rows go into its table of actions and with that into the save, as they always did. Once the player has changed one they are in the settings
 // too, and are put into that table before each look at the controller, whatever a save or a state has brought (port/sys/actions.c). The others
 // are settings of the port (forward.c, minimap.c, quicksave.c).
+//
+// While the main menu is on a second screen, this one is there too, for a finger (menuview.h, at the end here), and nothing of it is above.
 #include "common.h"
 #include "main/main.h"
 #include "controller.h"
+#include "lower.h"
+#include "menuview.h"
 #include "state.h"
+
+extern int snprintf( char *text, unsigned size, const char *format, ... );
 
 #define PORT_ROWS       4
 
@@ -205,10 +211,18 @@ static s32 IsWaiting( s32 row, s32 col )
     return waiting && row == controllerRow && col == controllerCol;
 }
 
+static s32 IsBelow( void )
+{
+    return ( lowerTakes & TAKES_MENU ) != 0;
+}
+
 void __wrap_Menu_DrawController( u_long *ot, s32 buf )
 {
     s32     n, i, j, x, colour;
 
+    if ( IsBelow() ) {
+        return;
+    }
     Menu_SetDrawTarget( ot, &screenPanel );
     textSpacing.advance = -7;
     Menu_Printf( 8, 8, textColour, 0, controllerTexts[CTRLTEXT_TITLE] );
@@ -487,6 +501,7 @@ void __wrap_Menu_OpenController( void )
     controllerCol = 0;
     controllerRow = ROW_COUNT;                  // until the first input
     controllerOpen = 1;
+    LowerPort_Open();
     waiting = refusedFor = 0;
     ReadRows();
 }
@@ -500,6 +515,19 @@ static void Move( s16 *at, s32 by, s32 last )
     }
 }
 
+static void Leave( void )
+{
+    controllerOpen = 0;
+    Menu_LeaveScreen();
+}
+
+static void StopWaiting( void )
+{
+    waiting = 0;
+    refusedFor = 0;
+    Snd_Play( 2 );
+}
+
 // The place waits for its button. Directions are none, so they are the way to leave it as it is.
 static void Wait( s32 pressed, s32 found )
 {
@@ -510,25 +538,41 @@ static void Wait( s32 pressed, s32 found )
     if ( found ) {
         waiting = Give( found ) ? 0 : PATIENCE;
     } else if ( pressed & 0xF000 || waiting <= 0 ) {
-        waiting = 0;
-        refusedFor = 0;
+        StopWaiting();
+    }
+}
+
+// What a finger wanted on the page below.
+static void DoWish( viewWish_t *wish )
+{
+    if ( wish->does == WISH_BACK && waiting ) {
+        StopWaiting();
+    } else if ( wish->does == WISH_BACK ) {
         Snd_Play( 2 );
+        Leave();
+    } else {
+        View_Do( Controller_View(), wish );
     }
 }
 
 void __wrap_Menu_ControllerInput( s32 pad )
 {
-    s32     found, pressed;
+    s32         found, pressed;
+    viewWish_t  wish;
 
     found = Forward_FoundButton();
     pressed = padHeld & ~heldBefore;            // not padPressed: L2 and R2 repeat there
     heldBefore = padHeld;
     refusedFor = refusedFor > frameStep ? refusedFor - frameStep : 0;
     if ( controllerRow == ROW_COUNT ) {
-        controllerRow = ROW_EXIT;
+        controllerRow = IsBelow() ? 0 : ROW_EXIT;
         return;
     }
     ReadRows();
+    if ( LowerPort_TakeWish( Controller_View(), &wish ) ) {
+        DoWish( &wish );
+        return;
+    }
     if ( waiting ) {
         Wait( pressed, found );
         return;
@@ -550,8 +594,7 @@ void __wrap_Menu_ControllerInput( s32 pad )
     }
     if ( pad & 0x80000 || ( pad & 0x200000 && controllerRow == ROW_EXIT ) ) {
         Snd_Play( pad & 0x80000 ? 2 : 1 );
-        controllerOpen = 0;
-        Menu_LeaveScreen();
+        Leave();
     } else if ( pad & 0x200000 ) {
         Snd_Play( 1 );
         refusedFor = 0;
@@ -563,6 +606,94 @@ void __wrap_Menu_ControllerInput( s32 pad )
     } else if ( pad & 0x100000 && controllerRow < ROW_RESET ) {
         Clear();
     }
+}
+
+/* ===== The same screen below (port/sys/lowerport.c) ===== */
+
+enum { DEED_CLEAR };
+
+static void ReadPage( viewPage_t *to )
+{
+    s32 isPlace = controllerRow < ROW_RESET;
+
+    to->which = 2000;
+    snprintf( to->title, sizeof( to->title ), "%s", controllerTexts[CTRLTEXT_TITLE] );
+    to->symbols = 1;
+    to->count = ROW_EXIT;                       // "Exit" is the button that goes back
+    to->row = controllerRow < ROW_EXIT ? controllerRow : -1;
+    to->back = waiting ? "Cancel" : NULL;
+    to->isOnBack = controllerRow == ROW_EXIT;
+    to->helpLines = 2;
+    to->deedCount = 1;
+    to->deeds[DEED_CLEAR].name = "Clear";
+    to->deeds[DEED_CLEAR].isDark = waiting || !isPlace || !buttons[isPlace ? controllerRow : 0][controllerCol];
+    if ( refusedFor && refused == NOT_FOR_GAME ) {
+        snprintf( to->help, sizeof( to->help ), "Not for the game's actions" );
+    } else if ( refusedFor ) {
+        snprintf( to->help, sizeof( to->help ), "%s has no other button", NameOf( refused ) );
+    } else if ( waiting ) {
+        snprintf( to->help, sizeof( to->help ), "Press the button for %s on the controller now.", NameOf( controllerRow ) );
+    } else if ( isPlace ) {
+        snprintf( to->help, sizeof( to->help ), "Tap a place, then press the button for it. \"Clear\" makes it empty." );
+    } else {
+        snprintf( to->help, sizeof( to->help ), controllerRow == ROW_RESET ? "All buttons as they were at first." : "Tap the place that is to have another button." );
+    }
+}
+
+static void ReadItem( int row, viewItem_t *to )
+{
+    to->kind = row < ROW_RESET ? VIEW_BUTTONS : VIEW_PRESS;
+    snprintf( to->name, sizeof( to->name ), "%s", row < ROW_RESET ? NameOf( row ) : controllerTexts[CTRLTEXT_RESET] );
+    if ( row < ROW_RESET ) {
+        to->isDark = row >= ROW_PORTS && IsOff( row - ROW_PORTS );
+        to->isArmed = waiting && row == controllerRow;
+        to->value = controllerCol;
+        to->buttons[0] = buttons[row][0];
+        to->buttons[1] = buttons[row][1];
+    }
+}
+
+static int ChooseItem( int row )
+{
+    waiting = 0;
+    refusedFor = 0;
+    controllerRow = row;
+    controllerCol = row < ROW_RESET ? controllerCol : 0;
+    Snd_Play( 0 );
+    return VIEW_STAYS;
+}
+
+static int PressItem( int row )
+{
+    ChooseItem( row );
+    if ( row == ROW_RESET ) {
+        Snd_Play( 1 );
+        Reset();
+    }
+    return VIEW_STAYS;
+}
+
+static int SetPlace( int row, int col )
+{
+    ChooseItem( row );
+    controllerCol = col;
+    waiting = PATIENCE;
+    return VIEW_STAYS;
+}
+
+static int DoDeed( int deed )
+{
+    if ( deed == DEED_CLEAR && !waiting && controllerRow < ROW_RESET ) {
+        Clear();
+    }
+    return VIEW_STAYS;
+}
+
+const menuView_t *Controller_View( void )
+{
+    static const menuView_t view = { ReadPage, ReadItem, NULL, ChooseItem, PressItem, SetPlace, DoDeed };
+
+    return controllerOpen && IsBelow() ? &view : NULL;
 }
 
 /* ===== The player's buttons, in every save ===== */
