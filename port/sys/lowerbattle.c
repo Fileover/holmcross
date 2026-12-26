@@ -63,6 +63,7 @@ static unsigned short   ( *copy )[VRAM_W];      // of the console's video memory
 static piece_t          menu, help;             // the ring, and the line that explains
 static unsigned         menuSum;
 static int              takenAt;
+static int              takenFor, ringBefore;   // LowerMenu_Ring() of what is there, and when the last picture came
 
 static int Between( int value, int least, int most )
 {
@@ -104,22 +105,30 @@ static cover_t OnPicture( cover_t c )
     return c;
 }
 
+// The game draws a ring one picture after it asks with it. Until then the one before it is still there, or none.
+int LowerBattle_IsBetween( void )
+{
+    return LowerMenu_Ring() != 0 && ( takenFor != LowerMenu_Ring() || !menu.w );
+}
+
 void LowerBattle_Take( void )
 {
     cover_t     around, text;
-    int         x, y, row, last, now = Clock_HostVBlanks();
+    int         x, y, row, last, now = Clock_HostVBlanks(), ring = LowerMenu_Ring(), shows = ring == ringBefore ? ring : 0;
 
+    ringBefore = ring;
     if ( LowerList_IsShown() || !Lower_ReadMenu( &around, &text ) ) {
         menu.w = help.w = 0;
         return;
     }
-    if ( menu.w && (unsigned)( now - takenAt ) < TAKE_EVERY ) {
+    if ( menu.w && takenFor == shows && (unsigned)( now - takenAt ) < TAKE_EVERY ) {
         return;
     }
     if ( !copy && !( copy = malloc( VRAM_H * sizeof( *copy ) ) ) ) {
         return;
     }
     takenAt = now;
+    takenFor = shows;
     around = OnPicture( around );
     text = OnPicture( text );
     last = around.y1 > text.y1 ? around.y1 : text.y1;

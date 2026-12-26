@@ -37,6 +37,7 @@ int                     lowerTakes;
 #define UNITS_H         270
 #define LIGHT_FOR       ( 60 * 60 )             // vertical blanks
 #define HALF_FOR        ( 600 * 60 )
+#define BETWEEN_MOST    30                      // vertical blanks: longer than that no page waits for the game
 #define MOVE_LEAST      6000                    // microseconds from one place of whoever moves to the next: with fast forward the game has more frames than can be shown
 
 static volatile int     wantedW, wantedH;       // of the screen, 0: there is none
@@ -617,6 +618,19 @@ static void ForgetPages( void )
     isMaking = isShown = 0;
 }
 
+// The game takes a few frames from one window to the next. Of the new one it is not known yet what it asks, and so not all of its page; until then the old page stays, as
+// it is, and then there is the new one at once.
+static int IsBetween( int blank )
+{
+    static int since;
+
+    if ( setMenuOpen || !Program_IsPlayed() || !( LowerMenu_IsBetween() || LowerBattle_IsBetween() ) ) {
+        since = blank;
+        return 0;
+    }
+    return isShown && blank >= since && blank - since < BETWEEN_MOST;
+}
+
 static void ForgetBar( void )
 {
     LowerBar_Disarm();
@@ -630,7 +644,7 @@ static void Frame( void )
     static int          wasOn, lastW, lastH;
     const lowerPage_t   *wanted;
     lowerSheet_t        to;
-    int                 stays, h;
+    int                 isBetween, stays, h;
     unsigned            now = Clock_Microseconds();
     int                 blank = Clock_HostVBlanks();
 
@@ -666,7 +680,8 @@ static void Frame( void )
     to.dots = making->dots;
     to.by = to.w / UNITS_W < to.h / UNITS_H ? to.w / UNITS_W : to.h / UNITS_H;
     to.by = to.by < 1 ? 1 : to.by;
-    wanted = WantedPage();
+    isBetween = IsBetween( blank );
+    wanted = isBetween ? page : WantedPage();
     if ( wanted != page ) {
         page = wanted;
         isMaking = isShown = 0;
@@ -692,6 +707,10 @@ static void Frame( void )
     if ( LowerTouch_Frame( &to, page, darker == 2 ) ) {
         stirredAt = blank;
         darker = 0;
+    }
+    if ( isBetween ) {
+        ShowBar( shotPath != NULL );
+        return;
     }
     to.dots += barH * to.w;
     to.h -= barH;

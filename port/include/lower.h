@@ -91,6 +91,8 @@ typedef enum {
 } lowerDeed_t;
 
 void LowerMenu_Read( lowerAsked_t *to );
+int  LowerMenu_Ring( void );                                            // in a battle: which ring of icons asks, and whose; 0: none does
+int  LowerMenu_IsBetween( void );                                         // it goes from one question to the next, and nobody can read yet what that is
 int  LowerMenu_At( int x, int y );                                      // the icon there, in the console's dots from the corner of its picture; -1: none
 void LowerMenu_Do( lowerDeed_t deed, int number, int which );           // in the game's next frame, if it still asks which
 

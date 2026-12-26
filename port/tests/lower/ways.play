@@ -1,0 +1,169 @@
+# ways.play -- from page to page of the main menu, for port/tests/ways.py, which has every picture of it: "say" begins each way
+#     slot=N name=PATH film=PATH
+include port/tests/load.play
+wait 60
+random 3
+include port/tests/lower/full.play
+wait 30
+record $film
+say open
+finger-lower menu
+wait 60
+say to-items
+finger-lower icon 0
+wait 40
+say item-target
+finger-lower line 0
+wait 40
+say item-used
+finger-lower card 0
+wait 60
+say item-target-back
+finger-lower back
+wait 40
+say items-ways
+finger-lower back
+wait 40
+say ways-items
+finger-lower line 0
+wait 40
+say items-ways-2
+finger-lower back
+wait 40
+say ways-icons
+finger-lower back
+wait 40
+say icons-whose
+finger-lower icon 1
+wait 40
+say whose-draws
+finger-lower card 1
+wait 40
+say draws-spells
+finger-lower next
+wait 40
+say spells-arms
+finger-lower next
+wait 40
+say arms-spells
+finger-lower previous
+wait 40
+say spell-target
+finger-lower line 5
+wait 40
+say spell-back
+finger-lower back
+wait 40
+say spells-whose
+finger-lower back
+wait 40
+say whose-icons
+finger-lower back
+wait 40
+say icons-whose-equip
+finger-lower icon 2
+wait 40
+say whose-equip
+finger-lower card 0
+wait 40
+say equip-gear
+finger-lower line 1
+wait 40
+say gear-chosen
+finger-lower line 2
+wait 60
+say equip-gear-2
+finger-lower line 1
+wait 40
+say gear-back
+finger-lower back
+wait 40
+say equip-next
+finger-lower next
+wait 40
+say equip-gear-3
+finger-lower line 2
+wait 40
+say gear-next
+finger-lower next
+wait 40
+say gear-back-2
+finger-lower back
+wait 40
+say optimum
+finger-lower line 5
+wait 30
+finger-lower line 5
+wait 60
+say equip-whose
+finger-lower back
+wait 40
+say whose-icons-2
+finger-lower back
+wait 40
+say icons-whose-auto
+finger-lower icon 3
+wait 40
+say whose-auto
+finger-lower card 0
+wait 40
+say auto-chosen
+finger-lower line 2
+wait 40
+say auto-next
+finger-lower next
+wait 40
+say auto-whose
+finger-lower back
+wait 40
+say whose-icons-3
+finger-lower back
+wait 40
+say icons-whose-status
+finger-lower icon 4
+wait 40
+say whose-status
+finger-lower card 2
+wait 40
+say status-next
+finger-lower next
+wait 40
+say status-whose
+finger-lower back
+wait 40
+say whose-icons-4
+finger-lower back
+wait 40
+say icons-options
+finger-lower icon 7
+wait 40
+say options-option
+finger-lower line 4
+wait 40
+say option-chosen
+finger-lower line 1
+wait 40
+say option-options
+finger-lower back
+wait 40
+say options-icons
+finger-lower back
+wait 40
+say close
+finger-lower back
+wait 60
+say open-tools
+finger-lower tools
+wait 60
+say tool-given
+finger-lower tool 1
+wait 60
+say open-tools-2
+finger-lower tools
+wait 60
+say close-tools
+finger-lower back
+wait 60
+say end
+record
+stop

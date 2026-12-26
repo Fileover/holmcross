@@ -98,6 +98,7 @@ static struct {
 
 static struct {
     s32             isThere, deed, number, which;
+    s32             isSecond;               // the second half of one of a finger: the game has had the first
 } wish;
 
 extern void __real_Btl_RunMenu( s32 pad );
@@ -123,6 +124,11 @@ static s32 IsRing( void )
     lowerMenu_t now = LowerMenu_Now();
 
     return now == MENU_OF_BATTLE ? battleMenuRing.state == CHOICES_FIRST || battleMenuRing.state == CHOICES_MEMBER : now == MENU_OF_FIELD && mainMenuRing.state == HAS_ICONS;
+}
+
+int LowerMenu_Ring( void )
+{
+    return LowerMenu_Now() == MENU_OF_BATTLE && IsRing() ? battleMenuRing.state | battleMenuState.slot << 3 | doubleAttackStep << 6 : 0;
 }
 
 /* ===== What it asks ===== */
@@ -218,6 +224,19 @@ void LowerMenu_Read( lowerAsked_t *to )
     to->which = to->what ? Which( &asked ) : 0;
 }
 
+int LowerMenu_IsBetween( void )
+{
+    lowerMenu_t now = LowerMenu_Now();
+
+    if ( now == MENU_OF_NONE ) {
+        return 0;
+    }
+    if ( wish.isThere && wish.isSecond ) {
+        return 1;
+    }
+    return now != MENU_OF_PARTY && !IsRing() && !( asked.win && ( asked.win->flags & WINF_FOCUS ) && ( asked.win->flags & WINF_SHOWN ) && asked.win->panel.state == PANEL_OPEN );
+}
+
 static s32 IconAt( s32 x, s32 y )
 {
     s32 first = battleMenuRing.state == CHOICES_FIRST ? 0 : ICONS, best = -1, least = REACH * REACH, i;
@@ -246,6 +265,7 @@ void LowerMenu_Do( lowerDeed_t deed, int number, int which )
     wish.deed = deed;
     wish.number = number;
     wish.which = which;
+    wish.isSecond = 0;
 }
 
 // The buttons for it. What the player holds on the controller at the same time counts less.
@@ -439,6 +459,7 @@ s32 LowerMenu_End( s32 pad )
     } else if ( turn.goesOn ) {
         LowerMenu_Do( turn.deed, turn.number, Which( &asked ) );
     }
+    wish.isSecond = wish.isThere;
     return pad;
 }
 

@@ -72,6 +72,13 @@ void Record_Finger( int isDown, int x, int y )
     }
 }
 
+void Record_Mark( void )
+{
+    if ( film ) {
+        Log_Always( "record: picture %d is next", pictures );
+    }
+}
+
 int Record_HasLower( void )
 {
     return lower != NULL;

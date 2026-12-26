@@ -89,6 +89,7 @@ void LowerMap_EndFrame( void );                 // of the game: what it had for 
 void LowerMap_Forget( void );
 // lowerbattle.c
 void LowerBattle_Forget( void );
+int  LowerBattle_IsBetween( void );             // it asks with a ring of icons, and that is not there yet
 int  LowerBattle_HasMenu( void );                // the menu of a battle is there
 void LowerBattle_Take( void );                  // of the list that has just been drawn
 void LowerBattle_DrawForce( const lowerSheet_t *to, const lowerMember_t *who, int x, int y );
