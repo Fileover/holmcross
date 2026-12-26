@@ -6,7 +6,8 @@
 NAME picks checks by the start of their names; without one, all of them. JOBS=6 runs so many games at a time (else four).
 
     course      battles of battles.py, each at 1, 2, 3 and 4 x: the console's memory at two moments and at the end, its video memory, every step of
-                every unit and the length are the same, but for the sound driver's lists of what sounds. ALL=1: every tenth of them
+                every unit and the length are the same, but for the sound driver's lists of what sounds, and in the video memory's two pictures the
+                numbers that stay for longer. ALL=1: every tenth of them
     before      only with BEFORE=FILE, the program as it was before this option: at 1 x memory, video memory and log are the same as there
     button      a stick when it is let go alone, a key at the press; both sticks open the port's menu and change nothing; not on the field, not
                 in the port's menu, not when it was held already. The setting changes with it, and the file: the next start has it
@@ -55,6 +56,7 @@ OUT = Path('build/port/battlespeed')
 PLAYS = 'port/tests/battlespeed/'
 POOL = ThreadPoolExecutor(int(os.environ.get('JOBS', 4)))
 SPEEDS = 1, 2, 3, 4
+NUMBERS_DOTS = 3000                                # of all the numbers in the two pictures of the video memory, at most
 # one of each kind, and the ones that wait for something: windows, messages, a death, a level, an Auto Battle, an event of the map's script
 COURSES = ('attack_0', 'arm_3', 'draw_05', 'spell_26', 'item_004', 'mystic_175', 'force_protector', 'force_accelerator', 'guardian_02',
            'high_05', 'skill_017', 'skill_120', 'state_08', 'auto_1_060_1', 'auto_3_240_2', 'encounter_000', 'encounter_150', 'encounter_216',
@@ -99,6 +101,21 @@ def length_of(title, battle):
     return int(re.search(r'end after (\d+)', look(title, battle, ())[3])[1])
 
 
+def but_numbers(video, usual, title):
+    """the video memory of a faster run, as it is without the numbers that stay for longer (port/game/numbers.c): they are in the game's two pictures, and
+    are a few dots there. What differs elsewhere, or in more dots, is left as it is, and so is found"""
+    if video == usual:
+        return usual
+    paths = [OUT / ('%s-%d.vram.png' % (title, i)) for i in (0, 1)]
+    for path, data in zip(paths, (video, usual)):
+        path.write_bytes(data)
+    dots = digits_of(*map(read, paths))
+    for path in paths:
+        path.unlink()
+    inside = all(x < 320 and y < 480 for x, y in dots)
+    return usual if inside and len(dots) < NUMBERS_DOTS else video
+
+
 def course_of(battle, usual, others):
     """usual, others: the options of the runs that have to be the same; how many of the frames in the others went at which speed"""
     title = 'course-' + battle[0]
@@ -109,8 +126,9 @@ def course_of(battle, usual, others):
 
     def more():
         # (the name of a run may be left on the stack: it must not tell the kind, nor by its length)
-        return [[look('%s-%02d' % (title, next(number)), battle, moments, *options) for options in runs]
-                for runs in (usual, others)]
+        found = [[look('%s-%02d' % (title, next(number)), battle, moments, *options) for options in runs] for runs in (usual, others)]
+        found[1] = [(one[0], [but_numbers(video, plain, title) for video, plain in zip(one[1], found[0][0][1])], *one[2:]) for one in found[1]]
+        return found
 
     found = more()
     for _ in range(3):
