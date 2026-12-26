@@ -1,6 +1,6 @@
 // before.S -- the port's own work in the middle of a frame of the game: for a wider picture (port/game/sides.c), a battle's ground (ground.c), a quick way into
 // a battle (quickwipe.c), the fix of a fault (itemfix.c), the map of the world (mapworld.c) and fighters who go on waiting while a
-// battle's menu is open (idle.c), and other words in the texts (words.c)
+// battle's menu is open (idle.c), how many battles come and what they give (rates.c), and other words in the texts (words.c)
 //
 // The linker leads the game's calls of a few functions here (WRAPPED in port/Makefile), and here they go on to the function
 // itself. Nothing is put on the game's stack on the way: some functions of the game read what earlier calls have left there.
@@ -105,8 +105,8 @@ FUNCTION( __wrap_Btl_UseItem )
         END( __wrap_Btl_UseItem )
 
 // In every picture of a battle Btl_AnimateObjs( ctx ) moves the fighters, and Btl_DrawObjs( ot, buf, .. ) and Btl_DrawLineSets( .. ) are the first two
-// that draw. Before each comes port/game/idle.c, on the stack above. The first two arguments go along.
-#define IDLE( function )                                \
+// that draw. Before each comes port/game/idle.c, on the stack above. The first two arguments go along (ASIDE).
+#define ASIDE( function )                               \
         movl    %esp, gameEsp;                          \
         movl    $stackEnd - 16, %esp;                   \
         SAVE_LIMITS                                     \
@@ -135,23 +135,43 @@ FUNCTION( __wrap_Btl_UseItem )
 FUNCTION( __wrap_Btl_AnimateObjs )
         cmpl    $0, NAME( idleInMenus )
         je      NAME( __real_Btl_AnimateObjs )
-        IDLE( Idle_Step )
+        ASIDE( Idle_Step )
         jmp     NAME( __real_Btl_AnimateObjs )
         END( __wrap_Btl_AnimateObjs )
 
 FUNCTION( __wrap_Btl_DrawObjs )
         cmpl    $0, NAME( idleMoving )
         je      NAME( __real_Btl_DrawObjs )
-        IDLE( Idle_BeforeFigures )
+        ASIDE( Idle_BeforeFigures )
         jmp     NAME( __real_Btl_DrawObjs )
         END( __wrap_Btl_DrawObjs )
 
 FUNCTION( __wrap_Btl_DrawLineSets )
         cmpl    $0, NAME( idleDrawing )
         je      NAME( __real_Btl_DrawLineSets )
-        IDLE( Idle_AfterFigures )
+        ASIDE( Idle_AfterFigures )
         jmp     NAME( __real_Btl_DrawLineSets )
         END( __wrap_Btl_DrawLineSets )
+
+// Fld_StepEncounters(), a frame of the way to the next battle, and Btl_StateRewards( ctx ), what a won battle gives: port/game/rates.c, but
+// not at the original's rates. These are their places in the lists of settings.c.
+#define USUAL_ENCOUNTERS    3
+#define USUAL_REWARD        1
+
+FUNCTION( __wrap_Fld_StepEncounters )
+        cmpl    $USUAL_ENCOUNTERS, NAME( encounterRate )
+        je      NAME( __real_Fld_StepEncounters )
+        jmp     NAME( Rates_StepEncounters )
+        END( __wrap_Fld_StepEncounters )
+
+FUNCTION( __wrap_Btl_StateRewards )
+        cmpl    $USUAL_REWARD, NAME( expRate )
+        jne     1f
+        cmpl    $USUAL_REWARD, NAME( gellaRate )
+        je      NAME( __real_Btl_StateRewards )
+1:      ASIDE( Rates_BeforeRewards )
+        jmp     NAME( __real_Btl_StateRewards )
+        END( __wrap_Btl_StateRewards )
 
 // Menu_EnterScreen( id, .. ): the game's Magic Map, from the item in the menu or by its two buttons on the world map. With the port's
 // large map on, that comes instead as soon as the menu has closed (minimap.c); for that the wish is kept so many frames.
