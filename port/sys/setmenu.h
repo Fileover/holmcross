@@ -1,4 +1,4 @@
-// setmenu.h -- what the pages of the settings menu draw with (setmenu.c), and the pages that are more than a list of options (statemenu.c, achievemenu.c, modmenu.c)
+// setmenu.h -- what the pages of the settings menu draw with (menudraw.c), and the pages that are more than a list of options (statemenu.c, achievemenu.c, modmenu.c)
 #ifndef SYS_SETMENU_H
 #define SYS_SETMENU_H
 

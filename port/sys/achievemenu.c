@@ -186,7 +186,28 @@ void AchieveMenu_Close( void )
     view = MAIN;
 }
 
-/* ===== Drawing ===== */
+/* ===== What there is to read ===== */
+
+static const char *NameOf( rowKind_t kind )
+{
+    static const char *const names[ROWS] = { "RetroAchievements", "Log in", "Log out", "Back" };
+
+    return names[kind];
+}
+
+// Two lines about the row under the cursor.
+static const char *const *HelpOf( rowKind_t kind )
+{
+    static const char *const help[ROWS][2] = {
+        { "What you achieve counts for your", "account at retroachievements.org." },
+        { "With the name and the password that", "you have there." },
+        { "This computer forgets your name. What", "has not been sent is lost." },
+        { "Back to where you came from.", "" }
+    };
+    static const char *const given[2] = { "The command line sets this. A change", "here lasts until the next start." };
+
+    return kind == ROW_SWITCH && Settings_IsGiven( SettingNumber() ) ? given : help[kind];
+}
 
 static void WriteState( const achieveLook_t *look, char *text, int size )
 {
@@ -208,6 +229,55 @@ static void WriteState( const achieveLook_t *look, char *text, int size )
         break;
     }
 }
+
+// Why there is no list.
+static void WriteNoList( char *text, int size )
+{
+    achieveLook_t look;
+
+    Achieve_Look( &look );
+    *text = 0;
+    if ( !achievements ) {
+        snprintf( text, size, "RetroAchievements are switched off." );
+    } else {
+        WriteState( &look, text, size );
+    }
+}
+
+// And where to go for one, or NULL.
+static const char *WayToList( void )
+{
+    achieveLook_t look;
+
+    Achieve_Look( &look );
+    return !achievements || look.state == ACHIEVE_OUT
+           ? "You switch them on and log in at \"RetroAchievements\", in the settings (Options, Settings)." : NULL;
+}
+
+static void WriteCount( char *text, int size )
+{
+    int earned = 0, i;
+
+    for ( i = 0; i < listCount; i++ ) {
+        earned += list[i].isEarned != 0;
+    }
+    snprintf( text, size, "%d of %d earned", earned, listCount );
+}
+
+// The line above the text of one: its points, and how far it is.
+static void WriteDetails( const achieveOne_t *one, char *text, int size )
+{
+    time_t  at = one->earnedAt;
+    int     i = snprintf( text, size, "(%d)", one->points );
+
+    if ( one->isEarned && at ) {
+        strftime( text + i, size - i, " Earned %d %b %Y", localtime( &at ) );
+    } else if ( one->isEarned || one->isUnsupported || *one->progress ) {
+        snprintf( text + i, size - i, " %s", one->isEarned ? "Earned" : one->isUnsupported ? "Not possible here" : one->progress );
+    }
+}
+
+/* ===== Drawing ===== */
 
 static void DrawState( const achieveLook_t *look )
 {
@@ -231,14 +301,6 @@ static void DrawState( const achieveLook_t *look )
 
 static void DrawMain( int frame )
 {
-    static const char *const names[ROWS] = { "RetroAchievements", "Log in", "Log out", "Back" };
-    static const char *const help[ROWS][2] = {
-        { "What you achieve counts for your", "account at retroachievements.org." },
-        { "With the name and the password that", "you have there." },
-        { "This computer forgets your name. What", "has not been sent is lost." },
-        { "Back to where you came from.", "" }
-    };
-    static const char *const givenHelp[2] = { "The command line sets this. A change", "here lasts until the next start." };
     const char *const   *lines;
     achieveLook_t       look;
     int                 i;
@@ -250,7 +312,7 @@ static void DrawMain( int frame )
     for ( i = 0; i < rowCount; i++ ) {
         int y = LIST_Y + 11 + i * ROW_H;
 
-        SetMenu_DrawText( LIST_X + 14, y, WHITE, names[rows[i]] );
+        SetMenu_DrawText( LIST_X + 14, y, WHITE, NameOf( rows[i] ) );
         if ( rows[i] == ROW_SWITCH ) {
             const char *value = achievements ? "On" : "Off";
 
@@ -264,7 +326,7 @@ static void DrawMain( int frame )
         }
     }
     DrawState( &look );
-    lines = rows[row] == ROW_SWITCH && Settings_IsGiven( SettingNumber() ) ? givenHelp : help[rows[row]];
+    lines = HelpOf( rows[row] );
     SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
     SetMenu_DrawText( LIST_X + 10, HELP_Y + 8, WHITE, lines[0] );
     SetMenu_DrawText( LIST_X + 10, HELP_Y + 21, WHITE, lines[1] );
@@ -281,22 +343,13 @@ static void DrawTyping( int frame )
 // Why there is no list, and where to go for one.
 static void DrawNoList( void )
 {
-    achieveLook_t   look;
-    char            text[100] = "";
-    int             isOut;
+    char text[100];
 
-    Achieve_Look( &look );
-    isOut = !achievements || look.state == ACHIEVE_OUT;
-    if ( !achievements ) {
-        snprintf( text, sizeof( text ), "RetroAchievements are switched off." );
-    } else {
-        WriteState( &look, text, sizeof( text ) );
-    }
+    WriteNoList( text, sizeof( text ) );
     SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, LIST_ROWS * ROW_H + 16 );
     SetMenu_DrawLines( LIST_X + 14, LIST_Y + 11, 3, TEXT_LETTERS, text );
-    if ( isOut ) {
-        SetMenu_DrawLines( LIST_X + 14, LIST_Y + 11 + 3 * 13, 3, TEXT_LETTERS,
-                           "You switch them on and log in at \"RetroAchievements\", in the settings (Options, Settings)." );
+    if ( WayToList() ) {
+        SetMenu_DrawLines( LIST_X + 14, LIST_Y + 11 + 3 * 13, 3, TEXT_LETTERS, WayToList() );
     }
 }
 
@@ -304,18 +357,13 @@ static void DrawList( int frame )
 {
     const achieveOne_t  *one = &list[listRow];
     char                text[60];
-    time_t              at;
-    int                 earned = 0, i;
+    int                 i;
 
     if ( !listCount ) {
         DrawNoList();
         return;
     }
-    at = one->earnedAt;
-    for ( i = 0; i < listCount; i++ ) {
-        earned += list[i].isEarned != 0;
-    }
-    snprintf( text, sizeof( text ), "%d of %d earned", earned, listCount );
+    WriteCount( text, sizeof( text ) );
     SetMenu_DrawText( LIST_X + LIST_W - 14 - strlen( text ) * MENU_LETTER_STEP, 12, WHITE, text );
     SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, LIST_ROWS * ROW_H + 16 );
     SetMenu_DrawCursor( LIST_X + 8, LIST_Y + 10 + ( listRow - listTop ) * ROW_H, LIST_W - 16, frame );
@@ -334,12 +382,7 @@ static void DrawList( int frame )
         SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + LIST_ROWS * ROW_H + 9, 0 );
     }
     SetMenu_DrawWindow( LIST_X, DETAILS_Y, LIST_W, DETAIL_LINES * 13 + 18 );
-    i = snprintf( text, sizeof( text ), "(%d)", one->points );
-    if ( one->isEarned && at ) {
-        strftime( text + i, sizeof( text ) - i, " Earned %d %b %Y", localtime( &at ) );
-    } else if ( one->isEarned || one->isUnsupported || *one->progress ) {
-        snprintf( text + i, sizeof( text ) - i, " %s", one->isEarned ? "Earned" : one->isUnsupported ? "Not possible here" : one->progress );
-    }
+    WriteDetails( one, text, sizeof( text ) );
     SetMenu_DrawText( LIST_X + 10, DETAILS_Y + 8, HEADING_COLOUR, text );
     SetMenu_DrawLines( LIST_X + 10, DETAILS_Y + 21, DETAIL_LINES - 1, TEXT_LETTERS, one->text );
 }

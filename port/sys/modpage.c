@@ -386,41 +386,16 @@ int ModPage_Press( unsigned pressed )
     return MODPAGE_STAYS;
 }
 
-/* ===== Drawing ===== */
+/* ===== What there is to read ===== */
 
-static void DrawValue( int y, const char *text, int isChosen )
-{
-    char    letters[LETTERS + 1];
-    int     at;
-
-    Achieve_Letters( letters, sizeof( letters ), text );
-    at = LIST_X + 14 + ( column ? column : LETTERS - 1 - (int)strlen( letters ) ) * MENU_LETTER_STEP;
-    SetMenu_DrawText( at, y, WHITE, letters );
-    if ( isChosen ) {
-        SetMenu_DrawText( at - 10, y, WHITE, "<" );
-        SetMenu_DrawText( at + strlen( letters ) * MENU_LETTER_STEP + 3, y, WHITE, ">" );
-    }
-}
-
-static void DrawRow( int i, int y )
+static void WriteName( int i, char *to, int size )
 {
     static const char *const    names[] = { [ROW_ON] = "This mod", [ROW_ABOUT] = "About it", [ROW_UP] = "Move up in the list", [ROW_DOWN] = "Move down in the list",
                                             [ROW_ANEW] = "Begin anew with this choice", [ROW_BACK] = "Back to the list" };
-    const mod_t                 *of = Mods_Get( number );
-    char                        letters[LETTERS + 1];
+    const modOption_t           *options = Mods_Get( number )->text->options;
 
-    if ( rows[i].kind == ROW_HEADING ) {
-        Achieve_Letters( letters, sizeof( letters ), rows[i].of < 0 ? "The mod" : of->text->options[rows[i].of].heading );
-        SetMenu_DrawHeading( letters, y );
-        return;
-    }
-    Achieve_Letters( letters, sizeof( letters ), rows[i].kind == ROW_OPTION ? of->text->options[rows[i].of].name : names[rows[i].kind] );
-    SetMenu_DrawText( LIST_X + 14, y, WHITE, rows[i].kind == ROW_ANEW && sure ? "Press again" : letters );
-    if ( rows[i].kind == ROW_ON ) {
-        DrawValue( y, of->isOn ? "On" : "Off", i == row );
-    } else if ( rows[i].kind == ROW_OPTION ) {
-        DrawValue( y, of->text->options[rows[i].of].values[of->chosen[rows[i].of]], i == row );
-    }
+    Achieve_Letters( to, size, rows[i].kind == ROW_HEADING ? rows[i].of < 0 ? "The mod" : options[rows[i].of].heading
+                               : rows[i].kind == ROW_OPTION ? options[rows[i].of].name : rows[i].kind == ROW_ANEW && sure ? "Press again" : names[rows[i].kind] );
 }
 
 static void HelpOfMod( char *to, int size )
@@ -462,6 +437,57 @@ static void HelpOfOption( char *to, int size )
     }
 }
 
+// Two lines, or as many as it takes: a line break is the maker's.
+static void WriteHelp( char *text, int size )
+{
+    if ( *said ) {
+        snprintf( text, size, "%s", said );
+    } else if ( rows[row].kind == ROW_ON ) {
+        HelpOfMod( text, size );
+    } else if ( rows[row].kind == ROW_OPTION ) {
+        HelpOfOption( text, size );
+    } else {
+        snprintf( text, size, "%s", rows[row].kind == ROW_ABOUT ? "What its maker says of it, and what it changes."
+                                    : rows[row].kind == ROW_ANEW ? "It goes to the choice of a save. What you have not saved is lost."
+                                    : rows[row].kind == ROW_BACK ? "To the other mods. What you changed is kept."
+                                                                 : "Where two mods change the same, the one further down in the list wins." );
+    }
+}
+
+/* ===== Drawing ===== */
+
+static void DrawValue( int y, const char *text, int isChosen )
+{
+    char    letters[LETTERS + 1];
+    int     at;
+
+    Achieve_Letters( letters, sizeof( letters ), text );
+    at = LIST_X + 14 + ( column ? column : LETTERS - 1 - (int)strlen( letters ) ) * MENU_LETTER_STEP;
+    SetMenu_DrawText( at, y, WHITE, letters );
+    if ( isChosen ) {
+        SetMenu_DrawText( at - 10, y, WHITE, "<" );
+        SetMenu_DrawText( at + strlen( letters ) * MENU_LETTER_STEP + 3, y, WHITE, ">" );
+    }
+}
+
+static void DrawRow( int i, int y )
+{
+    const mod_t *of = Mods_Get( number );
+    char        letters[LETTERS + 1];
+
+    WriteName( i, letters, sizeof( letters ) );
+    if ( rows[i].kind == ROW_HEADING ) {
+        SetMenu_DrawHeading( letters, y );
+        return;
+    }
+    SetMenu_DrawText( LIST_X + 14, y, WHITE, letters );
+    if ( rows[i].kind == ROW_ON ) {
+        DrawValue( y, of->isOn ? "On" : "Off", i == row );
+    } else if ( rows[i].kind == ROW_OPTION ) {
+        DrawValue( y, of->text->options[rows[i].of].values[of->chosen[rows[i].of]], i == row );
+    }
+}
+
 void ModPage_Draw( int frame )
 {
     char    text[400], letters[400], *second;
@@ -479,18 +505,7 @@ void ModPage_Draw( int frame )
         SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + VISIBLE * ROW_H + 9, 0 );
     }
 
-    if ( *said ) {
-        strcpy( text, said );
-    } else if ( rows[row].kind == ROW_ON ) {
-        HelpOfMod( text, sizeof( text ) );
-    } else if ( rows[row].kind == ROW_OPTION ) {
-        HelpOfOption( text, sizeof( text ) );
-    } else {
-        strcpy( text, rows[row].kind == ROW_ABOUT ? "What its maker says of it, and what it changes."
-                    : rows[row].kind == ROW_ANEW ? "It goes to the choice of a save. What you have not saved is lost."
-                    : rows[row].kind == ROW_BACK ? "To the other mods. What you changed is kept."
-                                                 : "Where two mods change the same, the one further down in the list wins." );
-    }
+    WriteHelp( text, sizeof( text ) );
     SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
     second = strchr( text, '\n' );
     if ( second ) {

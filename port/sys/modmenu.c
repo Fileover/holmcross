@@ -20,6 +20,7 @@
 #define HELP_Y          ( LIST_Y + VISIBLE * ROW_H + 16 + 4 )
 #define WINDOW_H        ( HELP_Y + 40 - LIST_Y )            // of the opened one, down to where the help ends
 #define LINE_H          13
+#define BEGIN_ANEW      "Begin anew with this choice"
 
 static int          count;                      // of mods
 static int          row, top;                   // the mods, "Begin anew" when it is there, and "Back"
@@ -256,102 +257,141 @@ static void NameOf( int number, char *to, int letters )
     }
 }
 
+// What there is to read of the opened mod, one after another.
+typedef enum { ABOUT_NAME, ABOUT_MAKER, ABOUT_KIND, ABOUT_SAID, ABOUT_UNUSABLE, ABOUT_WRONG, ABOUT_OVERLAP, ABOUT_WHOLE, ABOUT_NOTE, ABOUT_MUSIC, ABOUT_ITSELF, ABOUTS } about_t;
+
+static void WriteKind( const content_t *in, char *text, int size )
+{
+    int i;
+
+    if ( !Content_ChangesDisc( in ) && in->wordCount ) {
+        i = snprintf( text, size, "%d word%s of the texts", in->wordCount, in->wordCount == 1 ? "" : "s" );
+        if ( in->musicCount ) {
+            snprintf( text + i, size - i, ", music: %d", in->musicCount );
+        }
+    } else if ( !Content_ChangesDisc( in ) && !in->musicCount ) {
+        snprintf( text, size, "With what is chosen it changes nothing" );
+    } else if ( !in->musicCount ) {
+        snprintf( text, size, "%s, %u bytes changed", in->kind, in->changed );
+    } else if ( Content_ChangesDisc( in ) ) {
+        snprintf( text, size, "%s, %u bytes, music: %d", in->kind, in->changed, in->musicCount );
+    } else {
+        snprintf( text, size, "Music for %d piece%s of the game", in->musicCount, in->musicCount == 1 ? "" : "s" );
+    }
+}
+
+// "" when there is nothing of that.
+static void WriteAbout( about_t what, char *text, int size )
+{
+    const mod_t     *of = Mods_Get( row );
+    const content_t *in = of->content;
+    int             isGood = !*said && !*in->wrong;
+    char            name[LETTERS + 1];
+
+    *text = 0;
+    if ( what == ABOUT_NAME ) {
+        NameOf( row, text, LETTERS - 1 );
+    } else if ( what == ABOUT_MAKER && of->text && ( *of->text->author || *of->text->version ) ) {
+        snprintf( text, size, "%s%.60s%s%s%.20s", *of->text->author ? "by " : "", of->text->author, *of->text->author && *of->text->version ? ", " : "",
+                  *of->text->version ? "version " : "", of->text->version );
+        Achieve_Letters( text, LETTERS, text );
+    } else if ( what == ABOUT_KIND && !*in->wrong ) {
+        WriteKind( in, text, size );
+    } else if ( what == ABOUT_SAID ) {
+        snprintf( text, size, "%s", said );
+    } else if ( what == ABOUT_UNUSABLE && !*said && *in->wrong ) {
+        snprintf( text, size, "It cannot be used." );
+    } else if ( what == ABOUT_WRONG && !*said ) {
+        snprintf( text, size, "%s", in->wrong );
+    } else if ( what == ABOUT_OVERLAP && isGood && overlaps >= 0 ) {
+        NameOf( overlaps, name, 20 );
+        snprintf( text, size, "It changes the same as \"%s\". The one further down in the list wins.", name );
+    } else if ( what == ABOUT_WHOLE && isGood && in->isWhole ) {
+        snprintf( text, size, "It brings a whole disc of its own, so it only works alone." );
+    } else if ( what == ABOUT_NOTE && isGood ) {
+        snprintf( text, size, "%s", in->note );
+    } else if ( what == ABOUT_MUSIC && isGood ) {
+        Achieve_Letters( text, size, in->musicNote );
+    } else if ( what == ABOUT_ITSELF ) {
+        snprintf( text, size, "%s", in->about );
+    }
+}
+
+static const char *NameOfChoice( int i )
+{
+    static const char *const names[CHOICES] = { [MOVE_UP] = "Move up", [MOVE_DOWN] = "Move down", [CLOSE] = "Back to the list" };
+
+    return choices[i] == SWITCH ? Mods_Get( row )->isOn ? "Switch off" : "Switch on" : isOnPage ? "Back" : names[choices[i]];
+}
+
 static void DrawOpened( int frame )
 {
-    static const char *const    names[CHOICES] = { [MOVE_UP] = "Move up", [MOVE_DOWN] = "Move down", [CLOSE] = "Back to the list" };
-    const mod_t                 *of = Mods_Get( row );
-    const content_t             *in = of->content;
-    int                         rowsY = LIST_Y + WINDOW_H - 8 - choiceCount * ROW_H, y = LIST_Y + 11, i;
-    char                        name[LETTERS + 1], text[300];
+    int     rowsY = LIST_Y + WINDOW_H - 8 - choiceCount * ROW_H, y = LIST_Y + 11, i;
+    char    text[400];
 
 #define ROOM                    ( ( rowsY - y - 4 ) / LINE_H )
 
     SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, WINDOW_H );
-    NameOf( row, name, LETTERS - 1 );
-    SetMenu_DrawText( LIST_X + 14, y, HEADING_COLOUR, name );
-    y += LINE_H;
-    if ( of->text && ( *of->text->author || *of->text->version ) ) {
-        snprintf( text, sizeof( text ), "%s%.60s%s%s%.20s", *of->text->author ? "by " : "", of->text->author, *of->text->author && *of->text->version ? ", " : "",
-                  *of->text->version ? "version " : "", of->text->version );
-        Achieve_Letters( text, LETTERS, text );
-        SetMenu_DrawText( LIST_X + 14, y, WHITE, text );
-        y += LINE_H;
-    }
-    if ( !*in->wrong ) {
-        if ( !Content_ChangesDisc( in ) && in->wordCount ) {
-            i = snprintf( text, sizeof( text ), "%d word%s of the texts", in->wordCount, in->wordCount == 1 ? "" : "s" );
-            if ( in->musicCount ) {
-                snprintf( text + i, sizeof( text ) - i, ", music: %d", in->musicCount );
-            }
-        } else if ( !Content_ChangesDisc( in ) && !in->musicCount ) {
-            strcpy( text, "With what is chosen it changes nothing" );
-        } else if ( !in->musicCount ) {
-            snprintf( text, sizeof( text ), "%s, %u bytes changed", in->kind, in->changed );
-        } else if ( Content_ChangesDisc( in ) ) {
-            snprintf( text, sizeof( text ), "%s, %u bytes, music: %d", in->kind, in->changed, in->musicCount );
-        } else {
-            snprintf( text, sizeof( text ), "Music for %d piece%s of the game", in->musicCount, in->musicCount == 1 ? "" : "s" );
+    for ( i = ABOUT_NAME; i <= ABOUT_KIND; i++ ) {
+        WriteAbout( i, text, sizeof( text ) );
+        if ( *text ) {
+            SetMenu_DrawText( LIST_X + 14, y, i == ABOUT_NAME ? HEADING_COLOUR : WHITE, text );
+            y += LINE_H;
         }
-        SetMenu_DrawText( LIST_X + 14, y, WHITE, text );
-        y += LINE_H;
     }
     y += 4;
-    if ( *said ) {
-        y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, said );
-    } else if ( *in->wrong ) {
-        y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, "It cannot be used." );
-        y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, in->wrong );
-    } else {
-        if ( overlaps >= 0 ) {
-            NameOf( overlaps, name, 20 );
-            snprintf( text, sizeof( text ), "It changes the same as \"%s\". The one further down in the list wins.", name );
-            y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, text );
-        }
-        if ( in->isWhole ) {
-            y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, "It brings a whole disc of its own, so it only works alone." );
-        }
-        y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, in->note );
-        Achieve_Letters( text, sizeof( text ), in->musicNote );
+    for ( ; i < ABOUTS; i++ ) {
+        WriteAbout( i, text, sizeof( text ) );
+        y += i == ABOUT_ITSELF ? 4 : 0;
         y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, text );
-    }
-    if ( *in->about ) {
-        y += 4;
-        SetMenu_DrawLines( LIST_X + 14, y, ROOM, LETTERS - 1, in->about );
     }
     SetMenu_DrawCursor( LIST_X + 8, rowsY - 1 + choice * ROW_H, LIST_W - 16, frame );
     for ( i = 0; i < choiceCount; i++ ) {
-        SetMenu_DrawText( LIST_X + 14, rowsY + i * ROW_H, WHITE, choices[i] == SWITCH ? of->isOn ? "Switch off" : "Switch on" : isOnPage ? "Back" : names[choices[i]] );
+        SetMenu_DrawText( LIST_X + 14, rowsY + i * ROW_H, WHITE, NameOfChoice( i ) );
+    }
+}
+
+static void WriteHelp( char *text, int size )
+{
+    const mod_t *of = row < count ? Mods_Get( row ) : NULL;
+    const char  *disc = of ? ModText_MissingDisc( of->text ) : NULL;
+
+    if ( *said ) {
+        snprintf( text, size, "%s", said );
+    } else if ( !of && row == RowCount() - 1 ) {
+        snprintf( text, size, HasAnew() ? "Your choice works when the game begins anew, or at the next start." : "Back to the other settings." );
+    } else if ( !of ) {
+        snprintf( text, size, "It goes to the choice of a save. What you have not saved is lost." );
+    } else if ( !of->content ) {
+        snprintf( text, size, "It is being looked at." );
+    } else if ( *of->content->wrong ) {
+        snprintf( text, size, "It cannot be used. Open it to read why." );
+    } else if ( disc ) {
+        snprintf( text, size, "It needs your own disc image of %.34s in the folder \"mods\".", disc );
+    } else if ( Mods_AreGiven() ) {
+        snprintf( text, size, "The command line sets these. A change here lasts until the next start." );
+    } else if ( HasPage( row ) && *of->content->about ) {
+        snprintf( text, size, "%s", of->content->about );
+    } else {
+        snprintf( text, size, "%s%s%s", of->content->kind, *of->content->about ? ": " : HasPage( row ) ? ". Open it for what you can choose." : ". Open it for its place in the order.",
+                  of->content->about );
     }
 }
 
 static void DrawHelp( void )
 {
-    const mod_t *of = row < count ? Mods_Get( row ) : NULL;
-    const char  *disc = of ? ModText_MissingDisc( of->text ) : NULL;
-    char        text[400];
+    char text[400];
 
-    if ( *said ) {
-        snprintf( text, sizeof( text ), "%s", said );
-    } else if ( !of && row == RowCount() - 1 ) {
-        snprintf( text, sizeof( text ), HasAnew() ? "Your choice works when the game begins anew, or at the next start." : "Back to the other settings." );
-    } else if ( !of ) {
-        snprintf( text, sizeof( text ), "It goes to the choice of a save. What you have not saved is lost." );
-    } else if ( !of->content ) {
-        snprintf( text, sizeof( text ), "It is being looked at." );
-    } else if ( *of->content->wrong ) {
-        snprintf( text, sizeof( text ), "It cannot be used. Open it to read why." );
-    } else if ( disc ) {
-        snprintf( text, sizeof( text ), "It needs your own disc image of %.34s in the folder \"mods\".", disc );
-    } else if ( Mods_AreGiven() ) {
-        snprintf( text, sizeof( text ), "The command line sets these. A change here lasts until the next start." );
-    } else if ( HasPage( row ) && *of->content->about ) {
-        snprintf( text, sizeof( text ), "%s", of->content->about );
-    } else {
-        snprintf( text, sizeof( text ), "%s%s%s", of->content->kind, *of->content->about ? ": " : HasPage( row ) ? ". Open it for what you can choose." : ". Open it for its place in the order.",
-                  of->content->about );
-    }
+    WriteHelp( text, sizeof( text ) );
     SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
     SetMenu_DrawLines( LIST_X + 10, HELP_Y + 8, 2, LETTERS, text );
+}
+
+// Why the list is empty.
+static const char *WhyEmpty( void )
+{
+    return *Mods_Folder() ? "There are none yet. A mod is a change of the game that somebody has made, such as a translation. Its file goes here:"
+                          : "There is no folder for mods in this run.";
 }
 
 static void DrawEmpty( void )
@@ -359,12 +399,7 @@ static void DrawEmpty( void )
     char    letters[PATH_MAX];
     int     y = LIST_Y + 11 + ROW_H + 6;
 
-    if ( !*Mods_Folder() ) {
-        SetMenu_DrawLines( LIST_X + 14, y, 2, LETTERS - 1, "There is no folder for mods in this run." );
-        return;
-    }
-    y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, 4, LETTERS - 1,
-                                     "There are none yet. A mod is a change of the game that somebody has made, such as a translation. Its file goes here:" );
+    y += LINE_H * SetMenu_DrawLines( LIST_X + 14, y, 4, LETTERS - 1, WhyEmpty() );
     Achieve_Letters( letters, sizeof( letters ), Mods_Folder() );
     SetMenu_DrawLines( LIST_X + 14, y + 4, 4, LETTERS - 1, letters );
 }
@@ -408,7 +443,7 @@ void ModMenu_Draw( int frame )
         int y = LIST_Y + 11 + ( i - top ) * ROW_H;
 
         if ( i >= count ) {
-            SetMenu_DrawText( LIST_X + 14, y, WHITE, i == all - 1 ? "Back" : sure ? "Press again" : "Begin anew with this choice" );
+            SetMenu_DrawText( LIST_X + 14, y, WHITE, i == all - 1 ? "Back" : sure ? "Press again" : BEGIN_ANEW );
             continue;
         }
         NameOf( i, text, NAME_LETTERS );
