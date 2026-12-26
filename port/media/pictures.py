@@ -5,12 +5,12 @@ FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 
 
 def enlarged(path, w=3840, h=2160, dot=9):
-    """a picture of the game (1 to 4 dots for one of the console's), w x h with dot x dot for one of the console's"""
+    """a picture of the game (1 to 8 dots for one of the console's), w x h with dot x dot for one of the console's"""
     im = Image.open(path).convert('RGB')
     high = 480 if im.height == 480 and im.width == 640 else 240
     by = im.height / high
     dot = dot if high == 240 else dot / 2
-    big = im.resize((round(im.width / by * dot), round(high * dot)), Image.NEAREST)
+    big = im.resize((round(im.width / by * dot), round(high * dot)), Image.NEAREST if dot % by == 0 else Image.LANCZOS)
     if w is None:
         return big
     to = Image.new('RGB', (w, h))

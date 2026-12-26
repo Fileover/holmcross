@@ -86,10 +86,10 @@ def shapes(job):
         job.picture(rows(parts[n][:2], parts[n][2:]), '01/shapes-%d' % n, best=n == 840)
 
 
-@scene('01/closeup', 'The same monster at 1x (the original), 2x, 3x and 4x', 'fight', names=fight(378, 2))
+@scene('01/closeup', 'The same monster at 1x (the original), 2x, 4x and 8x', 'fight', names=fight(378, 2))
 def closeup(job):
     parts = []
-    for n in 1, 2, 3, 4:
+    for n in 1, 2, 4, 8:
         base = job.run(options=WIDE.replace('resolution=4', 'resolution=%d' % n), more='-%dx' % n)
         im = enlarged(job.frame(base, 20), None, None, 12)
         parts.append((im.crop((110 * 12, 25 * 12, 190 * 12, 145 * 12)), '%d x%s' % (n, ' (original)' if n == 1 else '')))
