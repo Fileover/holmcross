@@ -23,7 +23,7 @@ typedef struct {
     int     force, forceLevel;                  // 0 to 100, and 0 to 4; only in a battle
     int     isChoosing;                         // the menu of a battle asks for this one's command
     int     isPointedAt;
-    int     place;                              // in the list that the cursor goes through, while one of them is to be chosen; else -1
+    int     place;                              // in the game's list, which the cursor goes through; on a map the first one leads
     int     level;
     char    plan[LOWER_NAME];                   // of Auto Battle; none while there are states, as the game has it
 } lowerMember_t;
@@ -33,12 +33,24 @@ typedef struct {
     int     figure;                             // its number for Enemies_Read
     int     isPointedAt;
     int     place;                              // the same
+    int     group;                              // those of one group stand beside each other
 } lowerMonster_t;
+
+typedef enum {
+    AIM_NONE,
+    AIM_ONE, AIM_GROUP, AIM_ENEMIES,            // of the monsters
+    AIM_ALLY, AIM_PARTY
+} lowerAim_t;
 
 lowerScene_t Lower_Scene( void );
 void Lower_PutMember( lowerMember_t *to, int who );            // what the party's records have of one
-int  Lower_ReadParty( lowerMember_t to[PARTY_MOST] );         // in the party's order, in a battle as they stand from left to right; how many
+int  Lower_ReadParty( lowerMember_t to[PARTY_MOST] );         // from left to right as they stand in a battle, or would by the formation; how many
+int  Lower_ReadRow( int to[PARTY_MOST] );                      // the same, only their places
+int  Lower_Row( const int who[PARTY_MOST], int count, int to[PARTY_MOST] );         // the same of any of the three: which of them is where
+int  Lower_Beside( int place, int by );                        // who stands to the left (-1) or to the right (1) of the one with that place; -1: nobody
+int  Lower_IsRowTurned( void );                                // the next one of the game's list stands to the left
 int  Lower_ReadMonsters( lowerMonster_t to[LOWER_MONSTERS] );        // those that are left, as they stand from left to right while the player chooses; how many
+lowerAim_t Lower_ReadAim( char text[LOWER_NAME * 2] );         // whom what has been chosen is for, while the game asks: isPointedAt of each of them; and in words
 // The rectangle around the ring of commands and the windows that open from it, as they are when they have opened, in the console's dots from the corner
 // of its picture; 0 when none is there. The windows of the monsters, the party and whoever chooses are not among them: the second screen has its own.
 // help: the line that explains, x1 = 0 when there is none.
@@ -84,12 +96,15 @@ typedef enum {
     DEED_PREVIOUS,                              // member
     DEED_NEXT,
     DEED_TRADE,                                 // the next two lines that are taken change places; or not after all
-    DEED_TOOL,                                  // number: the member * LOWER_TOOLS and the tool, or behind the tools: that one is to lead
+    DEED_TOOL,                                  // number: the member * LOWER_TOOLS and the tool, or behind the tools: the one they have. That one is to lead
+    DEED_TRY,                                   // the same, but nobody is to lead: one reads what the tool is for
     DEED_MENU,                                  // on a map: the main menu, whichever button opens it,
     DEED_PARTY                                  // and the party menu with the tools
 } lowerDeed_t;
 
 void LowerMenu_Read( lowerAsked_t *to );
+int  LowerMenu_Ring( void );                                            // in a battle: which ring of icons asks, and whose; 0: none does
+int  LowerMenu_IsBetween( void );                                         // it goes from one question to the next, and nobody can read yet what that is
 int  LowerMenu_At( int x, int y );                                      // the icon there, in the console's dots from the corner of its picture; -1: none
 void LowerMenu_Do( lowerDeed_t deed, int number, int which );           // in the game's next frame, if it still asks which
 
@@ -178,7 +193,7 @@ typedef enum {
 
 #define LOWER_ICONS     9                       // three below each other, then the next three
 #define LOWER_PIECES    5
-#define LOWER_TOOLS     5                       // four and "Leader"
+#define LOWER_TOOLS     5                       // four, and the one that they have
 
 typedef struct {
     int             side;                       // of the picture: 16, or 12
@@ -219,6 +234,7 @@ typedef struct {
     int             count, chosen;
     char            help[LOWER_HELP];
     struct {
+        int             member;                 // of the game's windows, for LowerMenu_Do
         lowerMember_t   who;
         int             isThere;                // in the party, else elsewhere: then where
         int             isRefused;              // to lead
@@ -229,9 +245,15 @@ typedef struct {
     } rows[PARTY_MOST];
 } lowerTools_t;
 
+int  LowerMain_ToolsBeside( int member, int by );       // whose window is above (-1) or below (1) that one's; -1: nobody's
 int  LowerMain_IsAbove( int window );           // of mainMenuWindows: it needs the picture
 lowerMainKind_t LowerMain_Kind( void );
 const char *MainMenu_ReadOwn( int place, lowerIcon_t *to );      // one of the port's own icons, and its help; NULL: it is one of the game's (port/game/mainmenu.c)
+// The name of a place on the map of the world, which stays above: where it is on the game's picture, 0: there is none. Its letters are in video memory, 4 bits for a dot.
+#define PLACE_NAME_X    320
+#define PLACE_NAME_Y    500
+#define PLACE_NAME_H    12
+int  LowerMain_ReadPlaceName( int *x, int *y, int *w );
 void LowerMain_Read( lowerMain_t *to );
 void LowerMain_ReadStatus( lowerStatus_t *to );
 void LowerMain_ReadTools( lowerTools_t *to );

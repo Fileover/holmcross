@@ -5,11 +5,12 @@
 // is at its foot: "Back", "OK", "Menu", "Tools". Whoever wants one of those is not to hit "Quick load".
 //
 //   "Speed"            what the Speed button does: fast forward on and off, in a battle the next speed. When fast forward is "Off" it becomes twice as fast
-//   "States"           opens the page of the save states, above
+//   "States"           opens the page of the save states
 //   "Quick save", "Quick load"     want a second tap on the same button within three seconds, and say so. A finger on anything else, another page or the time takes it back
 //
-// A button that would do nothing now is dark and stays where it is: all of them on the title, in a film and while a page of the port is open; the quick
+// A button that would do nothing now is dark and stays where it is: all of them on the logos, in a film and while a page of the port is open; the quick
 // save where the game cannot be kept, as in the screen of the memory cards; "Quick load" as long as there is no quick save.
+// On the title "States" alone does something: a state can be loaded there.
 //
 // The battery is asked for by window.c, on Android only. Where it is not known, as on a desktop, nothing is drawn, but its place stays empty. Without the
 // setting "Extra buttons" there is a thin bar with the battery alone, and without either there is none.
@@ -158,6 +159,11 @@ int LowerBar_Has( lowerOn_t on )
     return on >= ON_SPEED && on <= ON_LOAD;
 }
 
+int LowerBar_IsDark( lowerOn_t on )
+{
+    return LowerBar_Has( on ) && isDark[on - ON_SPEED];
+}
+
 void LowerBar_Disarm( void )
 {
     armed = ON_NOTHING;
@@ -179,7 +185,7 @@ void LowerBar_Frame( void )
     int isIdle = !Program_IsPlayed() || Screen_ShowsFilm() || setMenuOpen || controllerOpen, hasFolder = *StateFiles_Folder() != 0;
 
     for ( i = 0; i < BUTTONS; i++ ) {
-        isDark[i] = isIdle || ( what[i] == ON_SAVE && ( !hasFolder || cannot ) ) || ( what[i] == ON_LOAD && !hasQuick );
+        isDark[i] = ( isIdle && !( what[i] == ON_STATES && StartLine_IsTitle() ) ) || ( what[i] == ON_SAVE && ( !hasFolder || cannot ) ) || ( what[i] == ON_LOAD && !hasQuick );
         if ( armed == what[i] && ( isDark[i] || ( now - armedAt >= AGAIN_FOR && !LowerTouch_IsPressed( armed ) ) ) ) {
             armed = ON_NOTHING;
         }

@@ -110,9 +110,14 @@ static int GoOn( void )
     return TYPING_DONE;
 }
 
-int Typing_Press( unsigned pressed )
+int Typing_GoOn( void )
 {
-    int letter, did = 1;
+    return GoOn();
+}
+
+int Typing_Letters( void )
+{
+    int letter, any = 0;
 
     while ( ( letter = Window_NextLetter() ) ) {
         if ( letter == '\b' ) {
@@ -120,6 +125,33 @@ int Typing_Press( unsigned pressed )
         } else if ( letter >= ' ' ) {
             Put( letter );
         }
+        any = 1;
+    }
+    return any;
+}
+
+const char *Typing_Label( void )
+{
+    return label;
+}
+
+void Typing_WriteLine( char *to, int size )
+{
+    int i, n = 0;
+
+    for ( i = 0; line[i] && n < size - 1; i++ ) {
+        if ( ( line[i] & 0xC0 ) != 0x80 ) {
+            to[n++] = isSecret ? '*' : line[i];
+        }
+    }
+    to[n] = 0;
+}
+
+int Typing_Press( unsigned pressed )
+{
+    int did = 1;
+
+    if ( Typing_Letters() ) {
         row = LETTER_ROWS;
         column = KEY_DONE * 3 + 1;
     }

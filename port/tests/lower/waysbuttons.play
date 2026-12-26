@@ -1,0 +1,125 @@
+# waysbuttons.play -- from page to page of the main menu and of a battle's menu with the buttons, for port/tests/ways.py: "say" begins each way
+#     slot=N name=PATH film=PATH kind=N group=N battle=0|1
+include port/tests/load.play
+wait 60
+random 3
+include port/tests/lower/full.play
+wait 30
+let ring : mainMenuRing:s2
+let member : battleMenuState+2:s2
+let choices : battleMenuRing:s2
+if battle == 0
+    press triangle
+    until ring == 1 max 60
+    wait 30
+    press down
+    press down
+    wait 20
+    record $film
+    say icons-whose
+    press cross
+    wait 40
+    say whose-equip
+    press cross
+    wait 40
+    say moves
+    press down
+    wait 10
+    say equip-gear
+    press cross
+    wait 40
+    say moves
+    press down
+    press down
+    wait 10
+    say gear-chosen
+    press cross
+    wait 40
+    say equip-gear-2
+    press cross
+    wait 40
+    say gear-next
+    press l1
+    wait 40
+    say gear-back
+    press circle
+    wait 40
+    say equip-next
+    press l1
+    wait 40
+    say equip-whose
+    press circle
+    wait 40
+    say whose-icons
+    press circle
+    wait 40
+    say moves
+    press up
+    wait 10
+    say icons-whose-2
+    press cross
+    wait 40
+    say moves
+    press left
+    press left
+    wait 10
+    say whose-skills
+    press cross
+    wait 40
+    say moves
+    press down
+    press down
+    press right
+    wait 10
+    press cross
+    wait 10
+    say spell-target
+    press cross
+    wait 40
+    say target-spells
+    press circle
+    wait 40
+    say spells-next
+    press l1
+    wait 40
+    say skills-whose
+    press circle
+    wait 40
+    say whose-icons-2
+    press circle
+    wait 40
+else
+    battle kind group
+    menu
+    heal lasting
+    wait 30
+    record $film
+    say fight
+    press cross
+    until choices == 3 max 20
+    wait 40
+    say member-items
+    hold left 6
+    press left+cross
+    wait 40
+    say moves
+    press right
+    wait 20
+    press cross
+    wait 10
+    say items-target
+    press cross
+    wait 40
+    say target-items
+    press circle
+    wait 40
+    say items-member
+    press circle
+    wait 40
+    say member-ring
+    press circle
+    wait 40
+end
+say end
+record
+stop

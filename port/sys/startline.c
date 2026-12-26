@@ -4,6 +4,9 @@
 // They are the buttons for "Menu" and "Tools", so whoever has put those on others has them there too (actions.c). Where the screen itself needs such a
 // button, one of the four on the right that is free takes its place.
 //
+// With a second screen "Save states" is a button there, on the bar at its top or on the page of the main menu. Then no line above speaks of the other one, which goes on
+// working. Where the line would have nothing else to say, in the main menu, there is none.
+//
 // Both sticks pressed and F1 open the menu there too, as everywhere, but nothing says so. The line is put over the picture on its way to the
 // screen, as fast forward's sign is, and the buttons are taken before the game sees it. port/game/startscreens.c knows when they are free.
 #include <string.h>
@@ -46,6 +49,17 @@ static enum { NOWHERE, TITLE, SAVES, MAIN_MENU } Where( void )
         return NOWHERE;
     }
     return StartScreens_IsSaves() ? SAVES : StartScreens_IsMainMenu() ? MAIN_MENU : NOWHERE;
+}
+
+int StartLine_IsTitle( void )
+{
+    return !setMenuOpen && Where() == TITLE;
+}
+
+// "Save states" is on the second screen.
+static int IsBelow( int where )
+{
+    return Lower_IsOn() && ( secondButtons || ( where == MAIN_MENU && secondMenus ) );
 }
 
 // Whether the screen has no use for a button itself. The title knows START, and L2 begins its secret sequence of buttons.
@@ -133,7 +147,7 @@ void StartLine_Draw( unsigned *dots, int row, int w, int h, int more, int by )
         Find( where, entries );
         width = 0;
         for ( i = 0, x = 0; i < ENTRIES; i++ ) {
-            if ( !entries[i].number ) {
+            if ( !entries[i].number || ( i == STATES && IsBelow( where ) ) ) {
                 continue;
             }
             x += SetMenu_WriteButton( line, LINE_W, LINE_H, x, 0, 1, entries[i].number ) + 4;

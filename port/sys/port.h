@@ -145,6 +145,7 @@ void SetMenu_AskWithoutStates( void );              // the same, without the lin
 void SetMenu_ForgetArt( void );                      // the disc has other files now
 void SetMenu_Look( int safe );                      // the game waits: opens it when it was asked for; returns when it is closed
 int  SetMenu_IsAsked( void );                       // it opens as soon as it can, or the game its own page for it
+const char *LowerPort_ChosenName( void );           // the same of a page on the second screen, or NULL
 const char *SetMenu_UnderCursor( void );            // the first words on the cursor's row, "" when no page is open (play.c)
 void SetMenu_AskNow( void );                        // the same, but not even for a leader who dashes (play.c)
 // Writes a text in the game's letters into a picture of w x h dots, by x by of them for one of a letter's. Without the disc's: none.
@@ -713,6 +714,7 @@ void Record_Stop( void );
 int  Record_IsOn( void );
 int  Record_HasLower( void );                       // and one of the second screen
 void Record_Finger( int isDown, int x, int y );     // for the log, while there is one
+void Record_Mark( void );                           // likewise: which picture is the next one
 void Record_VBlank( void );                         // before the next one
 
 extern int  windowOpen, windowFull, windowWhole, windowKeyboard;
@@ -794,6 +796,12 @@ int  Lower_ParseSize( const char *text );           // --second=1240x1080: there
 void Lower_WriteShot( const char *path, int isNow );        // for tests: the picture of the next frame, with all that is new on it; isNow: as it goes to the screen,
 int  Lower_HasShot( void );                         // and whether that has been written
 void Lower_TakenUp( void );                         // another game is taken up
+
+// lowerdim.c: the picture above, with a little less light while the main menu is below
+void LowerDim_Frame( void );                        // from lower.c: a step
+void LowerDim_TakenUp( void );
+int  LowerDim_HasChanged( void );                   // since the last call: the picture is to be shown again, though the game has no new one
+void LowerDim_Row( unsigned *dots, int row, int w, int more, int by );     // of a picture for the window, of w of the console's dots; more of them are beside the game's own
 void Lower_SetSize( int w, int h );                 // window.c: of the screen there is now, 0: there is none
 void Lower_GetSize( int *w, int *h );
 void Lower_SetBattery( int percent, int isCharging );        // the same; percent -1: it is not known, and nothing is shown of it
@@ -811,6 +819,7 @@ int  Lower_Wait( unsigned milliseconds );           // window.c: until there is 
 
 unsigned StartLine_Look( unsigned held );           // the buttons now; without the two that open the settings and the save states there
 void StartLine_Draw( unsigned *dots, int row, int w, int h, int more, int by );
+int  StartLine_IsTitle( void );                     // the title waits, and the save states can be opened there
 
 /* ===== The button symbols (buttons.c), and the port's own drawings of them (buttonart.c) ===== */
 

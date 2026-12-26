@@ -12,6 +12,7 @@ void LowerBar_Draw( const lowerSheet_t *whole );
 lowerSpot_t LowerBar_At( const lowerSheet_t *whole, int x, int y );      // a dark button is none
 
 int  LowerBar_Has( lowerOn_t what );                    // one of its buttons
+int  LowerBar_IsDark( lowerOn_t what );                 // and it would do nothing now
 void LowerBar_Down( lowerOn_t what );                   // a finger has come down on that, there or on a page: a first tap on another button is taken back
 void LowerBar_Tap( lowerOn_t what );
 void LowerBar_Disarm( void );                           // the page is another one

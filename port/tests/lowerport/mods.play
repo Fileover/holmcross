@@ -1,0 +1,56 @@
+# mods.play -- the mods with a finger: a value from a list, the switch, the place in the order, listening, "Begin anew"; $name-STEP-lower.png     slot=N name=PATH, --mods=FOLDER as lowerport.py makes it
+include port/tests/load.play
+wait 60
+press l3+r3
+wait 20
+finger-lower row 2
+wait 12
+finger-lower row 0
+wait 12
+row Choice number 4
+wait 4
+finger-lower value 0xFFFF                       # "Choice number 4" has many: the button opens a list of them
+wait 12
+shot-lower $name-list-lower.png
+finger-lower leave                              # out of the list, not out of the page
+wait 12
+finger-lower value 0xFFFF
+wait 12
+finger-lower at 600 800 600 300 8
+wait 120                                        # a tap on a list that still runs only stops it
+finger-lower row 12
+wait 12
+shot-lower $name-chosen-lower.png
+row Choice number 1
+wait 4
+finger-lower value 0xFF01                       # and one with two
+wait 40
+row Move down
+wait 4
+finger-lower row 255                            # behind "Small"
+wait 12
+shot-lower $name-order-lower.png
+row About
+wait 4
+finger-lower row 255
+wait 12
+shot-lower $name-about-lower.png
+finger-lower leave
+wait 12
+finger-lower leave
+wait 12
+finger-lower value 0                            # "Small" is the first now: its switch, and not its page
+wait 12
+shot-lower $name-off-lower.png
+finger-lower row 2                              # the music of the other one
+wait 12
+row Bosses
+wait 4
+shot-lower $name-music-lower.png
+finger-lower leave
+wait 12
+finger-lower leave
+wait 12
+finger-lower leave
+wait 30
+stop

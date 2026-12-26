@@ -146,6 +146,7 @@ static void Ready( const displayArea_t *from )
 static void PutOver( const displayArea_t *from, int by, int row, unsigned *to )
 {
     if ( from == &area ) {
+        LowerDim_Row( to, row, from->w, from->more, by );       // the game's picture alone, so before all that is written over it
         HpBars_Draw( to, row, from->w, from->h, from->more, by, from->y >= MIDDLE_TOP );
         MiniMap_DrawSmall( to, row, from->w, from->h, by );
         StartLine_Draw( to, row, from->w, from->h, from->more, by );
@@ -215,7 +216,7 @@ static void ShowInWindow( kind_t kind )
     }
     Ready( &area );
     Clock_Drag( worked );
-    changed = HasChanged() | AchieveMessage_HasChanged() | QuickSave_HasChanged();
+    changed = HasChanged() | AchieveMessage_HasChanged() | QuickSave_HasChanged() | LowerDim_HasChanged();
     if ( kind == AGAIN && !changed && !owed && Rush_IsLight() && wasLight && Clock_HostVBlanks() - lastBlank < REPEAT && Clock_Speed() == lastSpeed
          && !memcmp( &area, &last, sizeof( area ) ) ) {
         return;

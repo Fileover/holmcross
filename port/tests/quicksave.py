@@ -16,7 +16,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=6 
                 when the program ends is whole too
     damaged     files as in states.py, and one with other mods: the word sends the player to the page, and the game goes on
     battle      in the middle of a turn, at 1 x and 4 x, and beside fast forward: whenever it is loaded, the same turn comes after it
-    page        on the page "Save states" it stands before a newer state, is loaded, overwritten and deleted there, and is not one of the 40
+    page        on the page "Save states" it stands apart, is loaded and deleted there, and is not one of the 40; no "Overwrite" for it
+    presses     any presses on that page: only the button writes the quick save, and it writes no other state
     rows        the rows in "Controller Config.": the two share a button, no other row does; the file has them, and they work
     signs       the bar and the words at 4:3, 16:10 and 21:9, on the field and in a battle: nothing else differs from the picture without, and
                 they lie on no map; and no picture in a file has them
@@ -28,6 +29,7 @@ By the real clock, one after the other:
 What it writes goes to build/port/quicksave/ (never into git); sheet.png has the pictures.
 """
 import os
+import random
 import re
 import shutil
 import statistics
@@ -68,7 +70,7 @@ def run(title, play, *options, folder=None, card=CARD, slot=FIELD, start='--skip
     shutil.copy(card, copy)
     names = dict(names, slot=slot, name=OUT / title)
     done = subprocess.run(['timeout', str(limit), program, '--headless', '--fast', start, '--log=sys', '--card2=none', '--card1=%s' % copy,
-                           '--states=%s' % folder, '--play=%s%s,%s' % (PLAYS, play, ','.join('%s=%s' % pair for pair in names.items())), *options],
+                           '--states=%s' % folder, '--play=%s%s,%s' % ('' if '/' in str(play) else PLAYS, play, ','.join('%s=%s' % pair for pair in names.items())), *options],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     same = copy.read_bytes() == Path(card).read_bytes()
     copy.unlink()
@@ -227,12 +229,41 @@ def battle():
 
 def page():
     log, folder = run('page', 'page.play')
-    expect('page', log, (None, SAVED), ('gone', NONE))
+    expect('page', log, (None, SAVED), ('again', SAVED), ('gone', NONE))
     assert 'states: state 41 is taken up' in log, 'another one is loaded'
-    assert log.count('quick.wastate written') == 2, 'not overwritten'
-    assert [path.name for path in folder.iterdir()] == ['state-01.wastate'], 'the files: %s' % list(folder.iterdir())
-    compare.sheet(OUT / 'sheet-page.png', 4, *(OUT / ('page-%s.png' % name) for name in ('new', 'quick', 'choice', 'deleted')))
-    return 'first, though it is older; loaded, overwritten and deleted there'
+    written = re.findall(r'([\w-]+\.wastate) written', log)
+    assert written == ['state-01.wastate', 'quick.wastate', 'state-02.wastate', 'quick.wastate'], 'written: %s' % written
+    names = sorted(path.name for path in folder.iterdir())
+    assert names == ['state-01.wastate', 'state-02.wastate'], 'the files: %s' % names
+    compare.sheet(OUT / 'sheet-page.png', 4, *(OUT / ('page-%s.png' % name) for name in ('none', 'new', 'quick', 'choice', 'sure', 'deleted')))
+    return 'apart from the player\'s own; loaded and deleted there, and no "Overwrite"'
+
+
+PRESSES = 'up up up down down down cross cross cross cross left right l1 r1 circle square triangle start select'.split()
+
+
+def presses():
+    """whatever is pressed on the page, it does not write the quick save; and that writes none of the player's own"""
+    def one(seed):
+        lines = ['include port/tests/load.play', 'wait 60', 'press f5', 'wait 40']
+        pick = random.Random(seed)
+        for block in range(40):
+            lines += ['press circle', 'wait 2'] * 5 + ['wait 30', 'press l3+r3', 'wait 10', 'press down', 'press cross', 'wait 4']
+            for _ in range(12):
+                lines += ['press ' + pick.choice(PRESSES), 'wait 2']
+            if block % 8 == 7:
+                lines += ['press circle', 'wait 2'] * 5 + ['wait 30', 'say button %d' % block, 'press f5', 'wait 60']
+        path = OUT / ('presses-%d.play' % seed)
+        path.write_text('\n'.join([*lines, 'say end', 'stop']) + '\n')
+        log, _ = run('presses-%d' % seed, path)
+        assert 'port play: end' in log, 'seed %d: it ended early' % seed
+        by_button = len([word for _, word in words(log) if word == SAVED])
+        quick, own = (len(re.findall(name + r'\.wastate written', log)) for name in ('quick', r'state-\d+'))
+        assert quick == by_button >= 4 and own, 'seed %d: the quick save is written %d times, with %d presses of its button' % (seed, quick, by_button)
+        return own
+
+    own = list(POOL.map(one, range(6)))
+    return 'six times 480 presses on the page: %d states of the player\'s, and the quick save only by its button' % sum(own)
 
 
 def rows():
@@ -328,7 +359,7 @@ def smooth():
         count, len(late), len(usual), statistics.median(cost) / 1000, cost[0] / 1000)
 
 
-CHECKS = both, own, refused, replaced, damaged, battle, page, rows, signs, smooth
+CHECKS = both, own, refused, replaced, damaged, battle, page, presses, rows, signs, smooth
 
 
 def main():

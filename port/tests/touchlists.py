@@ -11,6 +11,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     mix         finger and buttons by turns: the list goes along with the cursor, a finger moves the list and not the cursor, stops it, stays on a line, slides to the
                 side; an item that cannot be used; two items that change places, one by the buttons and one by a finger; a list that changes and a window that
                 closes under a finger; a save state; a screen that goes, and comes back with another size
+    aims        in battles with two groups, also of the same kind: whom a spell hits has the broad edge, a group a common one, the others are darker; for one, a group, all
+                enemies, the party and one of it; from group to group with the controller
     pictures    every window at every size, all lists full: the list, the one with the cursor in it, and the foot are where they should be. They stay in
                 build/port/touchlists/
 
@@ -55,6 +57,37 @@ def mix():
     return 'nothing chosen that was not meant, and the cursor and the list find each other again'
 
 
+def edges(rows, by, colour=CHOSEN):
+    """how wide each edge of the colour is that lies around cards, in cards, by rows from the top; only the monsters' and the party's, not the bar's"""
+    found, y = [], (lower.BAR + 1) * by
+    while y < len(rows):
+        row = bytes(rows[y])
+        runs = [len(run) / 3 / by for run in re.findall(b'(?:' + re.escape(colour) + b'){%d,}' % (90 * by), row)]
+        found += [round((run + 2) / 103) for run in runs]
+        while runs and y < len(rows) and re.search(b'(?:' + re.escape(colour) + b'){%d,}' % (90 * by), bytes(rows[y])):
+            y += 1                                  # the line of the edge itself
+        y += 1
+    return found
+
+
+def aims():
+    # each row of edges twice, for its upper and its lower line: the numbers are how many cards an edge goes around
+    want = {84: {'one': [1, 1], 'one1': [1, 1], 'one2': [1, 1], 'group': [2, 2], 'group1': [2, 2], 'group2': [2, 2], 'all': [2, 2, 2, 2], 'party': [1, 1, 1] * 2, 'ally': [1, 1], 'ally1': [1, 1]},
+            3: {'one': [1, 1], 'one1': [1, 1], 'one2': [1, 1], 'group': [1, 1], 'group1': [2, 2], 'group2': [1, 1], 'all': [2, 1] * 2, 'party': [1, 1, 1] * 2, 'ally': [1, 1], 'ally1': [1, 1]}}
+
+    def one(kind):
+        found = lower.run('aims%d' % kind, 'aims', *ON, keep=True, kind=kind, group=5)
+        for name, edge in want[kind].items():
+            seen = edges(found[name + '-lower'], 4)
+            assert seen == edge, 'battle %d, %s: edges around %s cards and not %s' % (kind, name, seen, edge)
+        for a, b in ('group', 'group1'), ('one', 'one1'), ('one1', 'one2'), ('ally', 'ally1'):
+            assert found[a + '-lower'] != found[b + '-lower'], 'battle %d: the mark stays on %s' % (kind, a)
+        assert found['group-lower'] == found['group2-lower'], 'battle %d: from the other group and back it is not the same' % kind
+
+    list(POOL.map(one, want))
+    return 'one, a group, all enemies, the party and one ally in %d battles of two groups' % len(want)
+
+
 def pictures():
     def one(size):
         title = 'lists-' + size
@@ -77,7 +110,7 @@ def pictures():
     return '%d windows at %s; a line is 7.5 mm high on an AYN Thor, or more' % (len(LISTS), ', '.join(SIZES))
 
 
-CHECKS = [orders, last, mix, pictures]
+CHECKS = [orders, last, mix, aims, pictures]
 
 
 def main():

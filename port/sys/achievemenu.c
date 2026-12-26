@@ -2,6 +2,9 @@
 //                  and "RetroAchievements" in the settings: on and off, and who is logged in
 //
 // Nothing here waits for the server: a question goes on its way, and the page shows what has come of it.
+//
+// On the second screen (menuview.h) a name and a password are typed on a real keyboard, or on Android's own, which comes by itself. For whoever has neither there is still the
+// drawn one of typing.c, above.
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -25,6 +28,9 @@ static int          rowCount, row;
 static int          sure;                       // "Log out" has been picked once
 
 static char         name[40], password[130];
+static int          usesDrawn;                  // the drawn keyboard, for typing below
+enum { DEED_DRAWN, DEED_NEXT, TYPING_DEEDS };   // below: the buttons then,
+static int          typingDeed;                 // and which of them the cursor is on
 
 static const achieveOne_t   *list;
 static int                  listCount, listRow, listTop;
@@ -82,7 +88,9 @@ static int PressMain( unsigned pressed )
         return STATES_BACK;
     }
     if ( by ) {
-        row = ( row + by + rowCount ) % rowCount;
+        int all = rowCount - SetMenu_IsBelow();             // there "Back" is not in the list
+
+        row = ( row + by + all ) % all;
         sure = 0;
         Sound_Blip( TONE_MOVE );
         return STATES_STAY;
@@ -98,6 +106,8 @@ static int PressMain( unsigned pressed )
     Sound_Blip( TONE_CHANGE );
     if ( rows[row] == ROW_LOG_IN ) {
         view = NAME;
+        usesDrawn = 0;
+        typingDeed = DEED_NEXT;
         Typing_Open( "Your name at RetroAchievements", name, sizeof( name ), 0, "Next" );
     } else if ( rows[row] == ROW_LOG_OUT ) {
         if ( sure ) {
@@ -108,10 +118,38 @@ static int PressMain( unsigned pressed )
     return STATES_STAY;
 }
 
+static void EndTyping( int does );
+
+// Without the drawn keys: only the letters of a keyboard, and the buttons at the bottom.
+static void PressTypingBelow( unsigned pressed )
+{
+    if ( Typing_Letters() ) {
+        typingDeed = DEED_NEXT;
+    }
+    if ( pressed & ( BUTTON_LEFT | BUTTON_RIGHT ) ) {
+        typingDeed = !typingDeed;
+        Sound_Blip( TONE_MOVE );
+    } else if ( pressed & BUTTON_CROSS && typingDeed == DEED_DRAWN ) {
+        usesDrawn = 1;
+        Sound_Blip( TONE_CHANGE );
+    } else if ( pressed & BUTTON_CIRCLE ) {
+        EndTyping( TYPING_BACK );
+    } else if ( pressed & ( BUTTON_CROSS | BUTTON_START ) ) {
+        EndTyping( Typing_GoOn() );
+    }
+}
+
 static void PressTyping( unsigned pressed )
 {
-    int does = Typing_Press( pressed );
+    if ( SetMenu_IsBelow() && !usesDrawn ) {
+        PressTypingBelow( pressed );
+    } else {
+        EndTyping( Typing_Press( pressed ) );
+    }
+}
 
+static void EndTyping( int does )
+{
     if ( does == TYPING_GOES_ON ) {
         return;
     }
@@ -186,7 +224,28 @@ void AchieveMenu_Close( void )
     view = MAIN;
 }
 
-/* ===== Drawing ===== */
+/* ===== What there is to read ===== */
+
+static const char *NameOf( rowKind_t kind )
+{
+    static const char *const names[ROWS] = { "RetroAchievements", "Log in", "Log out", "Back" };
+
+    return names[kind];
+}
+
+// Two lines about the row under the cursor.
+static const char *const *HelpOf( rowKind_t kind )
+{
+    static const char *const help[ROWS][2] = {
+        { "What you achieve counts for your", "account at retroachievements.org." },
+        { "With the name and the password that", "you have there." },
+        { "This computer forgets your name. What", "has not been sent is lost." },
+        { "Back to where you came from.", "" }
+    };
+    static const char *const given[2] = { "The command line sets this. A change", "here lasts until the next start." };
+
+    return kind == ROW_SWITCH && Settings_IsGiven( SettingNumber() ) ? given : help[kind];
+}
 
 static void WriteState( const achieveLook_t *look, char *text, int size )
 {
@@ -208,6 +267,212 @@ static void WriteState( const achieveLook_t *look, char *text, int size )
         break;
     }
 }
+
+// Why there is no list.
+static void WriteNoList( char *text, int size )
+{
+    achieveLook_t look;
+
+    Achieve_Look( &look );
+    *text = 0;
+    if ( !achievements ) {
+        snprintf( text, size, "RetroAchievements are switched off." );
+    } else {
+        WriteState( &look, text, size );
+    }
+}
+
+// And where to go for one, or NULL.
+static const char *WayToList( void )
+{
+    achieveLook_t look;
+
+    Achieve_Look( &look );
+    return !achievements || look.state == ACHIEVE_OUT
+           ? "You switch them on and log in at \"RetroAchievements\", in the settings (Options, Settings)." : NULL;
+}
+
+static void WriteCount( char *text, int size )
+{
+    int earned = 0, i;
+
+    for ( i = 0; i < listCount; i++ ) {
+        earned += list[i].isEarned != 0;
+    }
+    snprintf( text, size, "%d of %d earned", earned, listCount );
+}
+
+// The line above the text of one: its points, and how far it is.
+static void WriteDetails( const achieveOne_t *one, char *text, int size )
+{
+    time_t  at = one->earnedAt;
+    int     i = snprintf( text, size, "(%d)", one->points );
+
+    if ( one->isEarned && at ) {
+        strftime( text + i, size - i, " Earned %d %b %Y", localtime( &at ) );
+    } else if ( one->isEarned || one->isUnsupported || *one->progress ) {
+        snprintf( text + i, size - i, " %s", one->isEarned ? "Earned" : one->isUnsupported ? "Not possible here" : one->progress );
+    }
+}
+
+/* ===== The same pages below (port/sys/lowerport.c) ===== */
+
+static void ReadMain( viewPage_t *to )
+{
+    const char *const *lines;
+
+    MakeRows();
+    lines = HelpOf( rows[row] );
+    to->which = 1100;
+    snprintf( to->title, sizeof( to->title ), "RetroAchievements" );
+    to->count = rowCount;                       // instead of "Back", which has its place, there is how it stands
+    to->row = row;
+    snprintf( to->help, sizeof( to->help ), "%s %s", lines[0], lines[1] );
+}
+
+static void ReadMainItem( int i, viewItem_t *to )
+{
+    achieveLook_t   look;
+    int             n = 0;
+
+    snprintf( to->name, sizeof( to->name ), "%s", NameOf( rows[i] ) );
+    if ( rows[i] == ROW_SWITCH ) {
+        to->kind = VIEW_SWITCH;
+        to->value = achievements;
+    } else if ( rows[i] != ROW_BACK ) {
+        to->kind = VIEW_PRESS;
+        to->isArmed = i == row && sure;
+        snprintf( to->word, sizeof( to->word ), to->isArmed ? "Press again" : "" );
+    } else {
+        to->kind = VIEW_TEXT;
+        Achieve_Look( &look );
+        if ( achievements && *look.name ) {
+            n = snprintf( to->text, sizeof( to->text ), "Logged in as %.20s\n", look.name );
+        }
+        if ( achievements ) {
+            WriteState( &look, to->text + n, sizeof( to->text ) - n );
+            n = strlen( to->text );
+            snprintf( to->text + n, sizeof( to->text ) - n, "%s", look.waits ? "\nNot everything has been sent yet." : "" );
+        }
+    }
+}
+
+static int ChooseMain( int i )
+{
+    row = i;
+    sure = 0;
+    Sound_Blip( TONE_MOVE );
+    return STATES_STAY;
+}
+
+static int PressMainItem( int i )
+{
+    sure = sure && i == row;
+    row = i;
+    return PressMain( BUTTON_CROSS );
+}
+
+static int SetMain( int i, int value )
+{
+    return value == achievements ? STATES_STAY : PressMainItem( i );
+}
+
+static void ReadTyping( viewPage_t *to )
+{
+    static const char *const names[TYPING_DEEDS] = { "Other keys", "Next" };
+    int                      i;
+
+    to->which = view == NAME ? 1101 : 1102;
+    snprintf( to->title, sizeof( to->title ), "Log in" );
+    to->count = 1;
+    to->row = -1;
+    snprintf( to->help, sizeof( to->help ), "Type it on the keyboard. Without one: \"Other keys\", above." );
+    to->helpLines = 2;
+    to->deedCount = TYPING_DEEDS;
+    for ( i = 0; i < TYPING_DEEDS; i++ ) {
+        to->deeds[i].name = i == DEED_NEXT && view == PASSWORD ? "Log in" : names[i];
+        to->deeds[i].isChosen = typingDeed == i;
+    }
+    to->deeds[DEED_NEXT].isDark = !*( view == NAME ? name : password );
+}
+
+// The password is never more than stars, here as on the drawn keyboard.
+static void ReadTypingItem( int i, viewItem_t *to )
+{
+    (void)i;
+    to->kind = VIEW_LINE;
+    snprintf( to->name, sizeof( to->name ), "%s", Typing_Label() );
+    Typing_WriteLine( to->text, sizeof( to->text ) );
+}
+
+static int ChooseTyping( int i )
+{
+    (void)i;
+    Window_TakeText( 1 );                       // a finger on the line: Android's keyboard may have been sent away
+    return STATES_STAY;
+}
+
+static int DoTyping( int deed )
+{
+    typingDeed = deed;
+    PressTypingBelow( BUTTON_CROSS );
+    return STATES_STAY;
+}
+
+static void ReadList( viewPage_t *to )
+{
+    const achieveOne_t *one = listCount ? &list[listRow] : NULL;
+    char               details[80];
+    const char         *rest;
+
+    to->which = 1103;
+    snprintf( to->title, sizeof( to->title ), "Achievements" );
+    to->count = one ? listCount : 1;
+    to->row = one ? listRow : -1;
+    if ( one ) {
+        WriteCount( to->right, sizeof( to->right ) );
+        WriteDetails( one, details, sizeof( details ) );
+        rest = strchr( details, ' ' );          // without the points, which stand in the list
+        snprintf( to->help, sizeof( to->help ), "%s%s%s", rest ? rest + 1 : "", rest ? "\n" : "", one->text );
+        to->helpLines = 4;
+    } else if ( WayToList() ) {
+        snprintf( to->help, sizeof( to->help ), "%s", WayToList() );
+        to->helpLines = 4;
+    }
+}
+
+static void ReadListItem( int i, viewItem_t *to )
+{
+    if ( !listCount ) {
+        to->kind = VIEW_TEXT;
+        WriteNoList( to->text, sizeof( to->text ) );
+        return;
+    }
+    to->kind = VIEW_ACHIEVEMENT;
+    snprintf( to->name, sizeof( to->name ), "%s", list[i].title );
+    snprintf( to->word, sizeof( to->word ), "%d", list[i].points );
+    to->value = list[i].isEarned != 0;
+    to->isDark = list[i].isUnsupported;
+}
+
+static int ChooseOne( int i )
+{
+    listRow = i;
+    listTop = listRow < listTop ? listRow : listRow >= listTop + LIST_ROWS ? listRow - LIST_ROWS + 1 : listTop;
+    Sound_Blip( TONE_MOVE );
+    return STATES_STAY;
+}
+
+const menuView_t *AchieveMenu_View( void )
+{
+    static const menuView_t main = { ReadMain, ReadMainItem, NULL, ChooseMain, PressMainItem, SetMain, NULL };
+    static const menuView_t typing = { ReadTyping, ReadTypingItem, NULL, ChooseTyping, ChooseTyping, NULL, DoTyping };
+    static const menuView_t ones = { ReadList, ReadListItem, NULL, ChooseOne, ChooseOne, NULL, NULL };
+
+    return view == LIST ? &ones : view == MAIN ? &main : usesDrawn ? NULL : &typing;
+}
+
+/* ===== Drawing ===== */
 
 static void DrawState( const achieveLook_t *look )
 {
@@ -231,14 +496,6 @@ static void DrawState( const achieveLook_t *look )
 
 static void DrawMain( int frame )
 {
-    static const char *const names[ROWS] = { "RetroAchievements", "Log in", "Log out", "Back" };
-    static const char *const help[ROWS][2] = {
-        { "What you achieve counts for your", "account at retroachievements.org." },
-        { "With the name and the password that", "you have there." },
-        { "This computer forgets your name. What", "has not been sent is lost." },
-        { "Back to where you came from.", "" }
-    };
-    static const char *const givenHelp[2] = { "The command line sets this. A change", "here lasts until the next start." };
     const char *const   *lines;
     achieveLook_t       look;
     int                 i;
@@ -250,7 +507,7 @@ static void DrawMain( int frame )
     for ( i = 0; i < rowCount; i++ ) {
         int y = LIST_Y + 11 + i * ROW_H;
 
-        SetMenu_DrawText( LIST_X + 14, y, WHITE, names[rows[i]] );
+        SetMenu_DrawText( LIST_X + 14, y, WHITE, NameOf( rows[i] ) );
         if ( rows[i] == ROW_SWITCH ) {
             const char *value = achievements ? "On" : "Off";
 
@@ -264,7 +521,7 @@ static void DrawMain( int frame )
         }
     }
     DrawState( &look );
-    lines = rows[row] == ROW_SWITCH && Settings_IsGiven( SettingNumber() ) ? givenHelp : help[rows[row]];
+    lines = HelpOf( rows[row] );
     SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
     SetMenu_DrawText( LIST_X + 10, HELP_Y + 8, WHITE, lines[0] );
     SetMenu_DrawText( LIST_X + 10, HELP_Y + 21, WHITE, lines[1] );
@@ -281,22 +538,13 @@ static void DrawTyping( int frame )
 // Why there is no list, and where to go for one.
 static void DrawNoList( void )
 {
-    achieveLook_t   look;
-    char            text[100] = "";
-    int             isOut;
+    char text[100];
 
-    Achieve_Look( &look );
-    isOut = !achievements || look.state == ACHIEVE_OUT;
-    if ( !achievements ) {
-        snprintf( text, sizeof( text ), "RetroAchievements are switched off." );
-    } else {
-        WriteState( &look, text, sizeof( text ) );
-    }
+    WriteNoList( text, sizeof( text ) );
     SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, LIST_ROWS * ROW_H + 16 );
     SetMenu_DrawLines( LIST_X + 14, LIST_Y + 11, 3, TEXT_LETTERS, text );
-    if ( isOut ) {
-        SetMenu_DrawLines( LIST_X + 14, LIST_Y + 11 + 3 * 13, 3, TEXT_LETTERS,
-                           "You switch them on and log in at \"RetroAchievements\", in the settings (Options, Settings)." );
+    if ( WayToList() ) {
+        SetMenu_DrawLines( LIST_X + 14, LIST_Y + 11 + 3 * 13, 3, TEXT_LETTERS, WayToList() );
     }
 }
 
@@ -304,18 +552,13 @@ static void DrawList( int frame )
 {
     const achieveOne_t  *one = &list[listRow];
     char                text[60];
-    time_t              at;
-    int                 earned = 0, i;
+    int                 i;
 
     if ( !listCount ) {
         DrawNoList();
         return;
     }
-    at = one->earnedAt;
-    for ( i = 0; i < listCount; i++ ) {
-        earned += list[i].isEarned != 0;
-    }
-    snprintf( text, sizeof( text ), "%d of %d earned", earned, listCount );
+    WriteCount( text, sizeof( text ) );
     SetMenu_DrawText( LIST_X + LIST_W - 14 - strlen( text ) * MENU_LETTER_STEP, 12, WHITE, text );
     SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, LIST_ROWS * ROW_H + 16 );
     SetMenu_DrawCursor( LIST_X + 8, LIST_Y + 10 + ( listRow - listTop ) * ROW_H, LIST_W - 16, frame );
@@ -334,12 +577,7 @@ static void DrawList( int frame )
         SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + LIST_ROWS * ROW_H + 9, 0 );
     }
     SetMenu_DrawWindow( LIST_X, DETAILS_Y, LIST_W, DETAIL_LINES * 13 + 18 );
-    i = snprintf( text, sizeof( text ), "(%d)", one->points );
-    if ( one->isEarned && at ) {
-        strftime( text + i, sizeof( text ) - i, " Earned %d %b %Y", localtime( &at ) );
-    } else if ( one->isEarned || one->isUnsupported || *one->progress ) {
-        snprintf( text + i, sizeof( text ) - i, " %s", one->isEarned ? "Earned" : one->isUnsupported ? "Not possible here" : one->progress );
-    }
+    WriteDetails( one, text, sizeof( text ) );
     SetMenu_DrawText( LIST_X + 10, DETAILS_Y + 8, HEADING_COLOUR, text );
     SetMenu_DrawLines( LIST_X + 10, DETAILS_Y + 21, DETAIL_LINES - 1, TEXT_LETTERS, one->text );
 }

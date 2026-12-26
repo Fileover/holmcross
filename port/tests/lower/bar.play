@@ -34,9 +34,14 @@ finger-lower back
 wait 16
 finger-lower back
 wait 16
-finger-lower icon 7                             # Options, and a page above: the pad
+finger-lower icon 7                             # Options, and Controller: the port's page
 wait 16
 finger-lower line 0
+wait 40
+shot-lower $name-port-lower.png
+finger-lower leave
+wait 40
+finger-lower line 3                             # Screen Svr, a page above: the pad
 wait 40
 shot-lower $name-pad-lower.png
 finger-lower key 0x2000

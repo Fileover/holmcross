@@ -80,7 +80,9 @@ static void MakeRows( void )
     if ( Mods_AreOthers() ) {
         AddRow( ROW_ANEW, 0 );
     }
-    AddRow( ROW_BACK, 0 );
+    if ( !SetMenu_IsBelow() ) {                 // there it has a place of its own
+        AddRow( ROW_BACK, 0 );
+    }
     column = name + 2 > FIRST_VALUE ? name + 2 : FIRST_VALUE;
     column = column + value + 1 > LETTERS ? name + 2 : column;
     column = column + value + 1 > LETTERS ? 0 : column;
@@ -254,15 +256,22 @@ void ModPage_Rest( void )
     Preview( NULL );
 }
 
+static void Choose( int value )
+{
+    int option = rows[row].of;
+
+    Mods_Choose( number, option, value );
+    Sound_Blip( TONE_CHANGE );
+    restIn = REST;
+    wantsToHear = MusicOf( option, -1 ) != NULL;
+}
+
 static void Change( int by )
 {
     mod_t   *of = Mods_Get( number );
     int     option = rows[row].of, count = of->text->options[option].count;
 
-    Mods_Choose( number, option, ( of->chosen[option] + by + count ) % count );
-    Sound_Blip( TONE_CHANGE );
-    restIn = REST;
-    wantsToHear = MusicOf( option, -1 ) != NULL;
+    Choose( ( of->chosen[option] + by + count ) % count );
 }
 
 static void Switch( void )
@@ -386,41 +395,16 @@ int ModPage_Press( unsigned pressed )
     return MODPAGE_STAYS;
 }
 
-/* ===== Drawing ===== */
+/* ===== What there is to read ===== */
 
-static void DrawValue( int y, const char *text, int isChosen )
-{
-    char    letters[LETTERS + 1];
-    int     at;
-
-    Achieve_Letters( letters, sizeof( letters ), text );
-    at = LIST_X + 14 + ( column ? column : LETTERS - 1 - (int)strlen( letters ) ) * MENU_LETTER_STEP;
-    SetMenu_DrawText( at, y, WHITE, letters );
-    if ( isChosen ) {
-        SetMenu_DrawText( at - 10, y, WHITE, "<" );
-        SetMenu_DrawText( at + strlen( letters ) * MENU_LETTER_STEP + 3, y, WHITE, ">" );
-    }
-}
-
-static void DrawRow( int i, int y )
+static void WriteName( int i, char *to, int size )
 {
     static const char *const    names[] = { [ROW_ON] = "This mod", [ROW_ABOUT] = "About it", [ROW_UP] = "Move up in the list", [ROW_DOWN] = "Move down in the list",
                                             [ROW_ANEW] = "Begin anew with this choice", [ROW_BACK] = "Back to the list" };
-    const mod_t                 *of = Mods_Get( number );
-    char                        letters[LETTERS + 1];
+    const modOption_t           *options = Mods_Get( number )->text->options;
 
-    if ( rows[i].kind == ROW_HEADING ) {
-        Achieve_Letters( letters, sizeof( letters ), rows[i].of < 0 ? "The mod" : of->text->options[rows[i].of].heading );
-        SetMenu_DrawHeading( letters, y );
-        return;
-    }
-    Achieve_Letters( letters, sizeof( letters ), rows[i].kind == ROW_OPTION ? of->text->options[rows[i].of].name : names[rows[i].kind] );
-    SetMenu_DrawText( LIST_X + 14, y, WHITE, rows[i].kind == ROW_ANEW && sure ? "Press again" : letters );
-    if ( rows[i].kind == ROW_ON ) {
-        DrawValue( y, of->isOn ? "On" : "Off", i == row );
-    } else if ( rows[i].kind == ROW_OPTION ) {
-        DrawValue( y, of->text->options[rows[i].of].values[of->chosen[rows[i].of]], i == row );
-    }
+    Achieve_Letters( to, size, rows[i].kind == ROW_HEADING ? rows[i].of < 0 ? "The mod" : options[rows[i].of].heading
+                               : rows[i].kind == ROW_OPTION ? options[rows[i].of].name : rows[i].kind == ROW_ANEW && sure ? "Press again" : names[rows[i].kind] );
 }
 
 static void HelpOfMod( char *to, int size )
@@ -462,44 +446,21 @@ static void HelpOfOption( char *to, int size )
     }
 }
 
-void ModPage_Draw( int frame )
+// Two lines, or as many as it takes: a line break is the maker's.
+static void WriteHelp( char *text, int size )
 {
-    char    text[400], letters[400], *second;
-    int     i;
-
-    SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, VISIBLE * ROW_H + 16 );
-    SetMenu_DrawCursor( LIST_X + 8, LIST_Y + 10 + ( row - top ) * ROW_H, LIST_W - 16, frame );
-    for ( i = top; i < rowCount && i < top + VISIBLE; i++ ) {
-        DrawRow( i, LIST_Y + 11 + ( i - top ) * ROW_H );
-    }
-    if ( top > 0 ) {
-        SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + 3, 1 );
-    }
-    if ( top + VISIBLE < rowCount ) {
-        SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + VISIBLE * ROW_H + 9, 0 );
-    }
-
     if ( *said ) {
-        strcpy( text, said );
+        snprintf( text, size, "%s", said );
     } else if ( rows[row].kind == ROW_ON ) {
-        HelpOfMod( text, sizeof( text ) );
+        HelpOfMod( text, size );
     } else if ( rows[row].kind == ROW_OPTION ) {
-        HelpOfOption( text, sizeof( text ) );
+        HelpOfOption( text, size );
     } else {
-        strcpy( text, rows[row].kind == ROW_ABOUT ? "What its maker says of it, and what it changes."
-                    : rows[row].kind == ROW_ANEW ? "It goes to the choice of a save. What you have not saved is lost."
-                    : rows[row].kind == ROW_BACK ? "To the other mods. What you changed is kept."
-                                                 : "Where two mods change the same, the one further down in the list wins." );
+        snprintf( text, size, "%s", rows[row].kind == ROW_ABOUT ? "What its maker says of it, and what it changes."
+                                    : rows[row].kind == ROW_ANEW ? "It goes to the choice of a save. What you have not saved is lost."
+                                    : rows[row].kind == ROW_BACK ? "To the other mods. What you changed is kept."
+                                                                 : "Where two mods change the same, the one further down in the list wins." );
     }
-    SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
-    second = strchr( text, '\n' );
-    if ( second ) {
-        *second++ = 0;
-        Achieve_Letters( letters, sizeof( letters ), second );
-        SetMenu_DrawText( LIST_X + 10, HELP_Y + 21, WHITE, letters );
-    }
-    Achieve_Letters( letters, sizeof( letters ), text );
-    SetMenu_DrawLines( LIST_X + 10, HELP_Y + 8, second ? 1 : 2, HELP_LINE, letters );
 }
 
 // What the title bar has at its right. hasButton: with the picture of the one that does it
@@ -522,6 +483,180 @@ static void MakeRight( char *text, int size, int *hasButton )
         snprintf( text, size, "listen" );
         *hasButton = 1;
     }
+}
+
+/* ===== The same page below (port/sys/lowerport.c) ===== */
+
+static int IsMusic( int i )
+{
+    return rows[i].kind == ROW_OPTION && MusicOf( rows[i].of, -1 );
+}
+
+static void ReadPage( viewPage_t *to )
+{
+    int hasButton, state = PreviewState(), lines, i;
+
+    to->which = 1300;
+    Mods_NameFor( Mods_Get( number ), to->title, sizeof( to->title ) );
+    Achieve_Letters( to->title, sizeof( to->title ), to->title );
+    MakeRight( to->right, sizeof( to->right ), &hasButton );
+    if ( hasButton ) {
+        *to->right = 0;                         // the button at the bottom says it
+    }
+    to->title[*to->right ? 22 : 40] = 0;
+    to->count = rowCount;
+    to->row = row;
+    HelpOfMod( to->help, sizeof( to->help ) );  // what is wrong with it may take more lines, and then it has them for every row
+    lines = strlen( to->help );
+    WriteHelp( to->help, sizeof( to->help ) );
+    Achieve_Letters( to->help, sizeof( to->help ), to->help );
+    for ( i = 0; i < rowCount && !IsMusic( i ); i++ ) {
+    }
+    if ( i < rowCount ) {
+        to->helpLines = 2;
+        to->deedCount = 1;
+        to->deeds[0].name = state == PREVIEW_PLAYS || state == PREVIEW_OVER ? "Stop" : "Listen";
+        to->deeds[0].isDark = !IsMusic( row ) && *to->deeds[0].name == 'L';
+    }
+    lines = lines / ( to->deedCount ? 38 : 24 ) + 1;
+    to->helpLines = lines > 7 ? 7 : lines > to->helpLines ? lines : to->helpLines;
+}
+
+static void ReadRow( int i, viewItem_t *to )
+{
+    const mod_t *of = Mods_Get( number );
+
+    WriteName( i, to->name, sizeof( to->name ) );
+    to->kind = rows[i].kind == ROW_HEADING ? VIEW_HEADING : rows[i].kind == ROW_ON ? VIEW_SWITCH : VIEW_PRESS;
+    to->value = rows[i].kind == ROW_ON && of->isOn;
+    to->isArmed = rows[i].kind == ROW_ANEW && sure;
+    if ( rows[i].kind == ROW_OPTION ) {
+        const modOption_t *option = &of->text->options[rows[i].of];
+
+        to->value = of->chosen[rows[i].of];
+        to->most = option->count - 1;
+        to->kind = VIEW_CHOICE;
+        if ( option->isSwitch ) {
+            to->kind = VIEW_SWITCH;
+        }
+    }
+}
+
+static void WriteValue( int i, int value, char *to, int size )
+{
+    Achieve_Letters( to, size, Mods_Get( number )->text->options[rows[i].of].values[value] );
+}
+
+static int ChooseRow( int i )
+{
+    if ( i != row ) {
+        ModPage_Rest();                         // which may take "Begin anew" away; it is one of the last
+        sure = 0;
+        GoTo( i < rowCount ? i : rowCount - 1 );
+    }
+    *said = 0;
+    Sound_Blip( TONE_MOVE );
+    return MODPAGE_STAYS;
+}
+
+static int PressRow( int i )
+{
+    ChooseRow( i );
+    return i == row ? Press() : MODPAGE_STAYS;
+}
+
+static int SetRow( int i, int value )
+{
+    const mod_t *of = Mods_Get( number );
+
+    ChooseRow( i );
+    if ( i != row ) {
+        return MODPAGE_STAYS;
+    }
+    if ( rows[i].kind == ROW_ON ) {
+        if ( value != of->isOn ) {
+            Switch();
+        }
+    } else if ( value != of->chosen[rows[i].of] || MusicOf( rows[i].of, -1 ) ) {        // the same one again is heard again
+        Choose( value );
+    }
+    return MODPAGE_STAYS;
+}
+
+static int Do( int deed )
+{
+    (void)deed;
+    *said = 0;
+    if ( IsMusic( row ) ) {
+        return Press();
+    }
+    Preview( NULL );
+    return MODPAGE_STAYS;
+}
+
+const menuView_t modPageView = { ReadPage, ReadRow, WriteValue, ChooseRow, PressRow, SetRow, Do };
+
+/* ===== Drawing ===== */
+
+static void DrawValue( int y, const char *text, int isChosen )
+{
+    char    letters[LETTERS + 1];
+    int     at;
+
+    Achieve_Letters( letters, sizeof( letters ), text );
+    at = LIST_X + 14 + ( column ? column : LETTERS - 1 - (int)strlen( letters ) ) * MENU_LETTER_STEP;
+    SetMenu_DrawText( at, y, WHITE, letters );
+    if ( isChosen ) {
+        SetMenu_DrawText( at - 10, y, WHITE, "<" );
+        SetMenu_DrawText( at + strlen( letters ) * MENU_LETTER_STEP + 3, y, WHITE, ">" );
+    }
+}
+
+static void DrawRow( int i, int y )
+{
+    const mod_t *of = Mods_Get( number );
+    char        letters[LETTERS + 1];
+
+    WriteName( i, letters, sizeof( letters ) );
+    if ( rows[i].kind == ROW_HEADING ) {
+        SetMenu_DrawHeading( letters, y );
+        return;
+    }
+    SetMenu_DrawText( LIST_X + 14, y, WHITE, letters );
+    if ( rows[i].kind == ROW_ON ) {
+        DrawValue( y, of->isOn ? "On" : "Off", i == row );
+    } else if ( rows[i].kind == ROW_OPTION ) {
+        DrawValue( y, of->text->options[rows[i].of].values[of->chosen[rows[i].of]], i == row );
+    }
+}
+
+void ModPage_Draw( int frame )
+{
+    char    text[400], letters[400], *second;
+    int     i;
+
+    SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, VISIBLE * ROW_H + 16 );
+    SetMenu_DrawCursor( LIST_X + 8, LIST_Y + 10 + ( row - top ) * ROW_H, LIST_W - 16, frame );
+    for ( i = top; i < rowCount && i < top + VISIBLE; i++ ) {
+        DrawRow( i, LIST_Y + 11 + ( i - top ) * ROW_H );
+    }
+    if ( top > 0 ) {
+        SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + 3, 1 );
+    }
+    if ( top + VISIBLE < rowCount ) {
+        SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + VISIBLE * ROW_H + 9, 0 );
+    }
+
+    WriteHelp( text, sizeof( text ) );
+    SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
+    second = strchr( text, '\n' );
+    if ( second ) {
+        *second++ = 0;
+        Achieve_Letters( letters, sizeof( letters ), second );
+        SetMenu_DrawText( LIST_X + 10, HELP_Y + 21, WHITE, letters );
+    }
+    Achieve_Letters( letters, sizeof( letters ), text );
+    SetMenu_DrawLines( LIST_X + 10, HELP_Y + 8, second ? 1 : 2, HELP_LINE, letters );
 }
 
 int ModPage_TitleRoom( void )

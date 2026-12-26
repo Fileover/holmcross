@@ -1,0 +1,62 @@
+# leaving.play -- a page is open while the second screen changes, goes and comes back, and while "Main menu" is put above and below; $name-STEP.png     slot=N name=PATH
+include port/tests/load.play
+wait 60
+random 3
+press l3+r3
+wait 20
+finger-lower row 7                              # Map
+wait 12
+finger-lower at 600 700 600 400 8
+wait 30
+shot $name-above.png
+shot-lower $name-open-lower.png
+display 640 480
+wait 20
+shot-lower $name-small-lower.png
+display 0 0                                     # gone: the ordinary page, above
+wait 20
+shot $name-gone.png
+press down
+wait 4
+display 480 854
+wait 20
+shot $name-back.png
+shot-lower $name-back-lower.png
+display 1240 1080
+wait 20
+shot-lower $name-again-lower.png
+finger-lower leave
+wait 12
+finger-lower row 4                              # Second screen
+wait 12
+finger-lower value 0x200                        # "Main menu": In-game
+wait 20
+shot $name-ingame.png
+shot-lower $name-ingame-lower.png
+press right                                     # and with the buttons to the second screen again
+wait 20
+shot $name-second.png
+shot-lower $name-second-lower.png
+finger-lower row 0                              # "Second screen" itself: off
+wait 20
+shot $name-off.png
+press right
+wait 20
+shot $name-on.png
+shot-lower $name-on-lower.png
+loop 10                                         # at any moment
+    display 0 0
+    wait 3
+    display 1240 1080
+    wait 5
+    press down 2
+end
+finger-lower leave
+wait 12
+finger-lower leave
+wait 40
+shot $name-field.png
+finger-lower menu                               # and all goes on
+until running & 4 max 60
+wait 30
+stop

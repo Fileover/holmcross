@@ -5,7 +5,7 @@
 
 NAME picks checks by the start of their names; without one, all of them. JOBS=8 runs so many games at a time (else one).
 
-    same_...    with it, also in a shape of its own, the game is the same: memory, video memory, log and length. In the field the main menu is opened, and it is on "In-game"
+    same_...    with it, also in a shape of its own, the game is the same: memory, video memory, log and length. Where the main menu is opened, it is on "In-game"
                 for that: below it is another picture, which has a test of its own, mainmenu.py
     above       of the pictures above only those of a battle change by it, and there the menu is gone and the party's names and HP. The arrow at a target, the numbers of
                 the hits and the messages (a skill's name, what a victory brings) are where they were. The menu is below, with the small icons, and the messages are not
@@ -15,6 +15,11 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     walk        somebody who walks: in every single frame the arrow below is so far on as the leader is above, and by even steps; straight on, slanting and on the map of
                 the world. On a map that does not fit it stops at last, and the map goes on under it by the same steps
     sides       the cards of a battle stand as the figures above: with the left button the arrow above and the mark below both go to the left, over the enemies and over the party
+    party       the row of the party is the same on a map, in a battle and in the main menu: from left to right as they stand in a battle, with two formations made by "Unit",
+                whoever leads; left and right, and among the tools up and down, go to the card at that side
+    dim         the picture above is a quarter darker while the main menu is below, and on every page of it, in steps that nobody sees; the name of a place on the world is not. After the
+                menu, a quick load, a save state and without the second screen every dot is the game's own. A page that needs the picture has it as it is, and the picture
+                of a quick save made in the menu too
     rests       after a minute without anything new it has half the light, after ten it is black, but not while a battle's menu waits
     dark        a dark room: only its name, and the party
     row         its page is in the settings menu only when there is a second screen; the settings get into the file. Without one nothing is written of
@@ -23,7 +28,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
                 Changed while a list is open, it goes on in the other place
     sizes       from 320 x 240 to 2160 x 1920, upright too: a picture of that size with something on it
     gone        it goes away while the game runs, and comes back with other sizes: when it is gone everything is above
-    title       the logos, the film and the title have the name only
+    title       the logos, the film and the title have the name only. On the title "States" on the bar opens the page of the save states, and the line above that names the
+                button for them is gone, there and in the main menu; without the bar it is there
     touch       a finger gives the orders of a turn on the menu below: the commands are the same as with the buttons.
                 The large lists have a test of their own, touchlists.py
     dead        one that lies at the rim, stays too long, slides away or comes where nothing is asked does nothing, and the buttons work beside it. In between the
@@ -43,6 +49,7 @@ What it writes goes to build/port/lower/ (never into git).
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -113,7 +120,7 @@ def same_field():
 
 
 def same_menus():
-    return resolution.same('menus', KINDS)
+    return resolution.same('menus', {name: (*options, INGAME) for name, options in KINDS.items()})
 
 
 def same_battle():
@@ -129,7 +136,7 @@ def same_title():
 
 
 def above():
-    jobs = [(scene, name, options) for scene in ('field', 'menus', 'title') for name, options in (('off', ()), ('on', (*ON, INGAME)))]
+    jobs = [(scene, name, options) for scene in ('field', 'menus', 'title') for name, options in (('off', ()), ('on', (*ON, INGAME, '--no-second-buttons')))]     # with those a line above goes: title
 
     def one(job):
         scene, name, options = job
@@ -214,7 +221,7 @@ def map_():
 
 def dark():
     found = run('dark', 'place', *ON, '--map-rooms=whole', '--map-chests=hidden', **dict(CAVE, dark=1))['there-lower']
-    middle = colours(part(found, 21, 80))
+    middle = colours(part(found, 21, 64))
     assert len(middle) == 1, 'there is something on the map: %d colours' % len(middle)
     return 'no map, but the name and the party'
 
@@ -225,7 +232,7 @@ LEFT, SLANT = 0, 3              # ways of walk.play
 def walk():
     def arrow(rows, by, title):
         """the middle of what is red, of the map's place; a dot that is half red, at its edge, counts half"""
-        rows = rows[(BAR + 17) * by:-34 * by]
+        rows = rows[(BAR + 17) * by:-65 * by]
         found = [(x // 3, y) for y, row in enumerate(rows) for x in range(0, len(row), 3) if row[x] > 0xD0 and row[x + 1] < 0x60 and row[x + 2] < 0x50]
         assert found, 'no arrow: ' + title
         (x0, y0), (x1, y1) = map(min, zip(*found)), map(max, zip(*found))
@@ -236,7 +243,7 @@ def walk():
     def moved(old, new):
         """how far to the right the map lies in the newer picture"""
         def same(by):
-            return sum(old[y][x * 3:x * 3 + 3] == new[y][(x + by) * 3:(x + by) * 3 + 3] for y in range(40, len(old) - 50, 7) for x in range(20, len(old[0]) // 3 - 20, 3))
+            return sum(old[y][x * 3:x * 3 + 3] == new[y][(x + by) * 3:(x + by) * 3 + 3] for y in range(60, len(old) - 95, 7) for x in range(20, len(old[0]) // 3 - 20, 3))
         return max(range(-6, 7), key=lambda by: (same(by), -abs(by)))
 
     def steps(job):
@@ -288,6 +295,94 @@ def sides():
     return 'the arrow and the mark go to the left together'
 
 
+def party():
+    CARD, HIGH = 103 * 4, 63 * 4
+
+    def one(job):
+        title, first, second, order = job
+        found = run('party-' + title, 'party', *ON, keep=True, first=first, second=second, **FOUR)
+        assert re.findall(r'gameState\+0x42\d:4 *= (\d)', (OUT / ('party-%s.log' % title)).read_text(errors='replace')) == list(order), 'another formation'
+
+        def names(name):
+            rows = found[name + '-lower'][-HIGH:]
+            return [b''.join(row[(4 + i * CARD + 6 * 4) * 3:(4 + i * CARD + 80 * 4) * 3] for row in rows[6 * 4:14 * 4]) for i in range(3)]
+
+        whose = dict(zip('210', names('battle1')))          # as the game begins: the first at the right
+        for name, wanted in ('map1', '012'), ('battle2', order), ('map2', order), ('map3', order):
+            assert names(name) == [whose[who] for who in reversed(wanted)], '%s, %s: they are in another order' % (title, name)
+        marks = [round(where(found['whose%d-lower' % i], 24, 46, lambda r, g, b: (r, g, b) == (255, 224, 112)), 1) for i in range(5)]
+        rudy = 2 - order.index('0')                         # the cursor begins with whoever leads
+        assert marks == [round((i * 2 + 1) / 6, 1) for i in (rudy, rudy + 1, 2, 2, 1)], '%s: left and right: %s' % (title, marks)
+        lines = [[y / len(rows) for y, row in enumerate(rows) if row[30:36] == bytes((255, 224, 112)) * 2] for rows in (found['tools%s-lower' % i] for i in ('', 1, 2))]
+        lines = [round((sum(ys) / len(ys) - 0.32) / 0.217) for ys in lines]       # which of the three rows of the tools has the cursor
+        assert lines == [rudy, rudy + 1, max(rudy - 1, 0)], '%s: up and down among the tools: %s' % (title, lines)
+
+    def where(rows, y0, y1, like):
+        found = [x // 3 for row in part(rows, y0, y1) for x in range(0, len(row), 3) if like(*row[x:x + 3])]
+        assert len(found) > 20, 'nothing is pointed at'
+        return sum(found) / len(found) / (len(rows[0]) // 3)
+
+    list(POOL.map(one, (('first', 1, 0, '102'), ('second', 2, 1, '210'))))
+    return 'as they stand in a battle, with two formations: there, on the map, and in the main menu, whoever leads'
+
+
+def darker(rows, step=10):
+    """a picture above as it is while the main menu is below: LESS_LIGHT and STEPS of port/sys/lowerdim.c"""
+    light = 256 - 256 * 25 // 100 * step // 10
+    table = bytes(value * light >> 8 for value in range(256))
+    return [row.translate(table) for row in rows]
+
+
+def light_of(shot, memory):
+    """how many of its ten steps a picture is darker than the game has it in its video memory; then how many dots are not dark, and how many are neither. That memory has the
+    game's windows as well, so it looks only at what they and the port's words leave free"""
+    x0, x1, y0, y1, found = 156 * 3, 290 * 3, 20, 178, []
+
+    def cut(rows, top=0):
+        return [row[x0:x1] for row in rows[top + y0:top + y1]]
+
+    def unlike(rows, others):
+        return [(y, x) for y, (row, other) in enumerate(zip(rows, others)) if row != other for x in range(0, len(row), 3) if row[x:x + 3] != other[x:x + 3]]
+
+    shot = cut(shot)
+    for top in 0, 240, 232:
+        own = cut(memory, top)
+        found += [(unlike(shot, darker(own, step)), step, own) for step in range(11)]
+    wrong, step, own = min(found, key=lambda one: len(one[0]))
+    others = sum(shot[y][x:x + 3] != own[y][x:x + 3] for y, x in wrong)
+    return step, len(wrong) - others, others
+
+
+def dim():
+    def one(job):
+        place, where = job
+        folder = OUT / ('dim-%s-states' % place)
+        shutil.rmtree(folder, ignore_errors=True)
+        found = run('dim-' + place, 'dim', *ON, '--states=%s' % folder, keep=True, **where)
+        lights = {name: light_of(found[name], found[name + '-vram']) for name in found if not name.endswith('-vram')}
+        data = (folder / 'quick.wastate').read_bytes()
+        shutil.rmtree(folder)
+        start, (w, h) = struct.unpack_from('<I', data, 12)[0], struct.unpack_from('<2I', data, 76)         # stateHead_t
+        kept = [data[start + y * w * 3:][:w * 3] for y in range(h)]
+        # the same part of both: how light it is on the average
+        means = [sum(sum(row[len(row) // 3 * 5 // 10 * 3:len(row) // 3 * 8 // 10 * 3]) for row in rows[len(rows) * 15 // 100:len(rows) * 70 // 100]) / len(rows) / len(rows[0]) for rows in (kept, found['menu2'], found['end'])]
+        return lights, means
+
+    for place, (lights, means) in zip(('town', 'world'), POOL.map(one, (('town', TOWN), ('world', dict(toMap=0, toX=1672, toZ=1248, toDir=0, dark=0))))):
+        name = lights['menu'][1]
+        assert (name > 40) == (place == 'world'), '%s: %d dots of the menu\'s picture are bright' % (place, name)
+        steps = [lights['opens%d' % i][0] for i in range(10, 24)]
+        assert steps[0] < 5 and steps[-1] == 10 and all(0 <= new - old <= 1 for old, new in zip(steps, steps[1:])), '%s: it gets dark by the steps %s' % (place, steps)
+        for name, (step, bright, others) in lights.items():
+            wanted = 10 if name in ('menu', 'port', 'options', 'menu2', 'taken0', 'back') else 0
+            assert name.startswith('opens') or step == wanted, '%s, %s: %d steps darker' % (place, name, step)
+            others *= 'options' not in name     # there lie the game's own windows of the options
+            assert not others and (not bright or (place == 'world' and step)), '%s, %s: %d dots are bright, %d of no light' % (place, name, bright, others)
+        kept, dark, light = means
+        assert abs(kept - light) < abs(kept - dark) / 4, '%s: the picture of the quick save has the light %.1f, the menu\'s %.1f, the game\'s %.1f' % (place, *means)
+    return 'a quarter darker in ten steps, on the pages of the menu and of the port, but for the name of the place; the game\'s own dots after it, after a quick load, and with a page above'
+
+
 def rests():
     found = run('rests', 'rests', *ON)
     light = {name[:-6]: sum(map(sum, rows)) for name, rows in found.items()}
@@ -332,7 +427,7 @@ def choices():
             elif name in ('ring-lower', 'skill-lower', 'item-lower'):
                 assert len(colours(on[name])) > 8, name + ': nothing below'
                 assert len(colours(middle(on[name]))) == len(colours(middle(lean[name]))) == 1, name + ': there is a menu below'
-    found = run('choices', 'choices', *ON, option='Battle menus', **FOUR)
+    found = run('choices', 'choices', *ON, option='Battle menus', below=1, **FOUR)
     assert found['list'] != found['above'] and found['closed'] != found['above'], 'the list is not above'
     assert found['list-lower'] == found['again-lower'], 'the list is not below again'
     return 'with "In-game" everything above is as without it; a list changes its place while it is open'
@@ -421,7 +516,7 @@ def dark_in(rows, light, w, by, title):
 
 
 def bar():
-    pages = 'icons', 'items', 'target', 'status', 'tools', 'ring', 'plans', 'aim'
+    pages = 'icons', 'items', 'target', 'status', 'pad', 'tools', 'ring', 'plans', 'aim'
 
     def one(size):
         w, h, by = by_of(size)
@@ -429,8 +524,8 @@ def bar():
         shutil.rmtree(folder, ignore_errors=True)
         found = run('bar-' + size, 'bar', '--second=' + size, '--second-screen', '--states=%s' % folder, '--battery=76', **FOUR)
         light = found['map-lower']
-        dark_ = {name: dark_in(found[name + '-lower'], light, w, by, '%s, %s' % (size, name)) for name in ('new', 'pad', 'settings') + pages}
-        assert dark_ == dict(dict.fromkeys(pages, ''), new='load', pad='speed states save load', settings='speed states save load'), '%s: %s' % (size, dark_)
+        dark_ = {name: dark_in(found[name + '-lower'], light, w, by, '%s, %s' % (size, name)) for name in ('new', 'port', 'settings') + pages}
+        assert dark_ == dict(dict.fromkeys(pages, ''), new='load', port='speed states save load', settings='speed states save load'), '%s: %s' % (size, dark_)
         (x0, x1), armed = places(w, by)[2], found['armed-lower']
         rest = [(row[:x0 * 3], row[x1 * 3:]) for row in armed[:BAR * by]]
         assert rest == [(row[:x0 * 3], row[x1 * 3:]) for row in found['new-lower'][:BAR * by]] and armed[:BAR * by] != found['new-lower'][:BAR * by], size + ': the first tap does not show'
@@ -487,8 +582,8 @@ def battery():
     light = {name: sum(map(sum, found[name])) for name in ('b50', 'half', 'half2', 'black')}
     assert 0.4 < light['half'] / light['b50'] < 0.51 and 0.4 < light['half2'] / light['b50'] < 0.51 and found['half'] != found['half2'] and not light['black'], 'the light: %s' % light
 
-    def switched(where):                        # "Extra buttons" is switched off and on again in the settings, with the pad below or with a page that has to stay
-        rows = run('switch-' + where, 'barswitch', *ON, '--main-menu=' + where, '--battery=76', option='Extra')
+    def switched(where):                        # "Extra buttons" is switched off and on again in the settings, with the page below, or above with a page below that has to stay
+        rows = run('switch-' + where, 'barswitch', *ON, '--main-menu=' + where, '--battery=76', option='Extra', below=int(where == 'second'))
         high = [bytes(rows[name + '-lower'][20 * 4][:3 * 1000]) for name in ('on', 'off', 'again')]
         assert rows['on-lower'][:BAR * 4] == rows['again-lower'][:BAR * 4] and high[0] != high[1], where + ': the bar is not as it was'
         light_ = rows['open-lower'][:BAR * 4]
@@ -512,10 +607,21 @@ def gone():
 
 
 def title():
-    found = run('title', 'start', *ON, intro=True)
-    lower = {b''.join(rows) for name, rows in found.items() if name.endswith('lower')}
-    assert len(lower) == 1, 'the logos, the film and the title have %d different ones' % len(lower)
-    return 'the name, and nothing of the game'
+    found, lean = POOL.map(lambda job: run(job[0], 'start', *ON, *job[2:], intro=True, bar=job[1]), (('title', 1), ('title-lean', 0, '--no-second-buttons')))
+    lower = {name: rows for name, rows in found.items() if name.endswith('lower') and name not in ('states-lower', 'after-lower')}
+    assert len({b''.join(rows[BAR * 4:]) for rows in lower.values()}) == 1, 'the logos, the film and the title are not the same'
+    dark_ = {name: len(colours(rows[4:BAR * 4 - 4])) for name, rows in lower.items()}
+    assert dark_['logos-lower'] == dark_['film-lower'] < dark_['title-lower'], 'the bar on the title: %s' % dark_
+    same = {name: found[name] == lean[name] for name in ('logos', 'film', 'title')}
+    assert same == dict(logos=True, film=True, title=False), same
+    foot = [found[name][len(found[name]) * 9 // 10:] for name in ('title', 'after', 'states')]              # above it "PUSH START BUTTON" comes and goes
+    assert foot[0] == foot[1] == foot[2] and lower['title-lower'] == found['after-lower'] != found['states-lower'], 'the page of the states does not come and go, or is above'
+    changed = [y for y, (a, b) in enumerate(zip(found['title'], lean['title'])) if a != b]
+    assert len(changed) < 30 and changed[0] > len(lean['title']) * 9 // 10, 'more than the line is another one: %s' % changed
+    shown = [run('title-' + name, 'maintitle', *ON, INGAME, *options)['icons'] for name, options in (('with', ()), ('without', ('--no-second-buttons',)))]
+    changed = [y for y, (a, b) in enumerate(zip(*shown)) if a != b]
+    assert changed and len(changed) < 40, 'the main menu above: %s' % changed
+    return 'the name, and nothing of the game; on the title "States" opens its page, and the line above does not name its button, nor in the main menu'
 
 
 # ===== By the real clock =====
@@ -573,7 +679,7 @@ def desk():
     return 'two windows, the keyboard is the game\'s, the cross of either ends it; the second is %s' % re.findall(r'\d+x\d+', size)[-1]
 
 
-CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, rests, dark, row, choices, sizes, touch, dead, buttons, bar, taps, battery, gone, title, pace, desk]
+CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, dim, rests, dark, row, choices, sizes, touch, dead, buttons, bar, taps, battery, gone, title, pace, desk]
 
 
 def main():
