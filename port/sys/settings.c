@@ -55,17 +55,17 @@ static const choice_t aspects[] = {
     { "screen", "Screen Size", "--aspect=screen" }, {}
 };
 static const choice_t resolutions[] = {
-    { "1", "Original", "--resolution=1" }, { "2", "2 x", "--resolution=2" }, { "3", "3 x", "--resolution=3" },
-    { "4", "4 x", "--resolution=4" }, { "5", "5 x", "--resolution=5" }, { "6", "6 x", "--resolution=6" },
-    { "7", "7 x", "--resolution=7" }, { "8", "8 x", "--resolution=8" }, {}
+    { "1", "Original", "--resolution=1" }, { "2", "2x", "--resolution=2" }, { "3", "3x", "--resolution=3" },
+    { "4", "4x", "--resolution=4" }, { "5", "5x", "--resolution=5" }, { "6", "6x", "--resolution=6" },
+    { "7", "7x", "--resolution=7" }, { "8", "8x", "--resolution=8" }, {}
 };
 static const choice_t zooms[] = {
-    { "1/2", "1/2 x", "--field-zoom=1/2" }, { "2/3", "2/3 x", "--field-zoom=2/3" }, { "original", "Original", "--field-zoom=original" },
-    { "4/3", "4/3 x", "--field-zoom=4/3" }, { "3/2", "3/2 x", "--field-zoom=3/2" }, { "2", "2 x", "--field-zoom=2" }, {}
+    { "1/2", "0.5x", "--field-zoom=1/2" }, { "2/3", "0.67x", "--field-zoom=2/3" }, { "original", "Original", "--field-zoom=original" },
+    { "4/3", "1.33x", "--field-zoom=4/3" }, { "3/2", "1.5x", "--field-zoom=3/2" }, { "2", "2x", "--field-zoom=2" }, {}
 };
 static const choice_t worldZooms[] = {
-    { "1/2", "1/2 x", "--world-zoom=1/2" }, { "2/3", "2/3 x", "--world-zoom=2/3" }, { "original", "Original", "--world-zoom=original" },
-    { "4/3", "4/3 x", "--world-zoom=4/3" }, { "3/2", "3/2 x", "--world-zoom=3/2" }, { "2", "2 x", "--world-zoom=2" }, {}
+    { "1/2", "0.5x", "--world-zoom=1/2" }, { "2/3", "0.67x", "--world-zoom=2/3" }, { "original", "Original", "--world-zoom=original" },
+    { "4/3", "1.33x", "--world-zoom=4/3" }, { "3/2", "1.5x", "--world-zoom=3/2" }, { "2", "2x", "--world-zoom=2" }, {}
 };
 static const choice_t strips[] = {
     { "original", "Original", "--no-fill-strips" }, { "filled", "Filled", "--fill-strips" }, {}
@@ -114,24 +114,24 @@ static const choice_t itemFixes[] = {
     { "off", "Off", "--no-item-fix" }, { "on", "On", "--item-fix" }, {}
 };
 static const choice_t encounterRates[] = {
-    { "off", "Off", "--encounters=off" }, { "1/4", "1/4 x", "--encounters=1/4" }, { "1/2", "1/2 x", "--encounters=1/2" },
-    { "original", "Original", "--encounters=original" }, { "3/2", "3/2 x", "--encounters=3/2" }, { "2", "2 x", "--encounters=2" }, {}
+    { "off", "Off", "--encounters=off" }, { "1/4", "0.25x", "--encounters=1/4" }, { "1/2", "0.5x", "--encounters=1/2" },
+    { "original", "Original", "--encounters=original" }, { "3/2", "1.5x", "--encounters=3/2" }, { "2", "2x", "--encounters=2" }, {}
 };
 static const choice_t expRates[] = {
-    { "1/2", "1/2 x", "--exp=1/2" }, { "original", "Original", "--exp=original" }, { "3/2", "3/2 x", "--exp=3/2" }, { "2", "2 x", "--exp=2" },
-    { "3", "3 x", "--exp=3" }, {}
+    { "1/2", "0.5x", "--exp=1/2" }, { "original", "Original", "--exp=original" }, { "3/2", "1.5x", "--exp=3/2" }, { "2", "2x", "--exp=2" },
+    { "3", "3x", "--exp=3" }, {}
 };
 static const choice_t gellaRates[] = {
-    { "1/2", "1/2 x", "--gella=1/2" }, { "original", "Original", "--gella=original" }, { "3/2", "3/2 x", "--gella=3/2" },
-    { "2", "2 x", "--gella=2" }, { "3", "3 x", "--gella=3" }, {}
+    { "1/2", "0.5x", "--gella=1/2" }, { "original", "Original", "--gella=original" }, { "3/2", "1.5x", "--gella=3/2" },
+    { "2", "2x", "--gella=2" }, { "3", "3x", "--gella=3" }, {}
 };
 static const choice_t battleSpeeds[] = {
-    { "1", "1 x", "--battle-speed=1" }, { "2", "2 x", "--battle-speed=2" }, { "3", "3 x", "--battle-speed=3" },
-    { "4", "4 x", "--battle-speed=4" }, {}
+    { "1", "1x", "--battle-speed=1" }, { "2", "2x", "--battle-speed=2" }, { "3", "3x", "--battle-speed=3" },
+    { "4", "4x", "--battle-speed=4" }, {}
 };
 static const choice_t speeds[] = {
-    { "off", "Off", "--fast-forward=off" }, { "2", "2 x", "--fast-forward=2" }, { "3", "3 x", "--fast-forward=3" },
-    { "4", "4 x", "--fast-forward=4" }, {}
+    { "off", "Off", "--fast-forward=off" }, { "2", "2x", "--fast-forward=2" }, { "3", "3x", "--fast-forward=3" },
+    { "4", "4x", "--fast-forward=4" }, {}
 };
 // by their numbers (Input_ButtonOf), with the names that input.c has for them
 static const choice_t buttonNames[] = {
@@ -212,7 +212,7 @@ static const setting_t settings[] = {
     { .name = "resolution", .page = PAGE_SCREEN, .label = "Resolution", .value = &resolution, .choices = resolutions,
       .help = { "Sharper models and battles. Mostly", "affects battles." } },
     { .name = "smooth", .page = PAGE_SCREEN, .label = "Smooth movement", .value = &coarseCorners, .choices = corners,
-      .help = { "Models no longer tremble when they", "move. From resolution 2 x on." } },
+      .help = { "Models no longer tremble when they", "move. From resolution 2x on." } },
     { .name = "dithering", .page = PAGE_SCREEN, .label = "Dithering", .value = &noDither, .choices = ditherings,
       .help = { "The console's fine dot pattern in", "smooth colours, as in battles." } },
     { .name = "sixty", .page = PAGE_SCREEN, .label = "60 fps", .value = &sixty, .choices = rates,
