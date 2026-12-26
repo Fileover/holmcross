@@ -1,0 +1,14 @@
+# trailer_maps.play -- a walk with the small map, then the large one and all of the place:  place.play's; route name
+include port/media/place.play
+record $name.film
+wait 40
+along $route
+wait 30
+press select
+wait 160
+press triangle
+wait 160
+press circle
+wait 40
+record
+stop

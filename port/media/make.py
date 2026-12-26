@@ -262,29 +262,6 @@ class Job:
             file.parent.mkdir(parents=True, exist_ok=True)
         return to if master else to[:1]
 
-    def pieces(self, base, *parts):
-        """parts of a run (from which picture to which) for join(); the run itself goes away, so that many of them fit on the disk"""
-        made = []
-        for a, b in () if LOOK else parts:
-            for w, h, quality in SIZES:
-                ffmpeg('-threads', 2, '-i', '%s.mkv' % base, '-vf', "settb=1001/60000,select='between(n,%d,%d)',setpts=N,%s" % (a, b - 1, shape(w, h)), *X264, *quality.split(),
-                       '%s.%d.%d.mp4' % (base, a, h))
-            made.append('%s.%d' % (base, a))
-        if not LOOK:
-            Path('%s.mkv' % base).unlink()
-        return made
-
-    def join(self, pieces, sound, name, what=None, master=0, **said):
-        """the pieces one after the other, over the sound of one run"""
-        if LOOK:
-            return
-        for (w, h, _), to in zip(SIZES, self.places(name, master)):
-            names, silent = WORK / (self.title('-pieces') + '.txt'), WORK / ('%s.%d.mp4' % (self.title('-joined'), h))
-            names.write_text(''.join("file '%s'\n" % Path('%s.%d.mp4' % (piece, h)).name for piece in pieces))
-            ffmpeg('-f', 'concat', '-safe', 0, '-i', names, '-c', 'copy', silent)
-            with_sound(silent, Path('%s.film.wav' % sound), to, (0, length_of(silent)[0]), quiet=1.5)
-        self.add_film(self.places(name, master), name, what, **said)
-
     def cut(self, bases, graph, name, what=None, part=None, sound=0, master=0, shapes=None, **said):
         """a film made of runs that go in step: graph is ffmpeg's, from [0:v], [1:v] .. (each made as large as the film) to [v], with W, H and U for the width, the
         height and a hundredth of the height; part: from which picture to which of all of them, or more such pairs; master: also the one for a trailer; the sound is that of the first, or of the one with this number, or none
@@ -380,6 +357,10 @@ def make(scene):
 
 def main():
     wanted = sys.argv[1:]
+    if wanted and wanted[0].startswith('trailer'):
+        sys.modules['make'] = sys.modules[__name__]     # trailer.py takes this very module, with its WORK
+        import trailer
+        return trailer.main([name for name in wanted if name != 'trailer' or len(wanted) > 1])
     chosen = [s for s in scenes.SCENES if not wanted or any(s['name'].startswith(w) for w in wanted)]
     WORK.mkdir(parents=True, exist_ok=True)
     failed = []

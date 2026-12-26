@@ -550,19 +550,3 @@ def heroes(job):
         for shape, screen in ('', '428x240'), ('-banner', '2560x1080'):
             base = job.run(script, WIDE.replace('428x240', screen) + options, more='-%s%s' % (name, shape), card=card, **names)
             job.picture(enlarged(job.frame(base, moment), None if shape else 3840, None if shape else 2160), '00/hero-%s%s' % (name, shape), what, best=name != 'summoning')
-
-
-@scene('00/reel', 'The game with the options on, in half a minute; the music is that of the world map')
-def reel(job):
-    pieces = []
-    for name, script, options, card, names, *parts in (
-            ('title', 'title', ' --intro', BEST, {}, (60, 180)),
-            ('walk', 'town', ' --field-zoom=2/3', CARD2, CENTOUR_WALK, (230, 380)),
-            ('world', 'world', MAPS.replace('--small-map=upperright', '') + ' --world-zoom=2/3', BEST, WORLD_MAP, (40, 180), (280, 370)),
-            ('into', 'into', ' --quick-battle' + SEEN, CARD2, CENTOUR | dict(encounter=77, backdrop=1, wipe=0, hold=60, seed=7), (10, 120)),
-            ('bars', 'fight', SEEN, CARD2, fight(203, 1, (CECILIA, SKILL, 29), slot=12, lasting=0, hold=70), (430, 610)),
-            ('smash', 'fight', '', BEST, fight(77, 1, ARCH_SMASH, TRUMP_CARD), (215, 360), (720, 860)),
-            ('dungeon', 'maps', MAPS, BEST, place(0, (37, 256, 496, 0), 1, route='up 110'), (50, 150), (210, 280), (330, 390)),
-            ('fire', 'fight', '', BEST, fight(77, 1, FIRE), (290, 500))):
-        pieces += job.pieces(job.run(script, WIDE + options, more='-' + name, card=card, **names), *parts)
-    job.join(pieces, job.run('stand', WIDE, more='-sound', **dict(WORLD, toX=1492, toZ=1164, hold=1900)), '00/reel', best=1, master=1)
