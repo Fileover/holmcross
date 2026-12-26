@@ -787,7 +787,7 @@ library: `Cd_Wait( 1 )` in `cd_file.c`, and the ones on `Cd_SectorsLeft` in `sys
 - One of those the reading of step 4 had missed: `Btl_StepHealBlade` returns a variable that its step 2 does not set. Retail has an address there (`$fp` of `Btl_EffectModels`), and the effect goes on to
   step 3, which takes the blade away. So had the 32-bit program by luck; the 64-bit one had 0, the effect ended, and the sword of Heal Blade stayed in the air until the battle was over (user, 2026-12-26).
   Now it is 1 under `PORT`. All others of the 86 that GCC names at `-O2` were read again; no other step of an effect leaves its result unset. So that no such thing is missed again, the report of a
-  turn (`Fight_Report`) says when more models of effects are to be seen than before it, and `battles.py` fails then.
+  turn (`Fight_Report`) says when a model is to be seen that is of no running effect, and `battles.py` fails then.
 - Places outside an array. A build whose arrays check themselves (`-fsanitize=bounds,shift,integer-divide-by-zero` on main and
   the battle overlays) ran nearly all battle tests: every hit is an index -1 or one too far whose address is worked out but not
   used, or that reads the same bytes of the disc's tables as the console does.
