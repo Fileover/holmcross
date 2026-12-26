@@ -24,6 +24,8 @@
 #define PICKS_ALLY      902
 #define PLANS           6
 
+extern int snprintf( char *text, unsigned size, const char *format, ... );
+
 lowerScene_t Lower_Scene( void )
 {
     return runFlags & RUNF_BATTLE ? LOWER_BATTLE : runFlags & ( RUNF_MENU | RUNF_SCREEN ) ? LOWER_MENU : LOWER_FIELD;
@@ -188,11 +190,65 @@ int Lower_ReadMonsters( lowerMonster_t to[LOWER_MONSTERS] )
             strncpy( to[count].name, monsterNames[unit->def->name], LOWER_NAME - 1 );
             to[count].figure = unit->objId;
             to[count].place = PlaceOf( i, j );
+            to[count].group = i;
             to[count++].isPointedAt = IsMonsterPointedAt( i, j );
         }
     }
     TurnRound( to, count, sizeof( *to ) );
     return count;
+}
+
+/* ===== Whom it is for ===== */
+
+static lowerAim_t Aim( void )
+{
+    const menuWindow_t *monsters, *party;
+
+    if ( !HasMenu() ) {
+        return AIM_NONE;
+    }
+    monsters = ShownWindow( BTLWIN_MONSTERS );
+    party = ShownWindow( BTLWIN_PARTY );
+    if ( monsters != NULL && monsters->mode == PICKS_TARGET ) {
+        return monsters->flags & WINF_SELECT_ALL ? AIM_ENEMIES : monsters->flags & ONE_GROUP ? AIM_GROUP : AIM_ONE;
+    }
+    if ( party != NULL && party->mode == PICKS_ALLY ) {
+        return party->flags & WINF_SELECT_ALL ? AIM_PARTY : AIM_ALLY;
+    }
+    return AIM_NONE;
+}
+
+lowerAim_t Lower_ReadAim( char text[LOWER_NAME * 2] )
+{
+    lowerMonster_t          foes[LOWER_MONSTERS];
+    lowerMember_t           party[PARTY_MOST];
+    lowerAim_t              aim = Aim();
+    s32                     count, hit = 0, i;
+    const char              *name = "";
+
+    text[0] = 0;
+    if ( aim == AIM_NONE ) {
+        return aim;
+    }
+    if ( aim == AIM_ALLY || aim == AIM_PARTY ) {
+        for ( count = Lower_ReadParty( party ), i = 0; i < count; i++ ) {
+            name = party[i].isPointedAt ? party[i].name : name;
+        }
+        snprintf( text, LOWER_NAME * 2, "For %s", aim == AIM_PARTY ? "the whole party" : name );
+        return aim;
+    }
+    for ( count = Lower_ReadMonsters( foes ), i = 0; i < count; i++ ) {
+        name = foes[i].isPointedAt ? foes[i].name : name;
+        hit += foes[i].isPointedAt;
+    }
+    if ( aim == AIM_ENEMIES ) {
+        snprintf( text, LOWER_NAME * 2, "Hits all enemies" );
+    } else if ( aim == AIM_GROUP && hit > 1 ) {
+        snprintf( text, LOWER_NAME * 2, "Hits the group: %d x %s", (int)hit, name );
+    } else {
+        snprintf( text, LOWER_NAME * 2, "Hits %s%s", aim == AIM_GROUP ? "the group: " : "", name );
+    }
+    return aim;
 }
 
 /* ===== The ring and the windows ===== */

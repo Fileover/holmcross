@@ -206,6 +206,19 @@ void Lower_Dim( const lowerSheet_t *to, int x, int y, int w, int h )
     }
 }
 
+void Lower_Shade( const lowerSheet_t *to, int x, int y, int w, int h )
+{
+    int i, j;
+
+    for ( j = y; j < y + h && j < to->h; j++ ) {
+        for ( i = x; i < x + w && i < to->w; i++ ) {
+            unsigned dot = to->dots[j * to->w + i];
+
+            to->dots[j * to->w + i] = ( dot >> 1 & 0x7F7F7F ) + ( dot >> 3 & 0x1F1F1F );
+        }
+    }
+}
+
 #define STATES          9
 
 void Lower_States( const lowerSheet_t *to, int x, int y, int states, int most )

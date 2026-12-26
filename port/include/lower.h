@@ -33,12 +33,20 @@ typedef struct {
     int     figure;                             // its number for Enemies_Read
     int     isPointedAt;
     int     place;                              // the same
+    int     group;                              // those of one group stand beside each other
 } lowerMonster_t;
+
+typedef enum {
+    AIM_NONE,
+    AIM_ONE, AIM_GROUP, AIM_ENEMIES,            // of the monsters
+    AIM_ALLY, AIM_PARTY
+} lowerAim_t;
 
 lowerScene_t Lower_Scene( void );
 void Lower_PutMember( lowerMember_t *to, int who );            // what the party's records have of one
 int  Lower_ReadParty( lowerMember_t to[PARTY_MOST] );         // in the party's order, in a battle as they stand from left to right; how many
 int  Lower_ReadMonsters( lowerMonster_t to[LOWER_MONSTERS] );        // those that are left, as they stand from left to right while the player chooses; how many
+lowerAim_t Lower_ReadAim( char text[LOWER_NAME * 2] );         // whom what has been chosen is for, while the game asks: isPointedAt of each of them; and in words
 // The rectangle around the ring of commands and the windows that open from it, as they are when they have opened, in the console's dots from the corner
 // of its picture; 0 when none is there. The windows of the monsters, the party and whoever chooses are not among them: the second screen has its own.
 // help: the line that explains, x1 = 0 when there is none.

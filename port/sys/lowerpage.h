@@ -76,6 +76,7 @@ void Lower_WriteHp( const lowerSheet_t *to, int right, int y, int hp, int most )
 void Lower_Bar( const lowerSheet_t *to, int x, int y, int w, int h, float part );      // of somebody's HP, in the colours of those above
 void Lower_Sprite( const lowerSheet_t *to, int x, int y, int by, const lowerSprite_t *sprite );      // by: dots of the screen for one of it
 void Lower_Dim( const lowerSheet_t *to, int x, int y, int w, int h );
+void Lower_Shade( const lowerSheet_t *to, int x, int y, int w, int h );         // less than that: 5/8 of the light
 void Lower_States( const lowerSheet_t *to, int x, int y, int states, int most );         // the game's symbols for poison and the like
 
 void Lower_WriteLines( const lowerSheet_t *to, int x, int y, int w, int h, const char *text );       // in one or two lines, in the middle of a height; w and h the console's dots
