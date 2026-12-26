@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lists.py -- the lists of items, equipment, ARMs, Fast Draws and spells in another order, and what was used last; about four minutes
+"""lists.py -- the lists of items, equipment, ARMs, Fast Draws and spells in another order, and what was used last; about ten minutes with JOBS=4
 
     port/pk port/tests/lists.py [NAME...]
 
@@ -8,6 +8,13 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     rows        every list in every order, in the game's own windows with the buttons and on the second screen with the buttons and with a finger: each row of it shows
                 the thing that belongs there (its picture is that of the same thing in the game's order), the cursor is on that thing in the game's list, and what is chosen
                 there is that thing. What belongs there is reckoned here, from the game's tables in memory. The lists of the game's memory are the same afterwards
+    chosen      something is chosen in every list, in every order, by the buttons and a finger: the command, or what has become of the party, is the same
+    toggle      the button and a finger go through the orders, what is marked stays marked, and the settings file has the last one
+    off         without "Sort lists" the game's own windows are to the dot what they were, and square does nothing
+    trade       two things change places in the game's order only, and "Arrange" gives the same from all of them
+    last        "Last used": of an ARM, a Fast Draw and a spell; not what was taken back or what Auto Battle did; without bullets; with a save state
+    turns       the lists of the three, one after another
+    kept        "Newest" and "Last used" after a save and a new start, with the file beside the card and without it
 
 What it writes goes to build/port/lists/ (never into git).
 """
@@ -285,7 +292,8 @@ def one_list(job):
 
 
 def rows():
-    jobs = [(where, what, hand) for where, what in LISTS for hand in ('own', 'buttons', 'finger') if not sys.argv[2:] or '%s-%s-%s' % (where, what, hand) in sys.argv[2:]]
+    wanted = [word for word in sys.argv[1:] if '-' in word]        # battle-arms-own: only that one
+    jobs = [(where, what, hand) for where, what in LISTS for hand in ('own', 'buttons', 'finger') if not wanted or '%s-%s-%s' % (where, what, hand) in wanted]
 
     def one(job):
         try:

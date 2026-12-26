@@ -195,6 +195,7 @@ In the order of building; each is an option and off by default, as all of the ab
 | 1 | "Controller Config." feels glitchy: with A and B given to X and Y neither X nor Y dashes, a press gives a button at once, and an older save brings the older buttons back | **mended** (2026-12-26): `README.md`, "The buttons, and Controller Config." Not tried on the Thor yet |
 | 1 | On an AYN Thor the Nintendo symbols stood at the wrong buttons (X shown as Y, B as A) | **mended** (2026-12-26): it sends its buttons by the letters already. Not tried on the Thor yet |
 | | Quick save and quick load on buttons of their own | **done** (2026-12-26): L3 pressed or held, F5 and F9; `README.md`, "Save states" |
+| | Lists of items, spells, Fast Draws, ARMs and equipment in another order, by a button; and "last used" at the top of the lower lists in a battle | **done** (2026-12-27): `README.md`, "The order of a list"; in the game's own windows with "Sort lists", off at first. Not the lists of the shops |
 | | A build for the Mac | **done** (2026-12-25), 64 bits: `README.md`, "On a Mac" |
 
 What is still to come, in this order (user, 2026-12-25). Two lanes run side by side: one for the port, one for the installer, so that it can go to others as soon as the features are what they should be.
