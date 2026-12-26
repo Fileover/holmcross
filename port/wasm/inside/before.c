@@ -10,6 +10,8 @@
 #define MARKS           256
 #define WISH_KEPT       60              // frames
 
+s32 Btl_StateRewards( btlCtx_t *ctx );             // the game knows it by a table only
+
 #define REAL( name )    extern __typeof__( name ) __real_##name
 
 REAL( Fld_AddLayers );

@@ -78,7 +78,7 @@ OTHER = dict(screen=('full', 1), size=('whole', 1), aspect=('16:10', 1), strips=
              maprooms=('whole', 1), mapchests=('hidden', 2), mapcount=('on', 1), mapplaces=('off', 0), mapcontents=('on', 1),
              mappeople=('on', 1), mapshops=('all', 2), maptrail=('on', 1), mapdark=('on', 1),
              battle=('quick', 1), battlespeed=('3', 2), enemyhp=('always', 2), partyhp=('on', 1), enemyweakness=('analyzed', 1), idleinmenus=('on', 1),
-             encounters=('off', 0), exp=('3', 4), gella=('1/2', 0), itemfix=('on', 1), forward=('2', 1), start=('saves', 1),
+             encounters=('3/2', 4), exp=('3', 4), gella=('2', 3), itemfix=('on', 1), forward=('2', 1), start=('saves', 1),
              achievements=('on', 1), mapbutton=('touchpad', 19), mapbutton2=('r1', 4),
              speedbutton=('back2', 15), speedbutton2=('f', 21),
              quicksavebutton=('back1', 14), quicksavebutton2=('f9', 24), quickloadbutton=('back3', 16), quickloadbutton2=('f5', 23))
