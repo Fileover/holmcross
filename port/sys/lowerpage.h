@@ -94,7 +94,14 @@ void LowerBattle_Forget( void );
 int  LowerBattle_IsBetween( void );             // it asks with a ring of icons, and that is not there yet
 int  LowerBattle_HasMenu( void );                // the menu of a battle is there
 void LowerBattle_Take( void );                  // of the list that has just been drawn
-void LowerBattle_DrawForce( const lowerSheet_t *to, const lowerMember_t *who, int x, int y );
+// lowerparty.c. The sizes are the console's dots, all others the screen's
+#define CARD_W          101
+#define CARD_GAP        2
+#define MEMBER_H        61
+int  LowerParty_Left( const lowerSheet_t *to, int i, int count );   // of card i of so many beside each other
+int  LowerParty_Top( const lowerSheet_t *to );
+void LowerParty_Draw( const lowerSheet_t *to, const lowerMember_t *of, const hpTold_t *told, int x, int y );     // told: in a battle; else NULL
+void LowerParty_DrawForce( const lowerSheet_t *to, const lowerMember_t *who, int x, int y );
 // lowerlist.c
 int  LowerList_IsShown( void );                 // a window of the battle's menu asks that has a page of its own
 void LowerList_Forget( void );

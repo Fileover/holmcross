@@ -419,7 +419,7 @@ static void DrawHead( const lowerSheet_t *to )
     snprintf( text, sizeof( text ), "MP %d/%d", who->mp, who->maxMp );
     Lower_Write( to, 164 * by, y, LETTERS_WHITE, text );
     if ( list.kind == LIST_FORCES ) {
-        LowerBattle_DrawForce( to, who, 238 * by, y + 4 * by );
+        LowerParty_DrawForce( to, who, 238 * by, y + 4 * by );
     } else {
         Lower_States( to, 238 * by, y + 2 * by, who->states, 7 );
     }

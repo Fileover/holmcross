@@ -16,8 +16,8 @@
 // To change the places of two things the game wants the button on the first and then on another. A finger that only taps would never do so, for a tap is the button twice,
 // which uses the thing. So there is "Trade": with it the next two taps are the button once each.
 //
-// Below, those among whom to choose stand beside each other and not below each other: so in the main menu left and right on the controller are up and down for
-// that question. In a battle the game has it so itself.
+// Below, those among whom to choose stand beside each other and not below each other, and from left to right as in a battle (Lower_ReadParty), not as in the game's list.
+// So there the controller's directions go to whoever one sees at that side (StepBeside), and the button for the next member goes to the right. In a battle the game has it so itself.
 //
 // Without a finger all of it only looks on.
 #include "common.h"
@@ -368,6 +368,25 @@ static void InWindow( void )
     }
 }
 
+// The buttons for up and down, and for left and right where the party stands beside each other: they become a wish for the one at that side.
+static void StepBeside( s32 of, s32 pad )
+{
+    s32 isRow = of == MENU_OF_FIELD, by = pad & ( WANTS_UP | ( isRow ? WANTS_LEFT : 0 ) ) ? -1 : 1, to;
+
+    if ( wish.isThere || !( pad & ( WANTS_UP | WANTS_DOWN | ( isRow ? WANTS_LEFT | WANTS_RIGHT : 0 ) ) ) ) {
+        return;
+    }
+    to = isRow ? Lower_Beside( asked.win->cursor[asked.idx], by ) : LowerMain_ToolsBeside( partyMenuRing.icon, by );
+    if ( to >= 0 ) {
+        LowerMenu_Do( isRow ? DEED_CHOOSE : DEED_TRY, isRow ? to : to * LOWER_TOOLS + LOWER_TOOLS - 1, Which( &asked ) );
+    }
+}
+
+static s32 Turned( s32 pad )
+{
+    return ( pad & ~( WANTS_PREVIOUS | WANTS_NEXT ) ) | ( pad & WANTS_PREVIOUS ? WANTS_NEXT : 0 ) | ( pad & WANTS_NEXT ? WANTS_PREVIOUS : 0 );
+}
+
 static s32 IsAsked( lowerDeed_t deed )
 {
     return wish.isThere && wish.deed == deed && LowerMenu_Now() == MENU_OF_NONE && ( lowerTakes & TAKES_MENU );
@@ -400,6 +419,10 @@ s32 LowerMenu_Begin( lowerMenu_t of, s32 pad )
     if ( asked.win != trading.win || ( asked.win && !CanTrade( asked.win ) ) || trading.slot != mainMenuState.slot ) {
         trading.win = NULL;
     }
+    if ( of == MENU_OF_PARTY ) {
+        StepBeside( of, pad );
+        pad &= ~( WANTS_UP | WANTS_DOWN );
+    }
     if ( IsRing() ) {
         pointed.which = -1;
         if ( wish.isThere && of == MENU_OF_FIELD && wish.deed <= DEED_CONFIRM ) {
@@ -411,9 +434,8 @@ s32 LowerMenu_Begin( lowerMenu_t of, s32 pad )
             InWindow();
         }
     } else if ( asked.win && of == MENU_OF_FIELD && KindOf( asked.win ) == ASKS_MEMBER ) {
-        s32 isLeft = padActions & WANTS_LEFT, isRight = padActions & WANTS_RIGHT;
-
-        padActions = ( padActions & ~( WANTS_LEFT | WANTS_RIGHT ) ) | ( isLeft ? WANTS_UP : 0 ) | ( isRight ? WANTS_DOWN : 0 );
+        StepBeside( of, padActions );
+        padActions &= ~WANTS_MOVES;
     }
     if ( wish.isThere ) {
         pad = WithWish( pad );
@@ -429,6 +451,10 @@ s32 LowerMenu_Begin( lowerMenu_t of, s32 pad )
         } else if ( wish.deed != DEED_CHOOSE && wish.deed != DEED_TAKE ) {
             wish.isThere = 0;                   // the others are for Menu_MoveCursor
         }
+    }
+    if ( of == MENU_OF_FIELD && asked.win && CanSwitch( asked.win ) && Lower_IsRowTurned() ) {
+        pad = Turned( pad );
+        padActions = Turned( padActions );
     }
     asking.win = NULL;
     return pad;

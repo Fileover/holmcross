@@ -1,4 +1,4 @@
-// lowerbattle.c -- the second screen in a battle: the monsters at the top, the party at the bottom, and between them the menu of the battle, as large as it
+// lowerbattle.c -- the second screen in a battle: the monsters at the top, the party at the bottom (lowerparty.c), and between them the menu of the battle, as large as it
 // fits
 //
 // The cards are the port's own. Of a monster they have what the player may see by the settings: its name always, for the game shows that too; the
@@ -17,18 +17,13 @@
 #include "../psyq/wide.h"
 
 #define COLS            3                       // cards beside each other. All sizes here are the console's dots
-#define CARD_W          101
-#define CARD_GAP        2
 #define CARD_H          34                      // with figures or marks below the bar,
 #define CARD_LOW_H      26                      // and when no monster has any: then the ring can be larger
-#define MEMBER_H        61
 #define EDGE            2
 #define AIM_H           17
 #define CHOSEN          0xFFE070                // the targets, and whose command is asked for
 #define HELD            0x60B8F8                // whose command it is, while its targets are asked for
 #define OF_GROUP        0x707880                // a group that could be the target too
-#define FORCE_COLOUR    0x60B8F8
-#define FORCE_FULL      0xF8F8F8
 #define BACK15          ( 2 | 2 << 5 | 3 << 10 )        // LOWER_BACK in the console's colours
 
 typedef struct {
@@ -198,43 +193,16 @@ static void DrawFoe( const lowerSheet_t *to, const foe_t *foe, int x, int y )
     }
 }
 
-void LowerBattle_DrawForce( const lowerSheet_t *to, const lowerMember_t *who, int x, int y )
-{
-    int by = to->by, w = 15, i;
-
-    for ( i = 0; i < 4; i++ ) {
-        int has = Between( who->force - i * 25, 0, 25 );
-
-        Lower_Fill( to, x + i * ( w + 1 ) * by, y, w * by, 4 * by, 0x000000 );
-        Lower_Fill( to, x + ( i * ( w + 1 ) + 1 ) * by, y + by, ( w - 2 ) * by, 2 * by, 0x383840 );
-        Lower_Fill( to, x + ( i * ( w + 1 ) + 1 ) * by, y + by, ( w - 2 ) * by * has / 25, 2 * by, has == 25 ? FORCE_FULL : FORCE_COLOUR );
-    }
-}
-
 static void DrawFriend( const lowerSheet_t *to, const friend_t *who, int x, int y )
 {
     const lowerMember_t *of = &who->of;
-    int                 by = to->by, right = x + ( CARD_W - 6 ) * by, left = x + 32 * by;
-    int                 hp = who->told.isThere ? who->told.hp : of->hp;
-    float               part = who->told.isThere ? who->told.part : of->maxHp > 0 ? (float)of->hp / of->maxHp : 0;
 
-    SetMenu_WriteWindow( to->dots, to->w, to->h, x, y, by, CARD_W, MEMBER_H );
-    SetMenu_WriteFace( to->dots, to->w, to->h, x + 6 * by, y + 6 * by, by, of->look );
-    if ( who->told.isThere && who->told.hasFallen ) {
-        Lower_Dim( to, x + 6 * by, y + 6 * by, FACE_W * by, FACE_H * by );
-    }
-    Lower_Write( to, left, y + 4 * by, LETTERS_WHITE, of->name );
-    Lower_WriteHp( to, right, y + 15 * by, hp, of->maxHp );
-    Lower_Bar( to, left, y + 27 * by, ( CARD_W - 38 ) * by, 5 * by, part );
-    Lower_Write( to, left, y + 31 * by, LETTERS_WHITE, "MP" );
-    Lower_WriteHp( to, right, y + 31 * by, of->mp, of->maxMp );
-    LowerBattle_DrawForce( to, of, left, y + 44 * by );
-    Lower_States( to, x + 7 * by, y + 49 * by, of->states, 8 );
+    LowerParty_Draw( to, of, &who->told, x, y );
     if ( aim != AIM_NONE && !of->isPointedAt ) {
-        Lower_Shade( to, x, y, CARD_W * by, MEMBER_H * by );
+        Lower_Shade( to, x, y, CARD_W * to->by, MEMBER_H * to->by );
     }
     if ( of->isPointedAt || of->isChoosing ) {
-        Lower_Edge( to, x, y, CARD_W * by, MEMBER_H * by, EDGE * by, of->isPointedAt || aim == AIM_NONE ? CHOSEN : HELD );
+        Lower_Edge( to, x, y, CARD_W * to->by, MEMBER_H * to->by, EDGE * to->by, of->isPointedAt || aim == AIM_NONE ? CHOSEN : HELD );
     }
 }
 
@@ -246,16 +214,9 @@ static struct {
     int     inRow[LOWER_MONSTERS];
 } places;                                       // of the monsters' cards
 
-static int LeftIn( const lowerSheet_t *to, int col, int inRow )     // in the screen's dots
-{
-    int all = inRow * CARD_W + ( inRow - 1 ) * CARD_GAP;
-
-    return ( to->w - all * to->by ) / 2 + col * ( CARD_W + CARD_GAP ) * to->by;
-}
-
 static int FoeLeft( const lowerSheet_t *to, int i )
 {
-    return LeftIn( to, places.col[i], places.inRow[places.row[i]] );
+    return LowerParty_Left( to, places.col[i], places.inRow[places.row[i]] );
 }
 
 static int FoeTop( const lowerSheet_t *to, int i )
@@ -527,7 +488,7 @@ static void Join( const lowerSheet_t *to )
 static lowerStep_t Step( const lowerSheet_t *to )
 {
     lowerSheet_t    on = { board, to->w, to->h, to->by };
-    int             i, by = to->by;
+    int             i;
 
     if ( !board ) {
         return STEP_GIVEN_UP;
@@ -550,11 +511,11 @@ static lowerStep_t Step( const lowerSheet_t *to )
     if ( step == 1 ) {
         step = 2;
         if ( friendsDrawn != FriendsKey() ) {
-            int top = to->h - ( MEMBER_H + CARD_GAP ) * by;
+            int top = LowerParty_Top( to );
 
             Lower_Fill( &on, 0, top, to->w, to->h - top, LOWER_BACK );
             for ( i = 0; i < friendCount; i++ ) {
-                DrawFriend( &on, &friends[i], LeftIn( to, i, friendCount ), top );
+                DrawFriend( &on, &friends[i], LowerParty_Left( to, i, friendCount ), top );
             }
             friendsDrawn = FriendsKey();
             return STEP_MORE;
@@ -582,7 +543,7 @@ static int CardAt( const lowerSheet_t *to, int x, int y )
         }
     }
     for ( i = 0; i < friendCount && layout.asked.what == ASKS_MEMBER; i++ ) {
-        if ( IsWithin( x, y, LeftIn( to, i, friendCount ), to->h - ( MEMBER_H + CARD_GAP ) * by, CARD_W * by, MEMBER_H * by ) ) {
+        if ( IsWithin( x, y, LowerParty_Left( to, i, friendCount ), LowerParty_Top( to ), CARD_W * by, MEMBER_H * by ) ) {
             return friends[i].of.place;
         }
     }

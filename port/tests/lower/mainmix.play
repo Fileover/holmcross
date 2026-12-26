@@ -56,14 +56,14 @@ if icon != 0
     fail the buttons do not go on where the finger was
 end
 
-# Item with the button, the target with left and right, and back with a finger
+# Item with the button, the target with left and right (Rudy stands furthest right), and back with a finger
 press cross
 wait 16
 finger-lower line 0
 wait 16
-press right
-wait 8
 press left
+wait 8
+press right
 wait 8
 press cross
 wait 30
@@ -231,7 +231,7 @@ let leader : gameState+8:2
 finger-lower tools
 until running & 4 max 60
 wait 30
-press down
+press up
 wait 8
 finger-lower tool 1 45                          # Rudy's second one, though the cursor is on Jack: only to read about it
 wait 16

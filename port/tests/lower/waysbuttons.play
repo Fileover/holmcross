@@ -39,13 +39,13 @@ if battle == 0
     press cross
     wait 40
     say gear-next
-    press r1
+    press l1
     wait 40
     say gear-back
     press circle
     wait 40
     say equip-next
-    press r1
+    press l1
     wait 40
     say equip-whose
     press circle
@@ -60,8 +60,8 @@ if battle == 0
     press cross
     wait 40
     say moves
-    press right
-    press right
+    press left
+    press left
     wait 10
     say whose-skills
     press cross
@@ -80,7 +80,7 @@ if battle == 0
     press circle
     wait 40
     say spells-next
-    press r1
+    press l1
     wait 40
     say skills-whose
     press circle

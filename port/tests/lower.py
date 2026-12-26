@@ -5,7 +5,7 @@
 
 NAME picks checks by the start of their names; without one, all of them. JOBS=8 runs so many games at a time (else one).
 
-    same_...    with it, also in a shape of its own, the game is the same: memory, video memory, log and length. In the field the main menu is opened, and it is on "In-game"
+    same_...    with it, also in a shape of its own, the game is the same: memory, video memory, log and length. Where the main menu is opened, it is on "In-game"
                 for that: below it is another picture, which has a test of its own, mainmenu.py
     above       of the pictures above only those of a battle change by it, and there the menu is gone and the party's names and HP. The arrow at a target, the numbers of
                 the hits and the messages (a skill's name, what a victory brings) are where they were. The menu is below, with the small icons, and the messages are not
@@ -15,6 +15,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     walk        somebody who walks: in every single frame the arrow below is so far on as the leader is above, and by even steps; straight on, slanting and on the map of
                 the world. On a map that does not fit it stops at last, and the map goes on under it by the same steps
     sides       the cards of a battle stand as the figures above: with the left button the arrow above and the mark below both go to the left, over the enemies and over the party
+    party       the row of the party is the same on a map, in a battle and in the main menu: from left to right as they stand in a battle, with two formations made by "Unit",
+                whoever leads; left and right, and among the tools up and down, go to the card at that side
     rests       after a minute without anything new it has half the light, after ten it is black, but not while a battle's menu waits
     dark        a dark room: only its name, and the party
     row         its page is in the settings menu only when there is a second screen; the settings get into the file. Without one nothing is written of
@@ -114,7 +116,7 @@ def same_field():
 
 
 def same_menus():
-    return resolution.same('menus', KINDS)
+    return resolution.same('menus', {name: (*options, INGAME) for name, options in KINDS.items()})
 
 
 def same_battle():
@@ -215,7 +217,7 @@ def map_():
 
 def dark():
     found = run('dark', 'place', *ON, '--map-rooms=whole', '--map-chests=hidden', **dict(CAVE, dark=1))['there-lower']
-    middle = colours(part(found, 21, 80))
+    middle = colours(part(found, 21, 64))
     assert len(middle) == 1, 'there is something on the map: %d colours' % len(middle)
     return 'no map, but the name and the party'
 
@@ -226,7 +228,7 @@ LEFT, SLANT = 0, 3              # ways of walk.play
 def walk():
     def arrow(rows, by, title):
         """the middle of what is red, of the map's place; a dot that is half red, at its edge, counts half"""
-        rows = rows[(BAR + 17) * by:-34 * by]
+        rows = rows[(BAR + 17) * by:-65 * by]
         found = [(x // 3, y) for y, row in enumerate(rows) for x in range(0, len(row), 3) if row[x] > 0xD0 and row[x + 1] < 0x60 and row[x + 2] < 0x50]
         assert found, 'no arrow: ' + title
         (x0, y0), (x1, y1) = map(min, zip(*found)), map(max, zip(*found))
@@ -237,7 +239,7 @@ def walk():
     def moved(old, new):
         """how far to the right the map lies in the newer picture"""
         def same(by):
-            return sum(old[y][x * 3:x * 3 + 3] == new[y][(x + by) * 3:(x + by) * 3 + 3] for y in range(40, len(old) - 50, 7) for x in range(20, len(old[0]) // 3 - 20, 3))
+            return sum(old[y][x * 3:x * 3 + 3] == new[y][(x + by) * 3:(x + by) * 3 + 3] for y in range(60, len(old) - 95, 7) for x in range(20, len(old[0]) // 3 - 20, 3))
         return max(range(-6, 7), key=lambda by: (same(by), -abs(by)))
 
     def steps(job):
@@ -287,6 +289,37 @@ def sides():
     kinds = 390, 350                # three, and four in two rows
     list(POOL.map(one, kinds))
     return 'the arrow and the mark go to the left together'
+
+
+def party():
+    CARD, HIGH = 103 * 4, 63 * 4
+
+    def one(job):
+        title, first, second, order = job
+        found = run('party-' + title, 'party', *ON, keep=True, first=first, second=second, **FOUR)
+        assert re.findall(r'gameState\+0x42\d:4 *= (\d)', (OUT / ('party-%s.log' % title)).read_text(errors='replace')) == list(order), 'another formation'
+
+        def names(name):
+            rows = found[name + '-lower'][-HIGH:]
+            return [b''.join(row[(4 + i * CARD + 6 * 4) * 3:(4 + i * CARD + 80 * 4) * 3] for row in rows[6 * 4:14 * 4]) for i in range(3)]
+
+        whose = dict(zip('210', names('battle1')))          # as the game begins: the first at the right
+        for name, wanted in ('map1', '012'), ('battle2', order), ('map2', order), ('map3', order):
+            assert names(name) == [whose[who] for who in reversed(wanted)], '%s, %s: they are in another order' % (title, name)
+        marks = [round(where(found['whose%d-lower' % i], 24, 46, lambda r, g, b: (r, g, b) == (255, 224, 112)), 1) for i in range(5)]
+        rudy = 2 - order.index('0')                         # the cursor begins with whoever leads
+        assert marks == [round((i * 2 + 1) / 6, 1) for i in (rudy, rudy + 1, 2, 2, 1)], '%s: left and right: %s' % (title, marks)
+        lines = [[y / len(rows) for y, row in enumerate(rows) if row[30:36] == bytes((255, 224, 112)) * 2] for rows in (found['tools%s-lower' % i] for i in ('', 1, 2))]
+        lines = [round((sum(ys) / len(ys) - 0.32) / 0.217) for ys in lines]       # which of the three rows of the tools has the cursor
+        assert lines == [rudy, rudy + 1, max(rudy - 1, 0)], '%s: up and down among the tools: %s' % (title, lines)
+
+    def where(rows, y0, y1, like):
+        found = [x // 3 for row in part(rows, y0, y1) for x in range(0, len(row), 3) if like(*row[x:x + 3])]
+        assert len(found) > 20, 'nothing is pointed at'
+        return sum(found) / len(found) / (len(rows[0]) // 3)
+
+    list(POOL.map(one, (('first', 1, 0, '102'), ('second', 2, 1, '210'))))
+    return 'as they stand in a battle, with two formations: there, on the map, and in the main menu, whoever leads'
 
 
 def rests():
@@ -585,7 +618,7 @@ def desk():
     return 'two windows, the keyboard is the game\'s, the cross of either ends it; the second is %s' % re.findall(r'\d+x\d+', size)[-1]
 
 
-CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, rests, dark, row, choices, sizes, touch, dead, buttons, bar, taps, battery, gone, title, pace, desk]
+CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, rests, dark, row, choices, sizes, touch, dead, buttons, bar, taps, battery, gone, title, pace, desk]
 
 
 def main():

@@ -108,7 +108,7 @@ static void DrawMember( const lowerSheet_t *to, const part_t *part, int x, int y
     if ( of->hp <= 0 ) {
         Lower_Dim( to, x + 6 * by, y + 5 * by, FACE_W * by, FACE_H * by );
     }
-    if ( part->number == 0 && menu.tool.w ) {
+    if ( of->place == 0 && menu.tool.w ) {          // who leads
         Lower_Sprite( to, x + 10 * by, y + 37 * by, by, &menu.tool );
     }
     Lower_Write( to, left, y + 4 * by, LETTERS_WHITE, of->name );
@@ -306,9 +306,9 @@ static void PutCards( layout_t *how, int w, int y )
         of->isPointedAt = of->isChoosing = 0;       // that is not on the board
         part = Add( how, DrawMember, i, GAP + i * ( cardW + GAP ), y, cardW, CARD_H, of, sizeof( *of ) );
         part->edge = edge;
-        part->key += i == 0 ? Lower_Sum( LOWER_SUM, &menu.tool, sizeof( menu.tool ) ) : 0;
+        part->key += of->place == 0 ? Lower_Sum( LOWER_SUM, &menu.tool, sizeof( menu.tool ) ) : 0;
         if ( menu.kind == MAIN_MEMBER || menu.kind == MAIN_TARGET ) {
-            Means( part, ON_CARD, i );
+            Means( part, ON_CARD, of->place );
         }
     }
 }
@@ -364,12 +364,12 @@ static void PutTools( layout_t *how, int w, int y, int end )
         part->edge = i == tools.chosen ? CHOSEN : tools.rows[i].isLeader ? HELD : 0;
         part->inner = i == tools.chosen && tools.rows[i].isLeader ? HELD : 0;
         if ( !tools.rows[i].isRefused ) {
-            Means( part, ON_TOOL, i * LOWER_TOOLS + LOWER_TOOLS - 1 );
+            Means( part, ON_TOOL, tools.rows[i].member * LOWER_TOOLS + LOWER_TOOLS - 1 );
         }
         for ( k = 0; k < tools.rows[i].tools; k++ ) {
             part = Add( how, DrawTool, i * LOWER_TOOLS + k, WHO_W + 2 * GAP + k * toolW, y, toolW - GAP, rowH - GAP, &tools.rows[i].sprites[k], sizeof( lowerSprite_t ) );
             part->edge = k == tools.rows[i].chosen ? i == tools.chosen ? CHOSEN : HELD : 0;
-            Means( part, ON_TOOL, i * LOWER_TOOLS + k );
+            Means( part, ON_TOOL, tools.rows[i].member * LOWER_TOOLS + k );
         }
     }
 }

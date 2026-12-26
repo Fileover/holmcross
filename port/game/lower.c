@@ -50,7 +50,8 @@ static s32 HasMenu( void )
 }
 
 // The game's lists of a battle begin with who stands furthest to the right while the player chooses, and a cursor over the figures goes on in the list with the
-// left button (Menu_MoveCursor, RUNF_TARGET_KEYS). So the cards stand in the other order: the mark on them goes to the same side as the arrow above.
+// left button (Menu_MoveCursor, RUNF_TARGET_KEYS). So the cards stand in the other order: the mark on them goes to the same side as the arrow above. The party has the
+// same order everywhere below, on a map and in the main menu too (SeatOf), so that everybody is always found at the same place.
 static void TurnRound( void *list, s32 count, s32 size )
 {
     u8  *first = list, *last = first + ( count - 1 ) * size, t;
@@ -95,33 +96,87 @@ void Lower_PutMember( lowerMember_t *to, int who )
     }
 }
 
-int Lower_ReadParty( lowerMember_t to[PARTY_MOST] )
+// In a battle the first of the formation is furthest to the right (TurnRound), and the window "Unit" changes it. Who is not in it, which the game never does, comes last.
+static s32 SeatOf( s32 who )
 {
-    s32 isAny = 0, count, i;
+    s32 i;
 
-    memset( to, 0, PARTY_MOST * sizeof( *to ) );
+    for ( i = 0; i < PARTY_MOST; i++ ) {
+        if ( gameState.formation[i] == who ) {
+            return PARTY_MOST - 1 - i;
+        }
+    }
+    return PARTY_MOST + who;
+}
+
+int Lower_Row( const int who[PARTY_MOST], int count, int to[PARTY_MOST] )
+{
+    s32 i, k;
+
+    for ( i = 0; i < count; i++ ) {
+        for ( k = i; k > 0 && SeatOf( who[to[k - 1]] ) > SeatOf( who[i] ); k-- ) {
+            to[k] = to[k - 1];
+        }
+        to[k] = i;
+    }
+    return count;
+}
+
+int Lower_ReadRow( int to[PARTY_MOST] )
+{
+    int who[PARTY_MOST];
+    s32 i;
+
     for ( i = 0; i < partySize && i < PARTY_MOST; i++ ) {
-        s32 id = ( IsInBattle() ? &partyList : &gameState.party )->ids[i];
-
-        if ( id < 0 || id > CHAR_CECILIA ) {
+        who[i] = ( IsInBattle() ? &partyList : &gameState.party )->ids[i];
+        if ( who[i] < 0 || who[i] > CHAR_CECILIA ) {
             break;
         }
+    }
+    return Lower_Row( who, i, to );
+}
+
+int Lower_Beside( int place, int by )
+{
+    int row[PARTY_MOST];
+    s32 count = Lower_ReadRow( row ), i;
+
+    for ( i = 0; i < count; i++ ) {
+        if ( row[i] == place && i + by >= 0 && i + by < count ) {
+            return row[i + by];
+        }
+    }
+    return -1;
+}
+
+int Lower_IsRowTurned( void )
+{
+    int row[PARTY_MOST];
+
+    return Lower_ReadRow( row ) == PARTY_MOST && ( row[0] + 1 ) % PARTY_MOST != row[1];
+}
+
+int Lower_ReadParty( lowerMember_t to[PARTY_MOST] )
+{
+    int row[PARTY_MOST];
+    s32 isAny = 0, count = Lower_ReadRow( row ), i;
+
+    memset( to, 0, PARTY_MOST * sizeof( *to ) );
+    for ( i = 0; i < count; i++ ) {
+        s32 place = row[i], id = ( IsInBattle() ? &partyList : &gameState.party )->ids[place];
+
         Lower_PutMember( &to[i], id );
-        to[i].place = i;
+        to[i].place = place;
         if ( IsInBattle() ) {
             const btlUnit_t *unit = &btlCtx->groups.group[GROUP_PARTY].unit[id];
 
             to[i].force = unit->gauge;
             to[i].forceLevel = unit->forceLevel;
             to[i].states = unit->stateBits[0] << 1 | unit->stateBits[1] >> 7;       // as Btl_DrawPartyStatus has them
-            to[i].isChoosing = HasMenu() && ShownWindow( MENU_STATUS ) && menuState != NULL && menuState->slot == i;
-            to[i].isPointedAt = IsMemberPointedAt( i );
+            to[i].isChoosing = HasMenu() && ShownWindow( MENU_STATUS ) && menuState != NULL && menuState->slot == place;
+            to[i].isPointedAt = IsMemberPointedAt( place );
             isAny |= to[i].isPointedAt;
         }
-    }
-    count = i;
-    if ( IsInBattle() ) {
-        TurnRound( to, count, sizeof( *to ) );
     }
     for ( i = 0; i < count && isAny; i++ ) {
         to[i].isChoosing = 0;           // one mark among them

@@ -247,8 +247,8 @@ void LowerMain_Read( lowerMain_t *to )
         to->help[0] = 0;
         PutTitle( to, win );
         for ( i = 0; i < to->count; i++ ) {
-            to->party[i].isPointedAt = to->isAll || win->cursor[to->kind == MAIN_TARGET] == i;
-            to->party[i].isChoosing = to->kind == MAIN_TARGET && win->menu != MENU_ITEM && mainMenuState.slot == i;
+            to->party[i].isPointedAt = to->isAll || win->cursor[to->kind == MAIN_TARGET] == to->party[i].place;
+            to->party[i].isChoosing = to->kind == MAIN_TARGET && win->menu != MENU_ITEM && mainMenuState.slot == to->party[i].place;
         }
         if ( to->kind == MAIN_TARGET && win->menu == MENU_ITEM ) {
             PutNotes( to );
@@ -283,22 +283,45 @@ void LowerMain_ReadStatus( lowerStatus_t *to )
 
 /* ===== The tools ===== */
 
+// The game's windows in the order in which the rows are below each other: that of the party from left to right.
+static s32 ReadToolRows( int to[PARTY_MOST] )
+{
+    s32 isAnybody = ( partyMenuRing.sound & 0xFF ) != 0 || Game_TestFlag( ANYBODY ) != 0, count = isAnybody ? PARTY_MOST : partySize, i;
+    int who[PARTY_MOST];
+
+    for ( i = 0; i < count && i < PARTY_MOST && partyMenuChars[i] >= 0 && partyMenuChars[i] <= CHAR_CECILIA; i++ ) {
+        who[i] = partyMenuChars[i];
+    }
+    return Lower_Row( who, i, to );
+}
+
+int LowerMain_ToolsBeside( int member, int by )
+{
+    int rows[PARTY_MOST];
+    s32 count = ReadToolRows( rows ), i;
+
+    for ( i = 0; i < count; i++ ) {
+        if ( rows[i] == member && i + by >= 0 && i + by < count ) {
+            return rows[i + by];
+        }
+    }
+    return -1;
+}
+
 void LowerMain_ReadTools( lowerTools_t *to )
 {
-    s32 isAnybody = ( partyMenuRing.sound & 0xFF ) != 0 || Game_TestFlag( ANYBODY ) != 0, i, k;
+    int rows[PARTY_MOST];
+    s32 i, k;
 
     memset( to, 0, sizeof( *to ) );
-    to->count = isAnybody ? PARTY_MOST : partySize;
-    to->chosen = partyMenuRing.icon;
+    to->count = ReadToolRows( rows );
     for ( i = 0; i < to->count; i++ ) {
-        const menuWindow_t  *win = &mainMenuWindows[MAINWIN_TOOLS + i];
-        s32                 id = partyMenuChars[i];
+        const menuWindow_t  *win = &mainMenuWindows[MAINWIN_TOOLS + rows[i]];
+        s32                 id = partyMenuChars[rows[i]];
         const gameChar_t    *ch = &gameState.chars[id];
 
-        if ( id < 0 || id > CHAR_CECILIA ) {
-            to->count = i;
-            break;
-        }
+        to->rows[i].member = rows[i];
+        to->chosen = rows[i] == partyMenuRing.icon ? i : to->chosen;
         Lower_PutMember( &to->rows[i].who, id );
         to->rows[i].isThere = Game_FindInParty( id ) != 0;
         to->rows[i].isLeader = gameState.party.ids[0] == id;
@@ -314,7 +337,7 @@ void LowerMain_ReadTools( lowerTools_t *to )
         to->rows[i].chosen = win->cursor[0];
         if ( win->cursor[0] >= 0 && win->cursor[0] < k ) {
             Copy( to->rows[i].text, Words_Shown( toolNames[ch->tools[win->cursor[0]]] ), LOWER_NAME );
-            if ( i == to->chosen ) {
+            if ( rows[i] == partyMenuRing.icon ) {
                 Copy( to->help, Words_Shown( toolHelp[ch->tools[win->cursor[0]]] ), LOWER_HELP );
             }
         }

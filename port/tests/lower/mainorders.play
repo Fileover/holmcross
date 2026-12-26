@@ -58,9 +58,9 @@ if fingers == 1
     wait 8
     finger-lower line 9
     wait 12
-    finger-lower previous
+    finger-lower next
     wait 12
-    finger-lower previous                       # Rudy's ARMs
+    finger-lower next                           # Rudy's ARMs
     wait 12
     finger-lower trade
     wait 8
@@ -82,7 +82,7 @@ if fingers == 1
     wait 12
     finger-lower line 4
     wait 20
-    finger-lower next                           # and Jack's best
+    finger-lower previous                       # and Jack's best
     wait 12
     finger-lower line 5
     wait 8
@@ -132,7 +132,7 @@ else
     press cross
     press cross
     wait 12
-    press right
+    press left                                  # he stands left of Rudy
     press cross
     wait 40
     press circle
@@ -164,8 +164,8 @@ else
     press down                                  # Skill: Heal for Rudy
     press cross
     wait 12
-    press down
-    press right
+    press left                                  # whose: Cecilia's
+    press left
     press cross
     wait 12
     press down
@@ -185,9 +185,9 @@ else
     press right
     press cross
     wait 12
-    press l1
+    press r1
     wait 12
-    press l1
+    press r1
     wait 12
     press cross
     press down
@@ -204,7 +204,7 @@ else
     press cross
     wait 12
     loop 2
-        press left
+        press right
     end
     press cross
     wait 12
@@ -216,7 +216,7 @@ else
     end
     press cross
     wait 20
-    press r1                                    # and Jack's best
+    press l1                                    # and Jack's best
     wait 12
     loop 5
         press down
@@ -237,7 +237,7 @@ else
     press cross
     wait 12
     loop 2
-        press right
+        press left
     end
     press cross
     wait 12
@@ -292,7 +292,7 @@ else
     press start
     until tools != 0 max 60
     wait 30
-    press down
+    press up
     press right
     wait 12
     press cross

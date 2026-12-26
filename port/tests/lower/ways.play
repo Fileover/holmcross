@@ -40,13 +40,13 @@ say whose-draws
 finger-lower card 1
 wait 40
 say draws-spells
-finger-lower next
+finger-lower previous
 wait 40
 say spells-arms
-finger-lower next
+finger-lower previous
 wait 40
 say arms-spells
-finger-lower previous
+finger-lower next
 wait 40
 say spell-target
 finger-lower line 5
@@ -79,13 +79,13 @@ say gear-back
 finger-lower back
 wait 40
 say equip-next
-finger-lower next
+finger-lower previous
 wait 40
 say equip-gear-3
 finger-lower line 2
 wait 40
 say gear-next
-finger-lower next
+finger-lower previous
 wait 40
 say gear-back-2
 finger-lower back
@@ -111,7 +111,7 @@ say auto-chosen
 finger-lower line 2
 wait 40
 say auto-next
-finger-lower next
+finger-lower previous
 wait 40
 say auto-whose
 finger-lower back
@@ -126,7 +126,7 @@ say whose-status
 finger-lower card 2
 wait 40
 say status-next
-finger-lower next
+finger-lower previous
 wait 40
 say status-whose
 finger-lower back

@@ -1206,8 +1206,8 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
 
 | the game shows | below |
 |---|---|
-| a town, a dungeon, the world | the map, as large as it fits, its name above it and the party's HP below. A room that is larger goes along when the party is too far from the middle |
-| a battle | the monsters, the ring of commands, enlarged, or a large list of what a window of it has to choose from, and the party: HP, MP, states, Force. Who chooses has a light frame. The cards stand as the figures do above while the player chooses, so left and right move the mark to the same side on both. |
+| a town, a dungeon, the world | the map, as large as it fits, its name above it and the party's row below. A room that is larger goes along when the party is too far from the middle |
+| a battle | the monsters, the ring of commands, enlarged, or a large list of what a window of it has to choose from, and the party: HP, MP, states, Force. Who chooses has a light frame. The cards stand as the figures do above while the player chooses, so left and right move the mark to the same side on both |
 | the main menu, the tools | pages of the port's own for a finger, see below; above is the field |
 | one of the port's pages, or a page of the main menu that has to be looked at above | a pad: the directions, "OK", "Back" and two that turn pages |
 | a shop, an inn, saving | the last map, darker; in a talk as it is |
@@ -1275,7 +1275,10 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
   - Where "States" is to be seen below, nothing above names the button for that page any more: not in the main menu, on the title and where a save is chosen (user, 2026-12-26). The button works on.
   - *The battery* has its picture, the per cent as a number, a bolt while it is charged, and is red from 15 % down. It is asked for every five seconds, and only while that screen shows something (`SDL_GetPowerInfo`, in `window.c`). A change neither wakes the screen nor keeps it awake. Where nothing is known its place is empty; `--battery=76,charging` says it for a test.
   - Without "Extra buttons" the bar is a thin one with the battery alone.
-- At both ends of the party's strip below a map are "Menu" and "Tools", which open these two when the main menu is below. They belong to "Extra buttons" too.
+- **The party's row** (user, 2026-12-26) stands at the foot, on the same dots and as large below a map as in a battle, and one piece of code draws both (`port/sys/lowerparty.c`): name, HP, MP and states, with the Force in a battle and the level on a map. The map has what is left above it, and the leader's arrow is in the middle of that.
+  - *The order* is that of a battle, from left to right as the figures stand there: the formation, whose first stands furthest right. "Unit" in a battle changes it, and nothing else in the game does; who leads makes no difference (`SeatOf` in `port/game/lower.c`). Whoever is not in the party has no empty place.
+  - The main menu's pages have their members in the same order: the cards, "Whose skills", "For whom", the tools. There left and right, and L1 and R1, go to whom one sees at that side. The lists have no room for the row.
+- Over the two lower corners of a map are "Menu" and "Tools", which open these two when the main menu is below. They belong to "Extra buttons" too.
 - **It rests.** After a minute without a button and without anything new it has half the light, after ten it is black, until there is one: the Thor's is an AMOLED. Tiles that move and people that walk about do not count. Not black while a battle's menu waits there, for that is nowhere else.
 - **On Android** (`Second.java`) it is a `Presentation` on the first display marked for one, without the focus: else a touch below would take the controller away from the game. Fingers come from there by `Game.touchedSecond` into a queue (`port/sys/lowertouch.c`), which the game's thread reads once a frame; on a desktop the mouse in that window is one. It goes when the setting is switched off, the game is not seen or the display goes, and then everything is above as before.
 
