@@ -7,7 +7,7 @@ NAME picks checks by the start of their names; without one, all of them.
 
     drawing         port/tests/finer_test.c, without the game: flat things are blocks, no seams between polygons, the edges
                     where the console has them, no fraction of a corner lost, nothing written elsewhere
-    same_...        the same play at 1, 2, 3, 4, 6 and 8 x: the console's video memory, its whole memory, the calls of the libraries
+    same_...        the same play at 1 to 8 x: the console's video memory, its whole memory, the calls of the libraries
                     and the length are the same at several moments and at the end. In the field, in menus, a battle, the
                     way into one, a Guardian, a flight over the world, a save, and from the logos over the film and the title to the
                     choice of a save
@@ -40,7 +40,7 @@ OUT = Path('build/port/resolution')
 BEST = Path('build/port/cards/SCEVMC0-SCUS94608.mcd')       # a party of level 99
 WORLD = Path('build/port/cards/wild-arms.14504.mcd')         # its save 6 has the vehicle that flies
 FIELD, SEAL = 12, 1                                 # saves of CARD: on a map with fights, on a seal
-FACTORS = (2, 3, 4, 6, 8)
+FACTORS = (2, 3, 4, 5, 6, 7, 8)
 POOL = ThreadPoolExecutor(8)
 deck.OUT = OUT
 
@@ -107,10 +107,10 @@ def drawing():
                     '-Iport/psyq', '-o', program, 'port/tests/finer_test.c',
                     'port/psyq/raster.c', 'port/psyq/finer.c', 'port/psyq/corners.c', 'port/sys/fine.c', 'port/sys/laid.c',
                     'port/sys/stage.c'], check=True)
-    done = subprocess.run([program, '40'], stdout=subprocess.PIPE)
-    text = done.stdout.decode().strip()
-    assert done.returncode == 0, text
-    return text
+    shares = list(POOL.map(lambda which: subprocess.run([program, '40', str(which), '8'], stdout=subprocess.PIPE), range(8)))
+    for done in shares:
+        assert done.returncode == 0, done.stdout.decode().strip() or 'exit %d' % done.returncode
+    return shares[0].stdout.decode().strip()
 
 
 # ===== The same game =====
@@ -350,7 +350,7 @@ def load():
                 game.stop()
             numbers.append(sum(after[t][0] - before[t][0] for t in after if t in before) / 1e6 / seconds)
         text.append('%s %s' % (scene, ' '.join('%.0f' % number for number in numbers)))
-    return 'ms of processor time a second, at 1 2 3 4 6 8 x: ' + '; '.join(text)
+    return 'ms of processor time a second, at 1 to 8 x: ' + '; '.join(text)
 
 
 # ===== The sheet =====

@@ -20,6 +20,7 @@
 #include "state.h"
 #include "../include/lower.h"
 #include "../game/idle.h"
+#include "../game/numbers.h"
 
 #define TAG_END         0xFFFFFF
 
@@ -674,11 +675,13 @@ static void DrawFrame( void )
     if ( waiting ) {
         Log_Print( LOG_MID, "idle: fighters 0x%03X", waiting );
     }
+    Numbers_PutIn();
     Between_NextList( list );
     Wide_BeginFrame();
     Middle_BeginList();
     listBegan = draw;
     DrawList();
+    Numbers_TakeOut();
     Idle_TakeOut();
     Laid_EndList();
     added = Clock_Drag( worked );
