@@ -1,0 +1,19 @@
+# second_menu.play -- the main menu on the second screen, with a finger:  place.play's; name
+include port/media/place.play
+record $name.film
+wait 15                                             # 30 of these are a second here
+finger-lower menu 0 6
+until running & 4 max 60
+wait 34
+finger-lower icon 0 6                               # Item
+wait 40
+finger-lower back 0 6
+wait 14
+finger-lower back 0 6
+wait 16
+finger-lower icon 4 6                               # Status
+wait 24
+finger-lower card 1 6
+wait 90
+record
+stop

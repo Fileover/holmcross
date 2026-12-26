@@ -71,6 +71,7 @@ cp -R licences "$app/Contents/Resources/"
 cp README.txt "$app/Contents/Resources/"
 cp -R modding "$app/Contents/Resources/"
 cp port/package/mac/Info.plist "$app/Contents/"
+cp port/package/mac/Holmcross.icns "$app/Contents/Resources/"
 printf 'APPL????' > "$app/Contents/PkgInfo"
 plutil -lint "$app/Contents/Info.plist" || stop "a wrong Info.plist"
 # A signature without a name: a Mac with Apple's processor runs nothing that has none. The framework keeps that of its makers, if it is still good.

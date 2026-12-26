@@ -1,0 +1,11 @@
+# trailer_quick.play -- quick save, a few steps, and quick load, at once one after the other:  place.play's; name
+include port/media/place.play
+record $name.film
+wait 8
+press l3
+wait 16
+along down 24 left 60
+hold l3 62
+wait 80
+record
+stop

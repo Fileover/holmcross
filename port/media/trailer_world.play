@@ -1,0 +1,25 @@
+# trailer_world.play -- the large map of the whole world, from afar and then nearer, along its coasts:  slot known name
+let toMap = 0
+let toX = 1492
+let toZ = 1164
+include port/tests/load.play
+include port/tests/largemaps/toworld.play
+poke encountersOn:1 = 0
+record $name.film
+until fading == 0 max 600
+wait 20
+along right 60
+wait 10
+press select
+wait 45
+press l1
+wait 85
+press r1
+wait 25
+hold down 55
+hold left 45
+hold down 30
+hold none
+wait 150
+record
+stop

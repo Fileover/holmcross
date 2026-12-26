@@ -116,6 +116,13 @@ fetch() {   # what of the app's folder, to where
     LIMIT=300 a pull "$THERE/$1" "$2/" 2>&1 | tail -1
 }
 
+fetch_saves() {    # not the mods and what is made of them: hundreds of megabytes that a computer has already
+    to=$own/saves-$(date +%Y%m%d-%H%M%S)
+    for i in $(sh_ "ls $THERE/wildarms"); do
+        case $i in mods|mods-cache) ;; *) fetch "wildarms/$i" "$to/wildarms";; esac
+    done
+}
+
 what=$1; shift
 case $what in
 pair)
@@ -200,7 +207,7 @@ log)
     for file in start.txt log.txt logcat.txt ended.txt; do echo "== $own/$file"; tail -n 25 "$own/$file"; done
     ;;
 saves)
-    reach; fetch wildarms "$own/saves-$(date +%Y%m%d-%H%M%S)"
+    reach; fetch_saves
     ;;
 speed)
     free; work=$own/speed
@@ -247,7 +254,7 @@ stop)
 remove)
     free
     if is_there $APP; then
-        fetch wildarms "$own/saves-$(date +%Y%m%d-%H%M%S)"
+        fetch_saves
         a uninstall $APP
     fi
     is_there $ZIGTEST && a uninstall $ZIGTEST

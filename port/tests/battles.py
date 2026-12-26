@@ -210,6 +210,8 @@ def run(action, cover, twins, resolution, aspect, options=None, log='sys', keep=
         verdict = 'ok: %d turns' % len(turns) + ''.join('; ' + text for text in said if ' try ' not in text)
     elif not turns:
         verdict = 'FAILS: no turn'
+    elif any('LEFT OVER' in turn for turn in turns):       # an effect that has ended without taking its model away (fighter.c)
+        verdict = 'FAILS: ' + next(turn for turn in turns if 'LEFT OVER' in turn)
     else:
         verdict = 'ok: ' + turns[0]
     odd = sorted(set(re.findall(r'(?:reads|writes) address .*, in\n\s+0x\w+\s+(\w+)', log)) - ALWAYS_NULL)
