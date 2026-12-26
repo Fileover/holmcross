@@ -1,0 +1,8 @@
+# maintitle.play -- the main menu above, with or without the port's line below its icons     slot=N name=PATH
+include port/tests/load.play
+wait 60
+press triangle
+until running & 4 max 60
+wait 30
+shot $name-icons.png
+stop

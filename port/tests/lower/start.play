@@ -1,4 +1,4 @@
-# start.play -- without --skip-intro: the logos, the film and the title      name=PATH
+# start.play -- without --skip-intro: the logos, the film and the title; with the bar "States" there      name=PATH bar=0|1
 include port/tests/start/names.play
 wait 60
 shot-lower $name-logos-lower.png
@@ -14,4 +14,16 @@ until bright == 128 max 120
 wait 10
 shot-lower $name-title-lower.png
 shot $name-title.png
+if bar == 0
+    stop
+end
+finger-lower states                             # a state can be loaded here
+wait 30
+shot $name-states.png
+press circle
+wait 30
+if step != 0
+    fail the title is over
+end
+shot $name-after.png
 stop

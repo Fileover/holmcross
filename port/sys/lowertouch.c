@@ -265,7 +265,8 @@ int LowerTouch_Frame( const lowerSheet_t *whole, const lowerPage_t *page, int is
             finger.x = e.x;
             finger.y = e.y;
             LowerMenu_Read( &asked );
-            finger.isDead |= ( finger.on.what != ON_KEY && ( !Program_IsPlayed() || setMenuOpen || controllerOpen ) ) || ( IsMenus( finger.on.what ) && asked.which != finger.which );
+            finger.isDead |= LowerBar_IsDark( finger.on.what ) || ( finger.on.what != ON_KEY && ( ( !Program_IsPlayed() && !LowerBar_Has( finger.on.what ) ) || setMenuOpen || controllerOpen ) )
+                             || ( IsMenus( finger.on.what ) && asked.which != finger.which );
             if ( !finger.isDead ) {
                 Move( whole, page, fromY );
             }

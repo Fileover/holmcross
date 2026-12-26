@@ -695,7 +695,7 @@ a card then, for the menu does not open while one is. In the full screen, and on
 (user, 2026-12-26), and leaving it leads back to the screen. They are the player's buttons for "Menu" and "Tools". Should one of them be START or L2 there, with which the title does something, another one that is free takes its place, and the line shows that. Both buttons are free on both screens. The choice of a save
 knows yes, no and the directions only. The title knows Start, and the way to the console's start with all six; every other button but Start is in its
 secret sequence of 24, but neither is the first of them: once a sequence has been begun the buttons are the game's, and it works as ever. In the main menu (user, 2026-12-26) square
-opens the save states from any icon, beside the icon that does it too, and its line stands below the icons; not while a window or the line of help is open. The line is put over the picture on its way
+opens the save states from any icon, beside the icon that does it too, and its line stands below the icons (not when the second screen has a button for them); not while a window or the line of help is open. The line is put over the picture on its way
 to the screen, as fast forward's sign is. It is gone while cards are read or a save loads, and is not on the game's own screens for saving, for loading from Options, and for the memory card.
 
 **The file** is `settings.txt` beside the memory cards (`port/sys/settings.c`). The command line wins over it, and it wins over the
@@ -1259,7 +1259,8 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
   It is at the top because "Back", "OK", "Menu" and "Tools" are at the foot of the pages: a thumb that wants one of those is far from "Quick load".
   - *Speed* does what the button for it does (`Forward_Toggle`, `BattleSpeed_Next`; where fast forward is "Off" a tap begins with 2x). *States* opens the page of the save states, above, where the controller or the pad works it.
   - *Quick save* and *Quick load* want a second tap on the same button within three seconds. After the first one the button has a broad orange edge and says "Again to save" or "Again to load". Anything else takes that back: another button, a tap elsewhere, a button of the controller that opens another page, the time. How a controller saves and loads is as it was.
-  - *Dark* is what would do nothing now, and it stays where it is: all four on the title, in a film and while a page of the port is open, "Quick save" where the game cannot be kept, "Quick load" as long as there is no quick save.
+  - *Dark* is what would do nothing now, and it stays where it is: all four on the logos, in a film and while a page of the port is open, "Quick save" where the game cannot be kept, "Quick load" as long as there is no quick save. On the title "States" is light, for a state can be loaded there.
+  - Where "States" is to be seen below, nothing above names the button for that page any more: not in the main menu, on the title and where a save is chosen (user, 2026-12-26). The button works on.
   - *The battery* has its picture, the per cent as a number, a bolt while it is charged, and is red from 15 % down. It is asked for every five seconds, and only while that screen shows something (`SDL_GetPowerInfo`, in `window.c`). A change neither wakes the screen nor keeps it awake. Where nothing is known its place is empty; `--battery=76,charging` says it for a test.
   - Without "Extra buttons" the bar is a thin one with the battery alone.
 - At both ends of the party's strip below a map are "Menu" and "Tools", which open these two when the main menu is below. They belong to "Extra buttons" too.

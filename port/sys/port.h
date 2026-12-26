@@ -811,6 +811,7 @@ int  Lower_Wait( unsigned milliseconds );           // window.c: until there is 
 
 unsigned StartLine_Look( unsigned held );           // the buttons now; without the two that open the settings and the save states there
 void StartLine_Draw( unsigned *dots, int row, int w, int h, int more, int by );
+int  StartLine_IsTitle( void );                     // the title waits, and the save states can be opened there
 
 /* ===== The button symbols (buttons.c), and the port's own drawings of them (buttonart.c) ===== */
 
