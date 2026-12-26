@@ -239,7 +239,7 @@ class Layer:
         if state not in self.made:
             if len(self.made) > 40:
                 self.made.clear()
-            self.made[state] = self.draw(*state).tobytes()
+            self.made = {state: self.draw(*state).tobytes()}
         return self.made[state]
 
     def draw(self, parts, fade, opened, divider):
@@ -286,11 +286,9 @@ class Text:
             longest = max(9 * len(heading), *(6 * len(line) for line in self.lines)) * STEP + 120
             self.wide = max(TEXT_W, -(-longest // 6) * 6)
             self.x = (W - self.wide) // 2
-        else:
-            self.y = 400
         room = (self.wide - 120) // STEP
         assert len(heading) * 9 <= room + 9 and all(len(line) * 6 <= room + 6 for line in self.lines), 'too long: %s %s' % (heading, self.lines)
-        self.y -= 72 * (len(self.lines) - 1)
+        self.y = 240 if layout == 'screens' else TEXT_Y - 72 * (len(self.lines) - 1)
 
 
 class Label:
@@ -386,6 +384,12 @@ def tune():
     return file
 
 
+def is_fresh(name):
+    """whether FRESH asks for this film anew: "1" for all, or the beginnings of names, as in FRESH="two states" """
+    wanted = os.environ.get('FRESH', '').split()
+    return wanted == ['1'] or any(name.startswith(w) for w in wanted)
+
+
 def record(name):
     """plays one of RUNS and keeps its film, unless that is there already"""
     run = script.RUNS[name]
@@ -395,7 +399,7 @@ def record(name):
     file = Path('port/media/%s.play' % run['play'])
     key = hashlib.sha1((text + file.read_text()).encode()).hexdigest()
     noted = Path('%s.key' % base)
-    if noted.exists() and noted.read_text() == key and not os.environ.get('FRESH'):
+    if noted.exists() and noted.read_text() == key and not is_fresh(name):
         return
     options = run.get('options', '')
     if '--mods=' not in options:
@@ -442,7 +446,7 @@ def compose(shot, sizes):
     """the pieces of a shot: NAME.2160.mp4 and NAME.1080.mp4"""
     texts = [vars(t) for t in shot.texts + shot.labels]
     stamp = [film_of(run).stat().st_mtime for some in shot.parts for run, _, _ in some]
-    key = hashlib.sha1(json.dumps([{k: v for k, v in vars(shot).items() if k not in ('texts', 'labels', 'begin', 'sound', 'loud')}, texts, stamp, Path(__file__).read_text()],
+    key = hashlib.sha1(json.dumps([{k: v for k, v in vars(shot).items() if k not in ('texts', 'labels', 'begin', 'sound', 'loud')}, texts, stamp, Path(__file__).read_text().split('# ===== Sound')[0]],
                                   default=str).encode()).hexdigest()
     noted = WORK / ('shot-%s.key' % shot.name)
     if noted.exists() and noted.read_text() == key + str(sizes):

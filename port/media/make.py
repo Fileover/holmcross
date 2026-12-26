@@ -2,6 +2,7 @@
 """make.py -- the pictures and films that show the port to people: for the page on GitHub, a post, a trailer
 
     build/orch/pc run ...  python3 port/media/make.py [NAME...]      in the image wildarms-media (port/docker/Dockerfile.media)
+    build/orch/pc run ...  python3 port/media/make.py trailer [NAME...]      the trailers, or only these of their shots: trailer.py, trailer_script.py
     python3 port/media/index.py FOLDER                               the page that shows them all, from the lists that this writes
 
 NAME picks scenes by the start of their names (scenes.py), "02" those of the second heading; without one, all of them. JOBS=2 runs so many
@@ -357,10 +358,10 @@ def make(scene):
 
 def main():
     wanted = sys.argv[1:]
-    if wanted and wanted[0].startswith('trailer'):
+    if wanted[:1] == ['trailer']:
         sys.modules['make'] = sys.modules[__name__]     # trailer.py takes this very module, with its WORK
         import trailer
-        return trailer.main([name for name in wanted if name != 'trailer' or len(wanted) > 1])
+        return trailer.main(wanted[1:])
     chosen = [s for s in scenes.SCENES if not wanted or any(s['name'].startswith(w) for w in wanted)]
     WORK.mkdir(parents=True, exist_ok=True)
     failed = []

@@ -1,14 +1,16 @@
-# trailer_maps.play -- a walk with the small map, then the large one and all of the place:  place.play's; route name
+# trailer_maps.play -- a walk with the small map, and the large one twice: with little of the place explored, and with more:  place.play's; route onward name
 include port/media/place.play
 record $name.film
 wait 40
 along $route
-wait 30
+wait 10
 press select
-wait 160
-press triangle
-wait 160
+wait 170
 press circle
-wait 40
+wait 20
+along $onward
+wait 20
+press select
+wait 200
 record
 stop
