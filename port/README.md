@@ -784,6 +784,10 @@ library: `Cd_Wait( 1 )` in `cd_file.c`, and the ones on `Cd_SectorsLeft` in `sys
   never count further than their arrays with the numbers they are started with. Those of `Fld_MoveLeader` do no
   harm: `hit` only decides something for the four straight directions, which set it, and `moveTarget` gets a target only from script commands, which never run between the two places that use
   `dx` and `dz`.
+- One of those the reading of step 4 had missed: `Btl_StepHealBlade` returns a variable that its step 2 does not set. Retail has an address there (`$fp` of `Btl_EffectModels`), and the effect goes on to
+  step 3, which takes the blade away. So had the 32-bit program by luck; the 64-bit one had 0, the effect ended, and the sword of Heal Blade stayed in the air until the battle was over (user, 2026-12-26).
+  Now it is 1 under `PORT`. All others of the 86 that GCC names at `-O2` were read again; no other step of an effect leaves its result unset. So that no such thing is missed again, the report of a
+  turn (`Fight_Report`) says when more models of effects are to be seen than before it, and `battles.py` fails then.
 - Places outside an array. A build whose arrays check themselves (`-fsanitize=bounds,shift,integer-divide-by-zero` on main and
   the battle overlays) ran nearly all battle tests: every hit is an index -1 or one too far whose address is worked out but not
   used, or that reads the same bytes of the disc's tables as the console does.
@@ -2559,7 +2563,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
   for sound, `filmtwins.c` for films, `mips.c` the interpreter of all three). The sound's files: see "Sound".
 - `port/rcheevos/`: the library of RetroAchievements, not ours and unchanged (`PORT.txt` says which version, and what was left out).
 - `port/stb/`: stb_vorbis, which reads Ogg Vorbis, not ours and unchanged as well (`PORT.txt`).
-- `port/sys/windows/`: what Windows does differently; see "For Windows". Its icon is drawn by `port/tools/makeicon.py`.
+- `port/sys/windows/`: what Windows does differently; see "For Windows". The icon, there and on every other system, is drawn by `port/tools/makeicon.py`: the name cut into sandstone, in the manner of the game's title (user, 2026-12-26). Letters and stone are our own, nothing of the game's picture is in it. Below 48 dots it is the first letter alone.
 - `port/wasm/`, `port/wasm.mk`: the 64-bit program; `inside/` is compiled for wasm like the rest of the port, `outside/` is what stands around the block; see "64 bits".
 - `port/tests/`: what the players do, and the scripts that run them.
 - `port/media/`: the pictures and films that show the port to people ("Pictures and films to show the port").

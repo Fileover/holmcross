@@ -16,6 +16,7 @@ linux)
     sh port/package/modding.sh "$out/modding"
     sed 's/32-bit C library/64-bit C library/' port/package/add-to-steam.sh > "$out/add-to-steam.sh"
     chmod +x "$out/add-to-steam.sh"
+    cp port/package/Holmcross.png "$out/"
     sed -e '1s/$/. 64-bit program/' -e 's/ It needs the 32-bit libraries that Steam needs\.//' port/package/README.txt > "$out/README.txt"
     ;;
 windows)
@@ -36,6 +37,7 @@ mac)
     cp -a /opt/package/mac/SDL2.framework "$app/Frameworks/"
     sed "s/@VERSION@/$(sh port/package/version.sh)/" port/package/mac/Info.plist > "$app/Info.plist"
     printf 'APPL????' > "$app/PkgInfo"
+    cp port/package/mac/Holmcross.icns "$app/Resources/"
     sed '/^Making the app/,/^$/d' port/package/README-mac.txt > "$out/README.txt"
     cp "$out/README.txt" "$app/Resources/"
     sh port/package/modding.sh "$app/Resources/modding"
