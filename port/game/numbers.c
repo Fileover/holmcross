@@ -12,7 +12,7 @@
 // Where: at its fighter, which may move, or the camera does. The game's own Btl_StackNums says where the numbers of a fighter begin; it runs once more
 // here, and what it writes is put back. The ones the game has are where it put them, and ours stand above those of the same fighter, the older the
 // higher. When a monster falls, or a fighter is gone, its number stays at that place in the world. A number that a newer one would
-// push out of the picture ends.
+// push out of the picture, or behind a message, ends.
 #include "common.h"
 #include "main/main.h"
 #include "main/btl_local.h"
@@ -46,7 +46,6 @@ typedef struct {
     s32         isKnown;                // place is
     double      place[3];               // in the world, in the last picture that had it
     s32         isPlaced;               // x, y and depth are of the last picture, or of this one after Place
-    s32         isShown;
     s32         x, y, depth;            // on the screen, y with the offset
     s32         went[2], hasBefore;
 } stay_t;
@@ -316,6 +315,12 @@ static void AllFeet( feet_t feet[FIGHTERS] )
     }
 }
 
+// What a newer number pushes higher than this could not be read any more.
+static s32 FirstRow( void )
+{
+    return btlMsgBox.state ? gameSettings.screenY + btlMsgBox.panel.rect.y + btlMsgBox.panel.rect.h : FIRST_ROW;
+}
+
 static void End( s32 i )
 {
     for ( count--; i < count; i++ ) {
@@ -366,12 +371,11 @@ static void Place( void )
                 foot->offset = stay->offset;
             }
             stay->y = foot->y + foot->offset - scale / 5 * foot->above;
-            if ( foot->above++ && stay->y + stay->num.y[0] * scale / 64 < FIRST_ROW ) {
+            if ( foot->above++ && stay->y + stay->num.y[0] * scale / 64 < FirstRow() ) {
                 End( i );
                 continue;
             }
         }
-        stay->isShown = stay->isPlaced;
         stay->went[0] = x - stay->x;
         stay->went[1] = y - stay->y;
     }
@@ -412,7 +416,7 @@ void Numbers_PutIn( void )
     entry = rootOts[displayState.buffer];
     entryWas = *entry;
     for ( i = count - 1; i >= 0; i-- ) {
-        if ( stays[i].isShown ) {
+        if ( stays[i].isPlaced ) {
             Draw( &stays[i], prims[i] );
         }
     }
@@ -526,7 +530,7 @@ cover_t *Numbers_Covers( cover_t *to, const cover_t *end )
         const btlNum_t  *num = &stays[i].num;
         s32             scale, left = num->x[0], right = left;
 
-        if ( !stays[i].isShown || num->count == 0 ) {
+        if ( !stays[i].isPlaced || num->count == 0 ) {
             continue;
         }
         for ( k = 0; k < num->count; k++ ) {
