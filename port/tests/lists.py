@@ -463,11 +463,10 @@ WHO_HAS = dict(arms=0, draws=1, spells=2)
 
 
 def on_last(what):
-    """for a list that has just opened: the cursor by a finger that stays on "Last used", and from the first row by the buttons; and down from there"""
+    """for a list that has just opened: where the cursor is with a finger on "Last used", down from there, up again, up once more, and down"""
     win = window('battle', what)
     look = 'show %s+%d:s2\n' % (win, CURSOR + 2)
-    first = 'press up\n' * 36 + 'press left\nwait 4\n' + look
-    return 'finger-lower last 0 40\nwait 6\n' + look + 'press down\nwait 6\n' + first + 'press up\nwait 6\n' + look + 'press up\nwait 6\n' + look + 'press down\nwait 6\n' + look
+    return 'finger-lower last 0 40\nwait 6\n' + look + 'press down\nwait 6\n' + look + 'press up\nwait 6\n' + look + 'press up\nwait 6\n' + look + 'press down\nwait 6\n' + look
 
 
 LEAVE = 'press circle\nwait 16\n'
@@ -484,7 +483,7 @@ def last():
         title = 'last-' + order
         memories = {what: bases[what] for what in slots}
         where = {what: [row[0] for row in expected(memories[what], what, order)] for what in slots}
-        text = opening('battle', 'arms', True) + 'shot-lower $name-none.png\nshow battleMenuWindows+%d:s2\npress up\nwait 6\nshow battleMenuWindows+%d:s2\n' % ((WINDOW * 3 + 38,) * 2)
+        text = opening('battle', 'arms', True) + to_first(expected(memories['arms'], 'arms', order), 'battle', 'arms') + 'shot-lower $name-none.png\nshow battleMenuWindows+%d:s2\npress up\nwait 6\nshow battleMenuWindows+%d:s2\n' % ((WINDOW * 3 + 38,) * 2)
         for what, slot in slots.items():            # one each
             if what != 'arms':
                 text += SKILLS
@@ -499,12 +498,13 @@ def last():
         text += DEFEND * 2 + 'menu\npoke gameState+0x42:1 = 0\nwait 8\npress cross\nuntil ring == 3 max 30\nwait 8\n'
         text += SKILLS + 'say see arms\n' + on_last('arms')
         text += 'finger-lower last\nwait 16\nfinger-lower card 0\nwait 12\nshow btlCtx@+8080:4\n'         # a tap on it, and on whom
-        text += SKILLS + 'finger-lower line 0\nwait 16\nfinger-lower back\nwait 16\nfinger-lower last\nwait 16\nfinger-lower yes\nwait 12\nshow btlCtx@+8552:4\n' + DEFEND
-        text += FIGHT + SKILLS + go([(slot,) for slot in where['arms']], 1, 'arms') + 'press cross\nwait 16\npress cross\nwait 12\n' + DEFEND * 2
+        text += SKILLS + 'finger-lower line 0\nwait 16\nfinger-lower back\nwait 16\nfinger-lower last\nwait 16\nfinger-lower card 0\nwait 12\nshow btlCtx@+8552:4\n' + DEFEND
+        text += FIGHT + SKILLS + to_first(expected(memories['arms'], 'arms', order), 'battle', 'arms') + go([(slot,) for slot in where['arms']], 4, 'arms') + 'press cross\nwait 16\npress cross\nwait 12\n' + DEFEND * 2
         text += FIGHT + SKILLS + 'finger-lower last 0 40\nwait 6\nshow battleMenuWindows+%d:s2\n' % (WINDOW * 3 + 38)
+        text += 'poke gameState+0x390:2 = 0\nwait 6\nshot-lower $name-dark.png\nshow windowStackDepth:s2\nfinger-lower last\nwait 16\nshow windowStackDepth:s2\n'     # it has no bullets now
         text += 'state take 0\nwait 20\n' + SKILLS + 'finger-lower last 0 40\nwait 6\nshow battleMenuWindows+%d:s2\n' % (WINDOW * 3 + 38)
         seen = write(title, text, *SMALL, *['--%s-order=%s' % (OPTIONS[what], order) for what in slots], limit=400)
-        found = [numbers(line)[0] for line in seen if ' = ' in line and not line.startswith('row')]
+        found = [numbers(line)[0] for line in seen if '= ' in line and not line.startswith('row')]
         assert found[0] == found[1], '%s: the button for up does something, and there is nothing yet: %s' % (title, found)
         want, at = [], 2
         for what in 'arms', 'draws', 'spells', 'arms':
@@ -514,11 +514,26 @@ def last():
             at += 5
         cmds = [(cmd & 0xF, cmd >> 16 & 0xFF) for cmd in found[at:at + 2]]
         assert cmds == [(3, slots['arms']), (3, slots['draws'])], '%s: the commands %s' % (title, cmds)
-        assert found[at + 2:] == [1, slots['arms']], '%s: after another one and a save state: %s' % (title, found[at + 2:])
+        assert found[at + 2] == 4 and found[-1] == slots['arms'], '%s: after another one and a save state: %s' % (title, found[at + 2:])
+        assert len(found) == at + 6 and found[at + 3] == found[at + 4], '%s: one without bullets was taken: %s' % (title, found[at + 2:])
 
     bases = dict(zip(slots, POOL.map(lambda what: base('battle', what, 'buttons'), slots)))
     list(POOL.map(one, ('game', 'name')))
     return 'an ARM, a Fast Draw and a spell'
+
+
+def turns():
+    """the lists of the three one after another, round and round: when one opens, the game still has the one before in memory"""
+    def one(job):
+        hand, order = job
+        text = opening('menu', 'arms', hand != 'own').rsplit('press cross', 1)[0]
+        text += ('press cross\nwait 20\npress circle\nwait 16\n' + ('press left\n' if hand != 'own' else 'press down\n')) * 7 + 'press circle\nwait 20\n' * 3
+        text += 'let bring : battleMenuRing:s2\nbattle kind group\nmenu\nheal lasting\n' + (FIGHT.replace('ring', 'bring') + (SKILLS + LEAVE + DEFEND) * 3) * 2
+        write('turns-%s-%s' % job, text, *(OWN if hand == 'own' else SMALL), *['--%s-order=%s' % (OPTIONS[what], order if order in ORDERS[what] else 'name') for what in OPTIONS])
+
+    jobs = [(hand, order) for hand in ('own', 'buttons') for order in ('name', 'newest', 'cost', 'kind', 'power')]
+    list(POOL.map(one, jobs))
+    return '%d ways' % len(jobs)
 
 
 def with_card(title, text, card, *options, **names):
@@ -551,7 +566,7 @@ def kept():
         text += 'poke gameState+%d:1 = %d\npoke gameState+%d:1 = 1\nwait 8\n' % (0x174 + slot, item, 0x274 + slot)
     arms = [slot for slot in range(8) if memory.byte('gameState', 0x374 + slot * 6) != 0xFF]
     text += 'poke gameState+%d:2 = 5\n' % (0x378 + arms[-1] * 6)
-    text += 'battle 350 5\n' + FIGHT + SKILLS + 'press down\n' * arms[-1] + 'press cross\nwait 16\npress cross\nwait 12\nfight max 9000\nwait 60\ninclude port/tests/seal.play\n'
+    text += 'battle 1 1\nmenu\nheal lasting\n' + FIGHT + SKILLS + 'press down\n' * arms[-1] + 'press cross\nwait 16\npress cross\nwait 12\nlet i = 3\nloop 6\n    try health i 1\n    let i = i + 1\nend\nfight max 9000\nwait 60\ninclude port/tests/seal.play\n'
     with_card('kept-save', text, card, *SMALL, slot=1, to=3)
     assert beside.exists(), 'there is no file beside the card'
 
@@ -567,9 +582,9 @@ def kept():
         look = 'show %s+%d:s2\n' % (win, CURSOR)
         text = load % 'mainMenuRing' + 'press triangle\nuntil ring == 1 max 60\nwait 30\npress cross\nwait 20\n' + 'press l2\n' * 14 + 'press up\npress left\nwait 4\n' + look
         text += 'press right\n' + look + 'press left\npress down\n' + look + 'shot-lower $name-items.png\n' + 'press circle\nwait 20\n' * 3
-        text += 'let bring : battleMenuRing:s2\nbattle 350 5\nmenu\nwait 8\npress cross\nuntil bring == 3 max 20\nwait 8\n' + SKILLS
+        text += 'let bring : battleMenuRing:s2\nbattle 1 1\nmenu\nwait 8\npress cross\nuntil bring == 3 max 20\nwait 8\n' + SKILLS
         text += 'poke battleMenuWindows+%d:2 = 0\nwait 6\npress up\nwait 6\nshow battleMenuWindows+%d:s2\nshot-lower $name-last.png\n' % ((WINDOW * 3 + 38,) * 2)
-        return [numbers(line)[0] for line in with_card('kept-' + name, text, copy, *SMALL, '--item-order=newest', *options, slot=3) if ' = ' in line]
+        return [numbers(line)[0] for line in with_card('kept-' + name, text, copy, *SMALL, '--item-order=newest', *options, slot=3) if '= ' in line]
 
     with_file, without = POOL.map(again, (('with', True, ()), ('without', False, ())))
     assert with_file == free[::-1] + [arms[-1]], 'with the file: %s, and not %s' % (with_file, free[::-1] + [arms[-1]])
@@ -577,7 +592,7 @@ def kept():
     return 'three items, and an ARM; %d bytes beside the card' % beside.stat().st_size
 
 
-CHECKS = [rows, chosen, toggle, off, trade, last, kept]
+CHECKS = [rows, chosen, toggle, off, trade, last, turns, kept]
 
 
 def main():

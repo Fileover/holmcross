@@ -142,6 +142,12 @@ static s32 IsEmpty( s32 list, s32 slot )
     return list == ORDERS_ITEMS || list == ORDERS_GEAR ? menuListCounts[slot] == 0 : menuListIds[slot] == NOTHING;
 }
 
+// When the list of a member opens, the game asks for its cursor before it has filled it: menuListIds is still that of the member before, and has numbers this kind does not.
+static s32 IsForeign( s32 list, s32 id )
+{
+    return ( list == ORDERS_ARMS && id >= 8 ) || ( list == ORDERS_DRAWS && id >= 32 ) || ( list == ORDERS_SPELLS && id >= SKILLS );
+}
+
 static const char *NameIn( s32 list, s32 slot )
 {
     s32 id = menuListIds[slot];
@@ -195,7 +201,10 @@ static void Sort( sorted_t *to )
         if ( IsEmpty( to->list, slot ) ) {
             continue;
         }
-        if ( to->order == BY_NAME ) {
+        if ( IsForeign( to->list, menuListIds[slot] ) ) {
+            sortNames[slot][0] = 0;
+            sortKeys[slot] = 0;
+        } else if ( to->order == BY_NAME ) {
             const char *name = NameIn( to->list, slot );
 
             while ( *name == ' ' ) {
