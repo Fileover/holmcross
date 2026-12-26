@@ -12,6 +12,7 @@ Above, nothing may move while the main menu is below. In a battle the ring of ic
     menu        every way in the main menu and the tools, with a finger
     wide        the same at 16:9 and with fast forward
     small       and on a second screen of 640 x 480
+    port        the port's own pages: from the main menu's icons and Options, from each other, and from the bar on a map
     battle      every way in a battle's menu, with a finger
     buttons     the main menu and a battle's menu with the buttons
 
@@ -20,6 +21,7 @@ What it writes goes to build/port/ways/ (never into git): the log, and of a way 
 import hashlib
 import os
 import re
+import shutil
 import sys
 import threading
 import zlib
@@ -31,7 +33,7 @@ import lower                                        # noqa: E402
 from lower import FOUR, ON, POOL                    # noqa: E402
 
 OUT = Path('build/port/ways')
-MOVES = 'open', 'close', 'open-tools', 'open-tools-2', 'close-tools', 'tool-given'      # the field above stops, or goes on
+MOVES = 'open', 'close', 'port-open', 'port-close', 'open-tools', 'open-tools-2', 'close-tools', 'tool-given'      # the field above stops, or goes on
 GLOWS = 0.03                                        # of the picture: two icons of the ring, one that glows no longer and one that begins
 
 
@@ -140,6 +142,11 @@ def small():
     return ways('small', 'ways', '--second=640x480', '--second-screen')
 
 
+def port():
+    shutil.rmtree(OUT / 'states', ignore_errors=True)
+    return ways('port', 'waysport', *ON, '--states=%s' % (OUT / 'states'), '--mods=port/mods') + '; and ' + ways('port-small', 'waysport', '--second=640x480', '--second-screen')
+
+
 def battle():
     return ways('battle', 'waysbattle', *ON, is_battle=True, **FOUR)
 
@@ -148,7 +155,7 @@ def buttons():
     return ways('buttons0', 'waysbuttons', *ON, battle=0, **FOUR) + '; and ' + ways('buttons1', 'waysbuttons', *ON, is_battle=True, battle=1, **FOUR)
 
 
-CHECKS = [menu, wide, small, battle, buttons]
+CHECKS = [menu, wide, small, port, battle, buttons]
 
 
 def main():

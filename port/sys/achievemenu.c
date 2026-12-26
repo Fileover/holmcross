@@ -2,6 +2,9 @@
 //                  and "RetroAchievements" in the settings: on and off, and who is logged in
 //
 // Nothing here waits for the server: a question goes on its way, and the page shows what has come of it.
+//
+// On the second screen (menuview.h) a name and a password are typed on a real keyboard, or on Android's own, which comes by itself. For whoever has neither there is still the
+// drawn one of typing.c, above.
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -25,6 +28,9 @@ static int          rowCount, row;
 static int          sure;                       // "Log out" has been picked once
 
 static char         name[40], password[130];
+static int          usesDrawn;                  // the drawn keyboard, for typing below
+enum { DEED_DRAWN, DEED_NEXT, TYPING_DEEDS };   // below: the buttons then,
+static int          typingDeed;                 // and which of them the cursor is on
 
 static const achieveOne_t   *list;
 static int                  listCount, listRow, listTop;
@@ -82,7 +88,9 @@ static int PressMain( unsigned pressed )
         return STATES_BACK;
     }
     if ( by ) {
-        row = ( row + by + rowCount ) % rowCount;
+        int all = rowCount - SetMenu_IsBelow();             // there "Back" is not in the list
+
+        row = ( row + by + all ) % all;
         sure = 0;
         Sound_Blip( TONE_MOVE );
         return STATES_STAY;
@@ -98,6 +106,8 @@ static int PressMain( unsigned pressed )
     Sound_Blip( TONE_CHANGE );
     if ( rows[row] == ROW_LOG_IN ) {
         view = NAME;
+        usesDrawn = 0;
+        typingDeed = DEED_NEXT;
         Typing_Open( "Your name at RetroAchievements", name, sizeof( name ), 0, "Next" );
     } else if ( rows[row] == ROW_LOG_OUT ) {
         if ( sure ) {
@@ -108,10 +118,38 @@ static int PressMain( unsigned pressed )
     return STATES_STAY;
 }
 
+static void EndTyping( int does );
+
+// Without the drawn keys: only the letters of a keyboard, and the buttons at the bottom.
+static void PressTypingBelow( unsigned pressed )
+{
+    if ( Typing_Letters() ) {
+        typingDeed = DEED_NEXT;
+    }
+    if ( pressed & ( BUTTON_LEFT | BUTTON_RIGHT ) ) {
+        typingDeed = !typingDeed;
+        Sound_Blip( TONE_MOVE );
+    } else if ( pressed & BUTTON_CROSS && typingDeed == DEED_DRAWN ) {
+        usesDrawn = 1;
+        Sound_Blip( TONE_CHANGE );
+    } else if ( pressed & BUTTON_CIRCLE ) {
+        EndTyping( TYPING_BACK );
+    } else if ( pressed & ( BUTTON_CROSS | BUTTON_START ) ) {
+        EndTyping( Typing_GoOn() );
+    }
+}
+
 static void PressTyping( unsigned pressed )
 {
-    int does = Typing_Press( pressed );
+    if ( SetMenu_IsBelow() && !usesDrawn ) {
+        PressTypingBelow( pressed );
+    } else {
+        EndTyping( Typing_Press( pressed ) );
+    }
+}
 
+static void EndTyping( int does )
+{
     if ( does == TYPING_GOES_ON ) {
         return;
     }
@@ -275,6 +313,163 @@ static void WriteDetails( const achieveOne_t *one, char *text, int size )
     } else if ( one->isEarned || one->isUnsupported || *one->progress ) {
         snprintf( text + i, size - i, " %s", one->isEarned ? "Earned" : one->isUnsupported ? "Not possible here" : one->progress );
     }
+}
+
+/* ===== The same pages below (port/sys/lowerport.c) ===== */
+
+static void ReadMain( viewPage_t *to )
+{
+    const char *const *lines;
+
+    MakeRows();
+    lines = HelpOf( rows[row] );
+    to->which = 1100;
+    snprintf( to->title, sizeof( to->title ), "RetroAchievements" );
+    to->count = rowCount;                       // instead of "Back", which has its place, there is how it stands
+    to->row = row;
+    snprintf( to->help, sizeof( to->help ), "%s %s", lines[0], lines[1] );
+}
+
+static void ReadMainItem( int i, viewItem_t *to )
+{
+    achieveLook_t   look;
+    int             n = 0;
+
+    snprintf( to->name, sizeof( to->name ), "%s", NameOf( rows[i] ) );
+    if ( rows[i] == ROW_SWITCH ) {
+        to->kind = VIEW_SWITCH;
+        to->value = achievements;
+    } else if ( rows[i] != ROW_BACK ) {
+        to->kind = VIEW_PRESS;
+        to->isArmed = i == row && sure;
+        snprintf( to->word, sizeof( to->word ), to->isArmed ? "Press again" : "" );
+    } else {
+        to->kind = VIEW_TEXT;
+        Achieve_Look( &look );
+        if ( achievements && *look.name ) {
+            n = snprintf( to->text, sizeof( to->text ), "Logged in as %.20s\n", look.name );
+        }
+        if ( achievements ) {
+            WriteState( &look, to->text + n, sizeof( to->text ) - n );
+            n = strlen( to->text );
+            snprintf( to->text + n, sizeof( to->text ) - n, "%s", look.waits ? "\nNot everything has been sent yet." : "" );
+        }
+    }
+}
+
+static int ChooseMain( int i )
+{
+    row = i;
+    sure = 0;
+    Sound_Blip( TONE_MOVE );
+    return STATES_STAY;
+}
+
+static int PressMainItem( int i )
+{
+    sure = sure && i == row;
+    row = i;
+    return PressMain( BUTTON_CROSS );
+}
+
+static int SetMain( int i, int value )
+{
+    return value == achievements ? STATES_STAY : PressMainItem( i );
+}
+
+static void ReadTyping( viewPage_t *to )
+{
+    static const char *const names[TYPING_DEEDS] = { "Other keys", "Next" };
+    int                      i;
+
+    to->which = view == NAME ? 1101 : 1102;
+    snprintf( to->title, sizeof( to->title ), "Log in" );
+    to->count = 1;
+    to->row = -1;
+    snprintf( to->help, sizeof( to->help ), "Type it on the keyboard. Without one: \"Other keys\", above." );
+    to->helpLines = 2;
+    to->deedCount = TYPING_DEEDS;
+    for ( i = 0; i < TYPING_DEEDS; i++ ) {
+        to->deeds[i].name = i == DEED_NEXT && view == PASSWORD ? "Log in" : names[i];
+        to->deeds[i].isChosen = typingDeed == i;
+    }
+    to->deeds[DEED_NEXT].isDark = !*( view == NAME ? name : password );
+}
+
+// The password is never more than stars, here as on the drawn keyboard.
+static void ReadTypingItem( int i, viewItem_t *to )
+{
+    (void)i;
+    to->kind = VIEW_LINE;
+    snprintf( to->name, sizeof( to->name ), "%s", Typing_Label() );
+    Typing_WriteLine( to->text, sizeof( to->text ) );
+}
+
+static int ChooseTyping( int i )
+{
+    (void)i;
+    Window_TakeText( 1 );                       // a finger on the line: Android's keyboard may have been sent away
+    return STATES_STAY;
+}
+
+static int DoTyping( int deed )
+{
+    typingDeed = deed;
+    PressTypingBelow( BUTTON_CROSS );
+    return STATES_STAY;
+}
+
+static void ReadList( viewPage_t *to )
+{
+    const achieveOne_t *one = listCount ? &list[listRow] : NULL;
+    char               details[80];
+    const char         *rest;
+
+    to->which = 1103;
+    snprintf( to->title, sizeof( to->title ), "Achievements" );
+    to->count = one ? listCount : 1;
+    to->row = one ? listRow : -1;
+    if ( one ) {
+        WriteCount( to->right, sizeof( to->right ) );
+        WriteDetails( one, details, sizeof( details ) );
+        rest = strchr( details, ' ' );          // without the points, which stand in the list
+        snprintf( to->help, sizeof( to->help ), "%s%s%s", rest ? rest + 1 : "", rest ? "\n" : "", one->text );
+        to->helpLines = 4;
+    } else if ( WayToList() ) {
+        snprintf( to->help, sizeof( to->help ), "%s", WayToList() );
+        to->helpLines = 4;
+    }
+}
+
+static void ReadListItem( int i, viewItem_t *to )
+{
+    if ( !listCount ) {
+        to->kind = VIEW_TEXT;
+        WriteNoList( to->text, sizeof( to->text ) );
+        return;
+    }
+    to->kind = VIEW_ACHIEVEMENT;
+    snprintf( to->name, sizeof( to->name ), "%s", list[i].title );
+    snprintf( to->word, sizeof( to->word ), "%d", list[i].points );
+    to->value = list[i].isEarned != 0;
+    to->isDark = list[i].isUnsupported;
+}
+
+static int ChooseOne( int i )
+{
+    listRow = i;
+    listTop = listRow < listTop ? listRow : listRow >= listTop + LIST_ROWS ? listRow - LIST_ROWS + 1 : listTop;
+    Sound_Blip( TONE_MOVE );
+    return STATES_STAY;
+}
+
+const menuView_t *AchieveMenu_View( void )
+{
+    static const menuView_t main = { ReadMain, ReadMainItem, NULL, ChooseMain, PressMainItem, SetMain, NULL };
+    static const menuView_t typing = { ReadTyping, ReadTypingItem, NULL, ChooseTyping, ChooseTyping, NULL, DoTyping };
+    static const menuView_t ones = { ReadList, ReadListItem, NULL, ChooseOne, ChooseOne, NULL, NULL };
+
+    return view == LIST ? &ones : view == MAIN ? &main : usesDrawn ? NULL : &typing;
 }
 
 /* ===== Drawing ===== */

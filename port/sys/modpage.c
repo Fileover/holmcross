@@ -80,7 +80,9 @@ static void MakeRows( void )
     if ( Mods_AreOthers() ) {
         AddRow( ROW_ANEW, 0 );
     }
-    AddRow( ROW_BACK, 0 );
+    if ( !SetMenu_IsBelow() ) {                 // there it has a place of its own
+        AddRow( ROW_BACK, 0 );
+    }
     column = name + 2 > FIRST_VALUE ? name + 2 : FIRST_VALUE;
     column = column + value + 1 > LETTERS ? name + 2 : column;
     column = column + value + 1 > LETTERS ? 0 : column;
@@ -254,15 +256,22 @@ void ModPage_Rest( void )
     Preview( NULL );
 }
 
+static void Choose( int value )
+{
+    int option = rows[row].of;
+
+    Mods_Choose( number, option, value );
+    Sound_Blip( TONE_CHANGE );
+    restIn = REST;
+    wantsToHear = MusicOf( option, -1 ) != NULL;
+}
+
 static void Change( int by )
 {
     mod_t   *of = Mods_Get( number );
     int     option = rows[row].of, count = of->text->options[option].count;
 
-    Mods_Choose( number, option, ( of->chosen[option] + by + count ) % count );
-    Sound_Blip( TONE_CHANGE );
-    restIn = REST;
-    wantsToHear = MusicOf( option, -1 ) != NULL;
+    Choose( ( of->chosen[option] + by + count ) % count );
 }
 
 static void Switch( void )
@@ -454,6 +463,139 @@ static void WriteHelp( char *text, int size )
     }
 }
 
+// What the title bar has at its right. hasButton: with the picture of the one that does it
+static void MakeRight( char *text, int size, int *hasButton )
+{
+    int state = PreviewState();
+
+    *text = 0;
+    *hasButton = 0;
+    if ( state == PREVIEW_PLAYS || state == PREVIEW_OVER ) {
+        snprintf( text, size, "stop" );
+        *hasButton = 1;
+    } else if ( state == PREVIEW_FAILED ) {
+        snprintf( text, size, "It cannot be played" );
+    } else if ( Made_Say( text, size ) || state == PREVIEW_WAITS ) {
+        if ( !*text ) {
+            snprintf( text, size, "One moment" );
+        }
+    } else if ( rows[row].kind == ROW_OPTION && MusicOf( rows[row].of, -1 ) ) {
+        snprintf( text, size, "listen" );
+        *hasButton = 1;
+    }
+}
+
+/* ===== The same page below (port/sys/lowerport.c) ===== */
+
+static int IsMusic( int i )
+{
+    return rows[i].kind == ROW_OPTION && MusicOf( rows[i].of, -1 );
+}
+
+static void ReadPage( viewPage_t *to )
+{
+    int hasButton, state = PreviewState(), lines, i;
+
+    to->which = 1300;
+    Mods_NameFor( Mods_Get( number ), to->title, sizeof( to->title ) );
+    Achieve_Letters( to->title, sizeof( to->title ), to->title );
+    MakeRight( to->right, sizeof( to->right ), &hasButton );
+    if ( hasButton ) {
+        *to->right = 0;                         // the button at the bottom says it
+    }
+    to->title[*to->right ? 22 : 40] = 0;
+    to->count = rowCount;
+    to->row = row;
+    HelpOfMod( to->help, sizeof( to->help ) );  // what is wrong with it may take more lines, and then it has them for every row
+    lines = strlen( to->help );
+    WriteHelp( to->help, sizeof( to->help ) );
+    Achieve_Letters( to->help, sizeof( to->help ), to->help );
+    for ( i = 0; i < rowCount && !IsMusic( i ); i++ ) {
+    }
+    if ( i < rowCount ) {
+        to->helpLines = 2;
+        to->deedCount = 1;
+        to->deeds[0].name = state == PREVIEW_PLAYS || state == PREVIEW_OVER ? "Stop" : "Listen";
+        to->deeds[0].isDark = !IsMusic( row ) && *to->deeds[0].name == 'L';
+    }
+    lines = lines / ( to->deedCount ? 38 : 24 ) + 1;
+    to->helpLines = lines > 7 ? 7 : lines > to->helpLines ? lines : to->helpLines;
+}
+
+static void ReadRow( int i, viewItem_t *to )
+{
+    const mod_t *of = Mods_Get( number );
+
+    WriteName( i, to->name, sizeof( to->name ) );
+    to->kind = rows[i].kind == ROW_HEADING ? VIEW_HEADING : rows[i].kind == ROW_ON ? VIEW_SWITCH : VIEW_PRESS;
+    to->value = rows[i].kind == ROW_ON && of->isOn;
+    to->isArmed = rows[i].kind == ROW_ANEW && sure;
+    if ( rows[i].kind == ROW_OPTION ) {
+        const modOption_t *option = &of->text->options[rows[i].of];
+
+        to->value = of->chosen[rows[i].of];
+        to->most = option->count - 1;
+        to->kind = VIEW_CHOICE;
+        if ( option->isSwitch ) {
+            to->kind = VIEW_SWITCH;
+        }
+    }
+}
+
+static void WriteValue( int i, int value, char *to, int size )
+{
+    Achieve_Letters( to, size, Mods_Get( number )->text->options[rows[i].of].values[value] );
+}
+
+static int ChooseRow( int i )
+{
+    if ( i != row ) {
+        ModPage_Rest();                         // which may take "Begin anew" away; it is one of the last
+        sure = 0;
+        GoTo( i < rowCount ? i : rowCount - 1 );
+    }
+    *said = 0;
+    Sound_Blip( TONE_MOVE );
+    return MODPAGE_STAYS;
+}
+
+static int PressRow( int i )
+{
+    ChooseRow( i );
+    return i == row ? Press() : MODPAGE_STAYS;
+}
+
+static int SetRow( int i, int value )
+{
+    const mod_t *of = Mods_Get( number );
+
+    ChooseRow( i );
+    if ( i != row ) {
+        return MODPAGE_STAYS;
+    }
+    if ( rows[i].kind == ROW_ON ) {
+        if ( value != of->isOn ) {
+            Switch();
+        }
+    } else if ( value != of->chosen[rows[i].of] || MusicOf( rows[i].of, -1 ) ) {        // the same one again is heard again
+        Choose( value );
+    }
+    return MODPAGE_STAYS;
+}
+
+static int Do( int deed )
+{
+    (void)deed;
+    *said = 0;
+    if ( IsMusic( row ) ) {
+        return Press();
+    }
+    Preview( NULL );
+    return MODPAGE_STAYS;
+}
+
+const menuView_t modPageView = { ReadPage, ReadRow, WriteValue, ChooseRow, PressRow, SetRow, Do };
+
 /* ===== Drawing ===== */
 
 static void DrawValue( int y, const char *text, int isChosen )
@@ -515,28 +657,6 @@ void ModPage_Draw( int frame )
     }
     Achieve_Letters( letters, sizeof( letters ), text );
     SetMenu_DrawLines( LIST_X + 10, HELP_Y + 8, second ? 1 : 2, HELP_LINE, letters );
-}
-
-// What the title bar has at its right. hasButton: with the picture of the one that does it
-static void MakeRight( char *text, int size, int *hasButton )
-{
-    int state = PreviewState();
-
-    *text = 0;
-    *hasButton = 0;
-    if ( state == PREVIEW_PLAYS || state == PREVIEW_OVER ) {
-        snprintf( text, size, "stop" );
-        *hasButton = 1;
-    } else if ( state == PREVIEW_FAILED ) {
-        snprintf( text, size, "It cannot be played" );
-    } else if ( Made_Say( text, size ) || state == PREVIEW_WAITS ) {
-        if ( !*text ) {
-            snprintf( text, size, "One moment" );
-        }
-    } else if ( rows[row].kind == ROW_OPTION && MusicOf( rows[row].of, -1 ) ) {
-        snprintf( text, size, "listen" );
-        *hasButton = 1;
-    }
 }
 
 int ModPage_TitleRoom( void )

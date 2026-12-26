@@ -1,7 +1,7 @@
 // lowerpad.c -- the second screen as a pad: the cross of a controller, "OK", "Back" and the two that turn pages, for a finger
 //
-// It is there while a page is open above that has to be looked at there: the port's own (settings, save states, achievements, mods), and of the game's Options the
-// screen saver, the place of the picture, the buttons, the icons and the windows. While "Main menu" is "Second screen", that is; and it stays until such a page closes,
+// It is there while a page is open above that has to be looked at there: of the game's Options the screen saver, the place of the picture, the icons and the windows,
+// the maps, and the drawn keyboard. The port's own pages are below themselves (lowerport.c). While "Main menu" is "Second screen", that is; and it stays until such a page closes,
 // even when that is changed on it.
 //
 // A button counts for as long as a finger is on it, and goes to whoever asks for the controller, as the button that has this part there (Input_Buttons,

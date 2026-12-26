@@ -18,6 +18,7 @@ finger-lower line 0                             # one is held meanwhile
 wait 8
 shot $name-list.png
 shot-lower $name-list-lower.png
+let below = 1
 include port/tests/lower/switch.play
 shot $name-above.png
 shot-lower $name-above-lower.png
@@ -32,7 +33,10 @@ press circle                                    # it is held no longer
 wait 8
 press down
 wait 8
+let below = 0
 include port/tests/lower/switch.play
+press circle                                    # the page is below now, in its group
+wait 12
 shot $name-again.png
 shot-lower $name-again-lower.png
 finger-lower trade
@@ -44,6 +48,7 @@ wait 12
 if first == a
     fail a finger does nothing any more
 end
+let below = 1
 include port/tests/lower/switch.play
 press circle
 wait 20

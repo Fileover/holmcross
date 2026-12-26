@@ -13,6 +13,7 @@
 #include <string.h>
 #include <time.h>
 #include "port.h"
+#include "../include/controller.h"
 #include "setmenu.h"
 #include "statefile.h"
 
@@ -181,7 +182,7 @@ static int CanDo( int what )
     return what == LOAD ? !wrong : what == OVERWRITE ? !cannot : 1;
 }
 
-// The quick save has no "Overwrite": it is only ever what its button has made.
+// The quick save has no "Overwrite": it is only ever what its button has made. "Back" is there above only: below it has a place of its own.
 static void Pick( void )
 {
     const stateFile_t *file = FileOn( row );
@@ -192,13 +193,16 @@ static void Pick( void )
         choices[choiceCount++] = OVERWRITE;
     }
     choices[choiceCount++] = DELETE;
-    choices[choiceCount++] = BACK;
+    choice = file->wrong ? choiceCount - 1 : 0;
+    if ( !SetMenu_IsBelow() ) {
+        choices[choiceCount++] = BACK;
+    }
     isPicked = 1;
     sure = 0;
-    choice = file->wrong ? choiceCount - 2 : 0;
 }
 
-static int PressChoice( void )
+// asks: loading wants a second press too, as from a finger, which is less sure than a button.
+static int PressChoice( int asks )
 {
     const stateFile_t   *file = FileOn( row );
     int                 what = choices[choice];
@@ -213,7 +217,7 @@ static int PressChoice( void )
         isPicked = 0;
         return STATES_STAY;
     }
-    if ( what == LOAD && ( sure || !file->otherMods ) ) {
+    if ( what == LOAD && ( sure || !( file->otherMods || asks ) ) ) {
         wrong = StateFile_Read( file->number, &body );
         if ( wrong ) {
             SayWrong( "It cannot be loaded:", wrong );
@@ -241,9 +245,28 @@ static int PressChoice( void )
     return STATES_STAY;
 }
 
+static void SaveNew( void )
+{
+    int number = cannot ? 0 : StateFiles_Free();
+
+    Sound_Blip( number ? TONE_CHANGE : TONE_NO );
+    if ( number ) {
+        Write( number );
+    }
+}
+
+void StateMenu_PutDown( void )
+{
+    isPicked = sure = 0;
+}
+
 int StateMenu_Press( unsigned pressed )
 {
     int by = pressed & BUTTON_UP ? -1 : pressed & BUTTON_DOWN ? 1 : 0;
+
+    if ( SetMenu_IsBelow() && isPicked && !by ) {           // there they stand beside each other
+        by = pressed & BUTTON_LEFT ? -1 : pressed & BUTTON_RIGHT ? 1 : 0;
+    }
 
     if ( pressed ) {
         *said = 0;
@@ -265,24 +288,19 @@ int StateMenu_Press( unsigned pressed )
         GoTo( SetMenu_PageJump( row, pressed & ( BUTTON_LEFT | BUTTON_L1 ) ? -1 : 1, RowCount(), VISIBLE ) );
         Sound_Blip( TONE_MOVE );
     } else if ( pressed & BUTTON_CROSS && isPicked ) {
-        return PressChoice();
+        return PressChoice( 0 );
     } else if ( pressed & BUTTON_CROSS && FileOn( row ) ) {
         Pick();
         Sound_Blip( TONE_CHANGE );
     } else if ( pressed & BUTTON_CROSS && row == QUICK ) {
         Sound_Blip( TONE_NO );
     } else if ( pressed & BUTTON_CROSS ) {
-        int number = cannot ? 0 : StateFiles_Free();
-
-        Sound_Blip( number ? TONE_CHANGE : TONE_NO );
-        if ( number ) {
-            Write( number );
-        }
+        SaveNew();
     }
     return STATES_STAY;
 }
 
-/* ===== Drawing ===== */
+/* ===== What there is to read ===== */
 
 static const char *NameOf( const stateFile_t *file )
 {
@@ -297,6 +315,179 @@ static const char *NameOf( const stateFile_t *file )
     snprintf( name, sizeof( name ), "State %d", file->number );
     return name;
 }
+
+// What there is to read about the row, or the choice, under the cursor.
+static void WriteHelp( char *text, int size )
+{
+    static const char *const    help[CHOICES] = {
+        [LOAD] = "The game goes on from there. What you have not saved is lost.",
+        [OVERWRITE] = "The game as it is now takes the place of this state.",
+        [DELETE] = "This state is gone then.",
+        [BACK] = "Back to the list."
+    };
+    const stateFile_t           *file = FileOn( row );
+    const char                  *wrong = file ? file->wrong : NULL;
+    int                         what = isPicked ? choices[choice] : BACK;
+
+    if ( *said ) {
+        snprintf( text, size, "%s", said );
+    } else if ( isPicked && !CanDo( what ) ) {
+        snprintf( text, size, "%s %s", what == LOAD ? "It cannot be loaded:" : "There can be no state now:", what == LOAD ? wrong : cannot );
+    } else if ( isPicked && what == LOAD && file->otherMods ) {
+        snprintf( text, size, "Other mods were on then. Some of the game stays as it was with those." );
+    } else if ( isPicked ) {
+        snprintf( text, size, "%s", help[what] );
+    } else if ( wrong ) {
+        snprintf( text, size, "%s%s You can delete it.", wrong, wrong[strlen( wrong ) - 1] == '.' ? "" : "." );
+    } else if ( row == QUICK ) {
+        snprintf( text, size, "%s", !file ? "None yet. Its button makes one while you play."
+                                          : "Only its button makes a new one, in its place." );
+    } else if ( file ) {
+        snprintf( text, size, "Load it, overwrite it or delete it." );
+    } else if ( cannot ) {
+        snprintf( text, size, "There can be no state now: %s", cannot );
+    } else if ( count == STATE_FILES ) {
+        snprintf( text, size, "There is no room for another. Overwrite one, or delete one." );
+    } else {
+        snprintf( text, size, "Saves the game as it is now. You can load it at any time." );
+    }
+}
+
+/* ===== The same page below (port/sys/lowerport.c) ===== */
+
+// The two headings are things there: above the quick save, and above the player's own.
+#define ITEM_OF( row )  ( ( row ) == QUICK ? 1 : ( row ) + 2 )
+#define ROW_OF( item )  ( ( item ) == 1 ? QUICK : ( item ) - 2 )
+
+static void ReadPage( viewPage_t *to )
+{
+    static const char *const    names[CHOICES] = { "Load", "Overwrite", "Delete", "Back" }, *const again[CHOICES] = { "to load", "to save", "to delete" };
+    const stateFile_t           *file = FileOn( row );
+    int                         i;
+
+    to->which = 1000;
+    snprintf( to->title, sizeof( to->title ), "Save states" );
+    to->count = ITEM_OF( RowCount() );
+    to->row = ITEM_OF( row );
+    to->helpLines = 2;
+    WriteHelp( to->help, sizeof( to->help ) );
+    if ( row == NEW ) {
+        to->deedCount = 1;
+        to->deeds[0].name = "Save";
+        to->deeds[0].isDark = cannot || count == STATE_FILES;
+    }
+    for ( i = LOAD; file && i <= DELETE; i++ ) {
+        if ( i != OVERWRITE || row != QUICK ) {
+            int isIt = isPicked && choices[choice] == i;
+
+            to->deeds[to->deedCount].name = names[i];
+            to->deeds[to->deedCount].again = again[i];
+            to->deeds[to->deedCount].isDark = !CanDo( i );
+            to->deeds[to->deedCount].isChosen = isIt;
+            to->deeds[to->deedCount++].isArmed = isIt && sure;
+        }
+    }
+}
+
+static void WriteMoment( const stateFile_t *file, char *to, int size )
+{
+    const moment_t  *moment = &file->moment;
+    time_t          keptAt = file->keptAt;
+    char            levels[24] = "", at[24];
+    int             i, n = 0;
+
+    for ( i = 0; i < 3; i++ ) {
+        if ( moment->levels[i] ) {
+            n += snprintf( &levels[n], sizeof( levels ) - n, "%s%d", n ? ", " : "LV ", moment->levels[i] );
+        }
+    }
+    strftime( at, sizeof( at ), "%d %b %H:%M", localtime( &keptAt ) );
+    n = snprintf( to, size, "%s%s", levels, *levels ? ", " : "" );
+    n += moment->inBattle ? snprintf( to + n, size - n, "in a battle" ) : snprintf( to + n, size - n, "%d Gella", moment->gella );
+    snprintf( to + n, size - n, "\nPlayed %d:%02d, %s", moment->seconds / 3600, moment->seconds / 60 % 60, at );
+}
+
+static void ReadItem( int item, viewItem_t *to )
+{
+    int                 at = ROW_OF( item ), number = quickSaveButtons[0] ? quickSaveButtons[0] : quickSaveButtons[1];
+    const stateFile_t   *file = FileOn( at );
+
+    if ( item == 0 || item == 2 ) {
+        to->kind = VIEW_HEADING;
+        snprintf( to->name, sizeof( to->name ), item ? "Saved by you" : "Quick save" );
+        to->buttons[0] = item ? 0 : number;
+        if ( item ) {
+            snprintf( to->word, sizeof( to->word ), "%d of %d", count, STATE_FILES );
+        }
+        return;
+    }
+    to->kind = VIEW_STATE;
+    to->isSpecial = at == QUICK;
+    if ( at == NEW ) {
+        snprintf( to->name, sizeof( to->name ), "Save new state" );
+        to->isDark = cannot || count == STATE_FILES;
+        file = cannot ? NULL : &ofNow;
+    } else if ( !file ) {
+        snprintf( to->name, sizeof( to->name ), "No quick save" );
+        to->isDark = 1;
+    } else {
+        snprintf( to->name, sizeof( to->name ), "%s", at == QUICK && file->moment.place[0] ? file->moment.place : NameOf( file ) );
+        to->isDark = file->wrong != NULL;
+    }
+    if ( file && file->wrong ) {
+        snprintf( to->text, sizeof( to->text ), "%s", file->wrong );
+    } else if ( file ) {
+        WriteMoment( file, to->text, sizeof( to->text ) );
+        to->picture = file->pictureW && file->pictureH ? file->picture : NULL;
+        to->pictureW = file->pictureW;
+        to->pictureH = file->pictureH;
+        to->stamp = file->keptAt ^ file->number << 24;
+    } else {
+        snprintf( to->text, sizeof( to->text ), "%s", at == QUICK ? "Its button makes one while you play." : cannot );
+    }
+}
+
+static int Choose( int item )
+{
+    GoTo( ROW_OF( item ) );
+    *said = 0;
+    isPicked = sure = 0;
+    Sound_Blip( TONE_MOVE );
+    return STATES_STAY;
+}
+
+static int PressItem( int item )
+{
+    Choose( item );
+    return StateMenu_Press( BUTTON_CROSS );
+}
+
+static int Do( int deed )
+{
+    int isSame = isPicked && choice == deed;
+
+    if ( row == NEW ) {
+        *said = 0;
+        SaveNew();
+        return STATES_STAY;
+    }
+    if ( !FileOn( row ) ) {
+        return STATES_STAY;
+    }
+    *said = 0;
+    if ( !isPicked ) {
+        Pick();
+    }
+    if ( !isSame ) {
+        choice = deed;
+        sure = 0;
+    }
+    return PressChoice( 1 );
+}
+
+const menuView_t stateMenuView = { ReadPage, ReadItem, NULL, Choose, PressItem, NULL, Do };
+
+/* ===== Drawing ===== */
 
 // The party as on the game's save screen: each with a picture, the name the player gave and the level. How far down it went.
 static int DrawParty( const moment_t *moment, int x, int y )
@@ -340,43 +531,6 @@ static void DrawFile( const stateFile_t *file )
     SetMenu_DrawText( x, y + LINE_H, WHITE, moment->inBattle ? "In a battle" : text );
     strftime( text, sizeof( text ), "%d %b %H:%M", localtime( &keptAt ) );
     SetMenu_DrawText( x, y + 2 * LINE_H, WHITE, text );
-}
-
-// What there is to read about the row, or the choice, under the cursor.
-static void WriteHelp( char *text, int size )
-{
-    static const char *const    help[CHOICES] = {
-        [LOAD] = "The game goes on from there. What you have not saved is lost.",
-        [OVERWRITE] = "The game as it is now takes the place of this state.",
-        [DELETE] = "This state is gone then.",
-        [BACK] = "Back to the list."
-    };
-    const stateFile_t           *file = FileOn( row );
-    const char                  *wrong = file ? file->wrong : NULL;
-    int                         what = isPicked ? choices[choice] : BACK;
-
-    if ( *said ) {
-        snprintf( text, size, "%s", said );
-    } else if ( isPicked && !CanDo( what ) ) {
-        snprintf( text, size, "%s %s", what == LOAD ? "It cannot be loaded:" : "There can be no state now:", what == LOAD ? wrong : cannot );
-    } else if ( isPicked && what == LOAD && file->otherMods ) {
-        snprintf( text, size, "Other mods were on then. Some of the game stays as it was with those." );
-    } else if ( isPicked ) {
-        snprintf( text, size, "%s", help[what] );
-    } else if ( wrong ) {
-        snprintf( text, size, "%s%s You can delete it.", wrong, wrong[strlen( wrong ) - 1] == '.' ? "" : "." );
-    } else if ( row == QUICK ) {
-        snprintf( text, size, "%s", !file ? "None yet. Its button makes one while you play."
-                                          : "Only its button makes a new one, in its place." );
-    } else if ( file ) {
-        snprintf( text, size, "Load it, overwrite it or delete it." );
-    } else if ( cannot ) {
-        snprintf( text, size, "There can be no state now: %s", cannot );
-    } else if ( count == STATE_FILES ) {
-        snprintf( text, size, "There is no room for another. Overwrite one, or delete one." );
-    } else {
-        snprintf( text, size, "Saves the game as it is now. You can load it at any time." );
-    }
 }
 
 static void DrawHelp( void )

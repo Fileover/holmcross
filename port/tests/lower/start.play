@@ -20,10 +20,12 @@ end
 finger-lower states                             # a state can be loaded here
 wait 30
 shot $name-states.png
+shot-lower $name-states-lower.png
 press circle
 wait 30
 if step != 0
     fail the title is over
 end
 shot $name-after.png
+shot-lower $name-after-lower.png
 stop

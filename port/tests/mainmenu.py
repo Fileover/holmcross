@@ -29,8 +29,8 @@ OUT = Path('build/port/mainmenu')
 CHOSEN = bytes((0xFF, 0xE0, 0x70))
 SIZES = '1240x1080', '320x320', '640x480', '480x854', '1920x1080', '2160x1920'
 STAGES = 'one used', 'two traded', 'arranged', 'skills', 'not yet', 'equipped', 'plans and options', 'tools'
-WITH_CURSOR = 'icons', 'items', 'target', 'ways', 'whose', 'draws', 'spells', 'arms', 'equip', 'gear', 'auto', 'options', 'option', 'tools', 'end'
-WITHOUT = 'map', 'status', 'pad', 'settings'
+WITH_CURSOR = 'icons', 'items', 'target', 'ways', 'whose', 'draws', 'spells', 'arms', 'equip', 'gear', 'auto', 'options', 'option', 'tools', 'end', 'buttons', 'settings'
+WITHOUT = 'map', 'status', 'pad'
 WORLD = dict(toMap=0, toX=2800, toZ=1500, known=32767)
 
 
@@ -105,7 +105,7 @@ def pictures():
             assert (len(rows[0]) // 3, len(rows)) == (w, h), '%s, %s: %d x %d' % (size, name, len(rows[0]) // 3, len(rows))
             assert has_cursor(rows, by) == (name in WITH_CURSOR), '%s, %s: %s' % (size, name, 'nothing has the cursor' if name in WITH_CURSOR else 'something has the cursor')
             seen.setdefault(bytes(b''.join(map(bytes, rows))), []).append(name)
-        same = [names for names in seen.values() if len(names) > 1 and names != ['pad', 'settings']]
+        same = [names for names in seen.values() if len(names) > 1]
         assert not same, '%s: these are the same: %s' % (size, same)
 
     list(POOL.map(one, SIZES))

@@ -5,7 +5,7 @@
 // is at its foot: "Back", "OK", "Menu", "Tools". Whoever wants one of those is not to hit "Quick load".
 //
 //   "Speed"            what the Speed button does: fast forward on and off, in a battle the next speed. When fast forward is "Off" it becomes twice as fast
-//   "States"           opens the page of the save states, above
+//   "States"           opens the page of the save states
 //   "Quick save", "Quick load"     want a second tap on the same button within three seconds, and say so. A finger on anything else, another page or the time takes it back
 //
 // A button that would do nothing now is dark and stays where it is: all of them on the logos, in a film and while a page of the port is open; the quick

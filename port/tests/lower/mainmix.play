@@ -181,42 +181,46 @@ if ring != 1
     fail there is no way back
 end
 
-# the pages above, with the pad: Options, "Screen", and the port's own three
+# a page above, with the pad: Options, "Screen Svr"; and the port's own four, by finger and buttons
 finger-lower icon 7
 wait 16
+finger-lower line 3
+wait 40
+shot $name-saver.png
+shot-lower $name-pad-lower.png
+finger-lower key 0x2000
+until screens == 0 max 60
+wait 40
 finger-lower at 500 800 500 500 10
 wait 60
-finger-lower line 5
+finger-lower line 5                             # Screen
 wait 40
-shot $name-screen.png
-shot-lower $name-pad-lower.png
-finger-lower key 0x40                           # down
+press down
 wait 8
-finger-lower key 0x2000
+finger-lower leave
 wait 40
 finger-lower back
 wait 20
 loop 2
     finger-lower icon 6
-    until screens == 0 max 60
     wait 40
-    shot $name-states.png
-    finger-lower key 0x2000
+    shot-lower $name-states-lower.png
+    finger-lower leave
     wait 40
     finger-lower icon 8
     wait 40
-    finger-lower key 0x40
+    press down
     wait 8
-    finger-lower key 0x2000
+    press circle
     wait 40
 end
 finger-lower icon 5
 wait 40
-shot $name-achievements.png
-finger-lower key 0x2000
+shot-lower $name-achievements-lower.png
+finger-lower leave
 wait 40
 if ring != 1
-    fail the pages above do not come back to the menu
+    fail the pages do not come back to the menu
 end
 finger-lower back
 until running !& 4 max 60

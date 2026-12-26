@@ -36,7 +36,8 @@ typedef enum {
     ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)
     ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_TOOL,
     ON_MENU, ON_PARTY,                          // on the map: they open the main menu, and the tools
-    ON_KEY                                      // of the pad (lowerpad.c)
+    ON_KEY,                                     // of the pad (lowerpad.c)
+    ON_ROW, ON_VALUE, ON_DEED, ON_LEAVE         // of a page of the port's own (lowerport.c): one of its things, a value of it (thing << 8 | value), what can be done with it, "Back"
 } lowerOn_t;
 
 typedef struct {
@@ -63,7 +64,7 @@ typedef struct {
     lowerSpot_t (*At)( const lowerSheet_t *to, int x, int y );          // of what is shown now; NULL: a finger does nothing there
 } lowerPage_t;
 
-extern const lowerPage_t lowerTitlePage, lowerFieldPage, lowerBattlePage, lowerListPage, lowerMainPage, lowerPadPage;
+extern const lowerPage_t lowerTitlePage, lowerFieldPage, lowerBattlePage, lowerListPage, lowerMainPage, lowerPadPage, lowerPortPage;
 
 // lower.c
 lowerSpot_t Lower_At( const lowerPage_t *of, int x, int y );         // in the dots of the whole screen, of which a page has only a part
@@ -102,5 +103,27 @@ void LowerList_Drag( int by );                  // a finger draws the list so ma
 void LowerList_LetGo( float speed );            // and has let go: so many dots in a vertical blank
 int  LowerList_Stop( void );                    // 1: it was still going on by itself
 unsigned LowerList_Sum( int number );           // another one when something else stands in that place
+
+// A list that a finger moves, and that runs on a little when it is let go (lowerlist.c)
+typedef struct {
+    int     offset;                             // how far it has been moved up, in the screen's dots
+    float   speed, rest;                        // of one that runs on, and what is left of a dot
+    int     ranAt;                              // vertical blank
+} lowerRun_t;
+
+void LowerRun_LetGo( lowerRun_t *run, float with );
+int  LowerRun_Stop( lowerRun_t *run );          // 1: it was still going
+void LowerRun_On( lowerRun_t *run );            // until now
+
+// lowerport.c. Which page that is: port/include/menuview.h
+const struct menuView_s *LowerPort_View( void );    // NULL: none is to be here
+void LowerPort_Forget( void );
+int LowerPort_Chosen( void );                   // the chosen thing's number, for tests
+void LowerPort_Drag( int by );
+void LowerPort_LetGo( float speed );
+int  LowerPort_Stop( void );
+unsigned LowerPort_Sum( lowerSpot_t on );
+void LowerPort_Tap( lowerSpot_t on );
+void LowerPort_Hold( lowerSpot_t on );          // whoever stays on it
 
 #endif

@@ -2,6 +2,8 @@
 #ifndef SYS_MODPAGE_H
 #define SYS_MODPAGE_H
 
+#include "../include/menuview.h"
+
 enum { MODPAGE_STAYS, MODPAGE_BACK, MODPAGE_ABOUT, MODPAGE_ANEW };
 
 void ModPage_Open( int number );
@@ -11,5 +13,7 @@ void ModPage_Rest( void );                      // the page is left, for a while
 void ModPage_Draw( int frame );
 void ModPage_DrawRight( void );                 // what the title bar has for it...
 int  ModPage_TitleRoom( void );                 // ...and how many letters are left for the title
+
+extern const menuView_t modPageView;                 // the same page below. What a press there says is one of MODPAGE_*
 
 #endif

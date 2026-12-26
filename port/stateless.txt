@@ -45,6 +45,7 @@ port/sys/lowerbattle.c   the same
 port/sys/lowerlist.c     the same
 port/sys/lowermain.c     the same
 port/sys/lowermap.c      the same
+port/sys/lowerport.c     the same
 port/sys/lowertouch.c    a finger that lies on it now
 port/sys/leave.c         the state of a player who has gone away, and its file
 port/sys/log.c           for messages

@@ -1,0 +1,19 @@
+# account.play -- the drawn keyboard for who has none ("Other keys"), and back; the end of typing is a script made by achieve.py     slot=N name=PATH
+include port/tests/load.play
+wait 60
+press l3+r3
+wait 20
+finger-lower row 9
+wait 12
+finger-lower row 1                              # "Log in"
+wait 12
+shot-lower $name-line-lower.png
+shot $name-above.png
+finger-lower deed 0
+wait 12
+shot $name-keys.png
+shot-lower $name-keys-lower.png
+include build/port/lowerport/account-typing.play
+wait 20
+shot-lower $name-in-lower.png
+stop

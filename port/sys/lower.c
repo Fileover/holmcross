@@ -1,8 +1,8 @@
 // lower.c -- a second screen below the first, as the AYN Thor has it: what is on it, and how it gets there. An option, off at first
 //
 // The game knows nothing of it. While the party walks about it has the map, large (lowermap.c); in a battle the monsters, the menu of the battle and the
-// party (lowerbattle.c), or what one of its windows has to choose from (lowerlist.c); the main menu and the tools have pages too (lowermain.c), and what has to stay above
-// gets a pad below (lowerpad.c). On the title and while a film runs there is only the name. Above each of them, at the same place, is the bar with the buttons for the speed and the
+// party (lowerbattle.c), or what one of its windows has to choose from (lowerlist.c); the main menu and the tools have pages too (lowermain.c), and so have the port's own
+// (lowerport.c). What has to stay above gets a pad below (lowerpad.c). On the title and while a film runs there is only the name. Above each of them, at the same place, is the bar with the buttons for the speed and the
 // save states and with the battery (lowerbar.c); a page has the rest of the screen, and its own sheet begins below the bar. In a shop the last map stays, darker, and in a talk as it is. It never shows more than the player may know by the settings for the maps, the bars and the marks.
 //
 // The picture above must not lose its pace by it. So a new one is made only when there is something new on it, and then in small steps, one while the game
@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
+#include "../include/menuview.h"
 #include "lowerbar.h"
 #include "lowertouch.h"
 
@@ -416,8 +417,11 @@ static unsigned             longest, steps, all;        // of the steps, in micr
 
 static const lowerPage_t *WantedPage( void )
 {
-    if ( setMenuOpen ) {                        // one of the port's own pages is above
-        return secondMenus || page == &lowerPadPage ? &lowerPadPage : page;
+    if ( LowerPort_View() ) {                   // one of the port's own pages is open, and this is where it is
+        return &lowerPortPage;
+    }
+    if ( setMenuOpen ) {                        // it is above
+        return secondMenus || page == &lowerPadPage || page == &lowerPortPage ? &lowerPadPage : page;
     }
     if ( !Program_IsPlayed() || Screen_ShowsFilm() ) {
         return &lowerTitlePage;
@@ -586,7 +590,7 @@ static void Move( const lowerSheet_t *to, unsigned now )
 // A menu waits there that is nowhere else, or the buttons for one.
 static int IsNeeded( void )
 {
-    return page == &lowerListPage || page == &lowerMainPage || page == &lowerPadPage || ( page == &lowerBattlePage && LowerBattle_HasMenu() );
+    return page == &lowerListPage || page == &lowerMainPage || page == &lowerPadPage || page == &lowerPortPage || ( page == &lowerBattlePage && LowerBattle_HasMenu() );
 }
 
 // One step of the page, or a look whether there is to be another one.
@@ -628,6 +632,7 @@ static void ForgetPages( void )
     LowerBattle_Forget();
     LowerList_Forget();
     LowerMain_Forget();
+    LowerPort_Forget();
     isMaking = isShown = 0;
 }
 
@@ -704,7 +709,7 @@ static void Frame( void )
         }
     }
     sheet = to;
-    stays = setMenuOpen && page != &lowerPadPage;       // what is there, until it closes
+    stays = setMenuOpen && page != &lowerPadPage && page != &lowerPortPage;       // what is there, until it closes
     h = stays ? barH : LowerBar_Choose( &to );
     if ( h != barH ) {                          // the setting is another one, or the battery is known now
         barH = h;
@@ -754,11 +759,16 @@ lowerSpot_t Lower_At( const lowerPage_t *of, int x, int y )
 // By looking everywhere, as a finger would: so a test presses what is shown and where it is shown.
 int Lower_FindSpot( const char *what, int number, int *x, int *y )
 {
-    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "tool", "menu", "tools", "key" };
+    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "tool", "menu", "tools", "key", "row", "value", "deed", "leave" };
     int                         kind = 0, count = 0, sumX = 0, sumY = 0, i, atX, atY;
 
     for ( i = 1; i < sizeof( names ) / sizeof( *names ); i++ ) {
         kind = strcmp( what, names[i] ) ? kind : i;
+    }
+    if ( !strcmp( what, "value" ) && number >> 8 == 0xFF ) {    // for tests: of the chosen row
+        number = LowerPort_Chosen() << 8 | ( number & 0xFF );
+    } else if ( !strcmp( what, "row" ) && number == 0xFF ) {
+        number = LowerPort_Chosen();
     }
     for ( atY = 0; Lower_IsOn() && page && isShown && atY < sheet.h; atY += 3 ) {
         for ( atX = 0; atX < sheet.w; atX += 3 ) {
@@ -794,6 +804,7 @@ void Lower_TakenUp( void )
     LowerBattle_Forget();
     LowerList_Forget();
     LowerMain_Forget();
+    LowerPort_Forget();
     LowerTouch_Forget();
     LowerBar_Disarm();
 }

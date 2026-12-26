@@ -10,12 +10,15 @@
 // menu (port/game/mainmenu.c). The first two give everything, in parts under headings; an entry or icon gives what belongs to it, a page.
 // What is in it: the table in settings.c.
 //
-// It is drawn with menudraw.c.
+// It is drawn with menudraw.c, over the game's picture. While the main menu is on a second screen, though, these pages are there too: the game's picture stays above, and
+// port/sys/lowerport.c shows below what the page says of itself (port/include/menuview.h, "The same page below" here). It is the same page with the same presses all the same.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
 #include "../include/controller.h"
+#include "../include/lower.h"
+#include "../include/menuview.h"
 #include "../include/option.h"
 #include "menudraw.h"
 #include "mods.h"
@@ -46,6 +49,7 @@ typedef enum {
     ROW_MODS,                                   // that of the mods
     ROW_FILES,                                  // the app's own page, on Android
     ROW_SECOND,                                 // the page of the second screen, from that of the screen
+    ROW_PAGE,                                   // of: that page, a tile of its own below
     ROW_DEFAULTS,
     ROW_QUIT,
     ROW_BACK
@@ -79,9 +83,13 @@ static struct {
 static int          rowCount, visible;
 
 static int          page;                       // PAGE_ALL or one of them
-static int          isWithin;                   // the page of a row has been opened from here, and goes back:
-static int          pageBefore, rowBefore, topBefore;
 static int          row, top;                   // under the cursor; the first one that is shown
+
+#define MOST_WITHIN     4
+
+static struct { int page, row, top, isBelow; } before[MOST_WITHIN];      // each opened the next one, and comes back
+static int          within;                     // so many of them
+static int          isRunning, isBelow;         // it is open; and on the second screen
 static int          sure;                       // "All defaults" or "Quit game" has been picked once
 static const char   *problem;                   // why the settings could not be kept
 static int          wanted, wantedAt;           // SetMenu_Ask
@@ -111,11 +119,39 @@ static int HasSubheadings( int part )
     return Settings_Get( i )->heading != NULL;
 }
 
+// Below they stand beside each other, each a page: a finger wants few and large ones.
+static void MakeTiles( void )
+{
+    static const int    parts[] = { PAGE_SCREEN, PAGE_SECOND, PAGE_SOUND, PAGE_CONTROLLER, PAGE_MAP, PAGE_SETTINGS };
+    int                 i;
+
+    if ( !withoutStates ) {
+        AddRow( ROW_STATES, 0 );
+    }
+    AddRow( ROW_ACHIEVEMENTS, 0 );
+    AddRow( ROW_MODS, 0 );
+    for ( i = 0; i < (int)( sizeof( parts ) / sizeof( *parts ) ); i++ ) {
+        AddRow( ROW_PAGE, parts[i] );
+    }
+    AddRow( ROW_ACCOUNT, 0 );
+    if ( Port_OnAndroid() ) {
+        AddRow( ROW_FILES, 0 );
+    }
+    AddRow( ROW_DEFAULTS, 0 );
+    AddRow( ROW_QUIT, 0 );
+    row = top = 0;
+    visible = rowCount;
+}
+
 static void MakeRows( void )
 {
-    int part, i;
+    int part, i, isPart = isBelow && within;            // of the tiles, which have the rest
 
     rowCount = 0;
+    if ( isBelow && page == PAGE_ALL ) {
+        MakeTiles();
+        return;
+    }
     if ( page == PAGE_ALL ) {                   // what a player looks for on the title too: before all options, under no heading
         AddRow( ROW_ACHIEVEMENTS, 0 );
         if ( !withoutStates ) {
@@ -128,7 +164,7 @@ static void MakeRows( void )
         }
         if ( page == PAGE_ALL && !HasSubheadings( part ) ) {
             AddRow( ROW_HEADING, part );
-        } else if ( page != PAGE_ALL && pages[part].original && pages[part].first ) {
+        } else if ( page != PAGE_ALL && pages[part].original && pages[part].first && !isPart ) {
             AddRow( ROW_ORIGINAL, part );
         }
         for ( i = 0; i < Settings_Count(); i++ ) {
@@ -142,25 +178,27 @@ static void MakeRows( void )
                 AddRow( ROW_OPTION, i );
             }
         }
-        if ( page == PAGE_SCREEN && Lower_IsPossible() ) {
+        if ( page == PAGE_SCREEN && Lower_IsPossible() && !isPart ) {
             AddRow( ROW_SECOND, part );
         }
-        if ( part == PAGE_SETTINGS ) {
+        if ( part == PAGE_SETTINGS && !isPart ) {
             AddRow( ROW_ACCOUNT, part );
             AddRow( ROW_MODS, part );
             if ( Port_OnAndroid() ) {
                 AddRow( ROW_FILES, part );
             }
         }
-        if ( page != PAGE_ALL && pages[part].original && !pages[part].first ) {
+        if ( page != PAGE_ALL && pages[part].original && !pages[part].first && !isPart ) {
             AddRow( ROW_ORIGINAL, part );
         }
     }
-    if ( page == PAGE_ALL || page == PAGE_SETTINGS ) {
+    if ( ( page == PAGE_ALL || page == PAGE_SETTINGS ) && !isPart ) {
         AddRow( ROW_DEFAULTS, 0 );
         AddRow( ROW_QUIT, 0 );
     }
-    AddRow( ROW_BACK, 0 );
+    if ( !isBelow ) {                           // there it has a place of its own
+        AddRow( ROW_BACK, 0 );
+    }
     visible = rowCount < VISIBLE ? rowCount : VISIBLE;
     top = 0;
     row = IsHeading( 0 );
@@ -198,6 +236,12 @@ static void MovePart( int by )
 {
     int to = row;
 
+    if ( isBelow ) {                            // where a group is no part of a longer list: some rows on
+        for ( to = 0; to < 4 && page != PAGE_ALL && row + by >= IsHeading( 0 ) && row + by < rowCount; to++ ) {
+            Move( by );
+        }
+        return;
+    }
     if ( page != PAGE_ALL ) {
         return;
     }
@@ -209,6 +253,16 @@ static void MovePart( int by )
     } while ( to > 0 && !IsHeading( to ) );
     GoTo( to + ( to > 0 ) );
     top = to < rowCount - visible ? to : rowCount - visible;
+}
+
+static void MoveOnTiles( unsigned pressed )
+{
+    int by = pressed & BUTTON_UP ? -VIEW_COLS : pressed & BUTTON_DOWN ? VIEW_COLS : pressed & BUTTON_LEFT ? -1 : 1, to = row + by;
+
+    if ( to < 0 || to >= rowCount ) {           // up and down stay in their column, left and right go on in the next line
+        to = by == 1 ? 0 : by == -1 ? rowCount - 1 : by > 0 ? to % VIEW_COLS : ( rowCount - 1 - row ) / VIEW_COLS * VIEW_COLS + row;
+    }
+    GoTo( to );
 }
 
 // round: after the last choice comes the first one. A number has an end.
@@ -247,10 +301,10 @@ static void OpenPage( void )
 
 static void OpenWithin( int which )
 {
-    pageBefore = page;
-    rowBefore = row;
-    topBefore = top;
-    isWithin = 1;
+    before[within].page = page;
+    before[within].row = row;
+    before[within].top = top;
+    before[within++].isBelow = isBelow;
     page = which;
     OpenPage();
     Sound_Blip( TONE_CHANGE );
@@ -265,7 +319,9 @@ static int Press( unsigned pressed )
     if ( pressed & BUTTON_CIRCLE || ( pressed & BUTTON_CROSS && rows[row].kind == ROW_BACK ) ) {
         return 0;
     }
-    if ( pressed & ( BUTTON_UP | BUTTON_DOWN ) ) {
+    if ( isBelow && page == PAGE_ALL && pressed & ( BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT ) ) {
+        MoveOnTiles( pressed );
+    } else if ( pressed & ( BUTTON_UP | BUTTON_DOWN ) ) {
         Move( pressed & BUTTON_UP ? -1 : 1 );
     } else if ( pressed & ( BUTTON_L1 | BUTTON_R1 ) ) {
         MovePart( pressed & BUTTON_L1 ? -1 : 1 );
@@ -295,6 +351,8 @@ static int Press( unsigned pressed )
         OpenWithin( PAGE_MODS );
     } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_SECOND ) {
         OpenWithin( PAGE_SECOND );
+    } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_PAGE ) {
+        OpenWithin( rows[row].of );
     } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_FILES ) {
         Package_ShowFiles();                    // over the game, which stands still meanwhile
     } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_ORIGINAL ) {
@@ -309,14 +367,15 @@ static int Press( unsigned pressed )
 // To the page before this one; 0 when there is none.
 static int GoBack( void )
 {
-    if ( !isWithin ) {
+    if ( !within ) {
         return 0;
     }
-    page = pageBefore;
+    page = before[--within].page;
     MakeRows();
-    row = rowBefore;
-    top = topBefore;
-    isWithin = 0;
+    if ( before[within].isBelow == isBelow ) {
+        row = before[within].row;
+        top = before[within].top;
+    }
     Sound_Blip( TONE_CHANGE );
     return 1;
 }
@@ -353,6 +412,7 @@ static const char *NameOf( int i )
     case ROW_SUBHEADING: return Settings_Get( rows[i].of )->heading;
     case ROW_OPTION:     return Settings_Get( rows[i].of )->label;
     case ROW_ORIGINAL:   return pages[rows[i].of].original;
+    case ROW_PAGE:       return rows[i].of == PAGE_SETTINGS ? "Game" : pages[rows[i].of].title;       // within "Settings"
     default:             return names[rows[i].kind];
     }
 }
@@ -371,6 +431,14 @@ static const char *const *HelpOf( int i )
         [ROW_FILES] = { "Your saves out of this app or into it,", "the disc image, and the log." },
         [ROW_SECOND] = { "What is on the lower screen, and which", "menus." }
     };
+    static const char *const parts[PAGES][2] = {
+        [PAGE_SCREEN] = { "The picture: its size, its shape and how", "sharp it is." },
+        [PAGE_SECOND] = { "What is on the lower screen, and which", "menus." },
+        [PAGE_SOUND] = { "How loud it is.", "" },
+        [PAGE_CONTROLLER] = { "The button symbols, the keyboard and the", "buttons on the upper screen." },
+        [PAGE_MAP] = { "The small and the large map, and what is", "marked on them." },
+        [PAGE_SETTINGS] = { "Battles, HP bars, fast forward and the", "start." }
+    };
     static const char *const given[2] = { "The command line sets this. A change", "here lasts until the next start." };
     static const char *const wrong = "These settings cannot be saved:";
     static const char       *problems[2];
@@ -383,6 +451,7 @@ static const char *const *HelpOf( int i )
     switch ( rows[i].kind ) {
     case ROW_OPTION:     return Settings_IsGiven( rows[i].of ) ? given : Settings_Get( rows[i].of )->help;
     case ROW_ORIGINAL:   return pages[page].help;
+    case ROW_PAGE:       return parts[rows[i].of];
     default:             return help[rows[i].kind];
     }
 }
@@ -559,20 +628,174 @@ static unsigned Tap( int x, int y, int frame )
     return BUTTON_CROSS;
 }
 
+/* ===== The same page below (port/sys/lowerport.c) ===== */
+
+static int IsSwitch( const setting_t *s )
+{
+    return s->choices && s->choices[2].word == NULL && ( !strcmp( s->choices[0].text, "On" ) || !strcmp( s->choices[1].text, "On" ) );
+}
+
+static void ReadPage( viewPage_t *to )
+{
+    const char *const   *help = HelpOf( row );
+    const setting_t     *s = OptionOn( row );
+
+    to->which = page + 1;
+    snprintf( to->title, sizeof( to->title ), "%s", within && page == PAGE_SETTINGS ? "Game" : pages[page].title );
+    to->symbols = s && s->value == &buttonSymbols;
+    to->count = rowCount;
+    to->row = row;
+    snprintf( to->help, sizeof( to->help ), "%s %s", help[0], help[1] );
+}
+
+static void ReadRow( int i, viewItem_t *to )
+{
+    const setting_t *s = OptionOn( i );
+
+    snprintf( to->name, sizeof( to->name ), "%s", NameOf( i ) );
+    to->isArmed = i == row && sure;
+    if ( to->isArmed ) {
+        snprintf( to->word, sizeof( to->word ), "Press again" );
+    }
+    if ( IsHeading( i ) ) {
+        to->kind = VIEW_HEADING;
+    } else if ( !s ) {
+        to->kind = page == PAGE_ALL ? VIEW_TILE : VIEW_PRESS;
+    } else if ( IsSwitch( s ) ) {
+        to->kind = VIEW_SWITCH;
+        to->value = !strcmp( s->choices[*s->value].text, "On" );
+    } else {
+        to->kind = s->choices ? VIEW_CHOICE : VIEW_NUMBER;
+        to->value = *s->value;
+        to->most = Settings_Most( rows[i].of );
+    }
+}
+
+static void WriteValue( int i, int value, char *to, int size )
+{
+    snprintf( to, size, "%s", OptionOn( i )->choices[value].text );
+}
+
+static int ChooseRow( int i )
+{
+    GoTo( i );
+    return VIEW_STAYS;
+}
+
+static int PressRow( int i )
+{
+    int isSure = sure && i == row;
+
+    GoTo( i );
+    sure = isSure;
+    return PressAny( BUTTON_CROSS ) ? VIEW_STAYS : VIEW_CLOSES;
+}
+
+static int SetRow( int i, int value )
+{
+    const setting_t *s = OptionOn( i );
+
+    GoTo( i );
+    if ( IsSwitch( s ) ) {
+        value = strcmp( s->choices[value].text, value ? "On" : "Off" ) ? !value : value;
+    }
+    if ( value < 0 || value > Settings_Most( rows[i].of ) ) {
+        Sound_Blip( TONE_NO );
+    } else if ( value != *s->value ) {
+        Settings_Set( rows[i].of, value );
+        Sound_Blip( TONE_CHANGE );
+    }
+    return VIEW_STAYS;
+}
+
+static const menuView_t optionsView = { ReadPage, ReadRow, WriteValue, ChooseRow, PressRow, SetRow, NULL };
+
+const menuView_t *SetMenu_View( void )
+{
+    if ( !isRunning || !isBelow ) {
+        return NULL;
+    }
+    switch ( page ) {
+    case PAGE_STATES:
+        return &stateMenuView;
+    case PAGE_ACHIEVEMENTS:
+    case PAGE_ACCOUNT:
+        return AchieveMenu_View();
+    case PAGE_MODS:
+        return ModMenu_View();
+    default:
+        return &optionsView;
+    }
+}
+
+int SetMenu_IsBelow( void )
+{
+    return isBelow;
+}
+
+// The setting, or the screen itself, comes and goes while a page is open: then it is on the other side from now on.
+static void ChooseSide( void )
+{
+    int                 is = ( lowerTakes & TAKES_MENU ) != 0, was = rows[row].kind, of = rows[row].of, i;
+    const setting_t     *s = OptionOn( row );
+
+    if ( is == isBelow ) {
+        return;
+    }
+    isBelow = is;
+    if ( page >= PAGE_STATES ) {
+        AchieveMenu_Close();
+        ModMenu_Close();
+        OpenPage();
+        return;
+    }
+    if ( isBelow && page == PAGE_ALL && s ) {   // there the options are behind the tiles
+        OpenWithin( s->page );
+    }
+    MakeRows();
+    for ( i = 0; i < rowCount; i++ ) {
+        if ( rows[i].kind == was && rows[i].of == of ) {
+            GoTo( i );
+        }
+    }
+}
+
+// What a finger wanted below. 0 closes the menu.
+static int DoWish( const viewWish_t *wish )
+{
+    int does;
+
+    if ( wish->does == WISH_BACK ) {
+        StateMenu_PutDown();                    // a finger has not gone into a row, so "Back" is out of the page
+        return PressAny( BUTTON_CIRCLE );
+    }
+    does = View_Do( SetMenu_View(), wish );
+    return does == VIEW_STAYS || ( does == VIEW_GOES_BACK && GoBack() );
+}
+
 static void Run( void )
 {
     int         tapX, tapY;
     unsigned    held, last = 0, pressed;
-    int         frame, heldFor = 0, open = 1;
+    int         frame, heldFor = 0, open = 1, goesOn, wasAbove = 0;
+    viewWish_t  wish;
 
-    wanted = sure = 0;
+    wanted = sure = within = 0;
     problem = NULL;
-    isWithin = 0;
+    isRunning = 1;
+    isBelow = ( lowerTakes & TAKES_MENU ) != 0;
+    LowerPort_Open();
     OpenPage();
     Touch_TakeTap( &tapX, &tapY );                      // one on the large map was not for here
     for ( frame = 0; open; frame++ ) {
-        Draw( frame );
-        MenuDraw_Show();
+        ChooseSide();
+        if ( !SetMenu_View() ) {
+            Draw( frame );
+            MenuDraw_Show();
+        } else if ( wasAbove || !frame ) {
+            Screen_ShowInstead( NULL, 0, 0, 0, 1 );     // the game's own picture stays there
+        }
+        wasAbove = !SetMenu_View();
         Port_FrameDrawn();
         Clock_WaitVBlank();
         Sound_VBlank();
@@ -587,14 +810,21 @@ static void Run( void )
             pressed |= held & ( BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT );
         }
         last = held;
-        if ( Touch_TakeTap( &tapX, &tapY ) && !pressed && !problem ) {
+        if ( Touch_TakeTap( &tapX, &tapY ) && !pressed && !problem && !SetMenu_View() ) {
             pressed = Tap( tapX, tapY, frame );
         } else if ( problem && tapX ) {
             pressed = BUTTON_CROSS;
         }
+        goesOn = 1;
+        if ( LowerPort_TakeWish( SetMenu_View(), &wish ) ) {
+            pressed = problem ? BUTTON_CROSS : 0;
+            goesOn = problem || DoWish( &wish );
+        } else if ( pressed & BUTTON_CIRCLE && LowerPort_CloseList() ) {
+            pressed = 0;
+        }
         if ( problem && ( pressed || wanted ) ) {
             open = 0;                                   // it has been read
-        } else if ( !PressAny( pressed ) || wanted ) {
+        } else if ( !goesOn || !PressAny( pressed ) || wanted ) {
             problem = Settings_Save();
             open = problem != NULL;
         }
@@ -603,6 +833,7 @@ static void Run( void )
     AchieveMenu_Close();
     ModMenu_Close();
     MenuDraw_End();
+    isRunning = 0;
 }
 
 /* ===== The way in and out ===== */

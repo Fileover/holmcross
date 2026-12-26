@@ -220,7 +220,9 @@ static char         underCursor[48];
 
 const char *SetMenu_UnderCursor( void )
 {
-    return underCursor;
+    const char *below = LowerPort_ChosenName();
+
+    return below ? below : underCursor;
 }
 
 void SetMenu_DrawText( int x, int y, int colour, const char *text )
@@ -441,7 +443,7 @@ int SetMenu_WriteButton( unsigned *dots, int w, int h, int x, int y, int by, int
         width = Buttons_DrawExtra( number, picture );
         ButtonArt_Colours( colours );
     }
-    for ( j = 0; j < BUTTON_H * by; j++ ) {
+    for ( j = 0; dots && j < BUTTON_H * by; j++ ) {
         for ( i = 0; i < width * by; i++ ) {
             unsigned colour = colours[picture[j / by][i / by]];
 

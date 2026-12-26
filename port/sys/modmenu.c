@@ -9,10 +9,12 @@
 #include <string.h>
 #include "port.h"
 #include "achieve.h"
+#include "../include/lower.h"
 #include "modpage.h"
 #include "mods.h"
 #include "setmenu.h"
 
+#define ROWS_BELOW      6                       // of the page on the second screen: as many can be seen at once
 #define VISIBLE         8
 #define LETTERS         38                      // in a line
 #define NAME_LETTERS    32                      // in the list, before "Off"
@@ -39,7 +41,7 @@ static int HasAnew( void )
 
 static int RowCount( void )
 {
-    return count + HasAnew() + 1;
+    return count + HasAnew() + !SetMenu_IsBelow();          // below, "Back" has a place of its own
 }
 
 static int IsWrong( int number )
@@ -53,18 +55,36 @@ static void GoTo( int to )
 {
     int all = RowCount();
 
-    row = to < all ? to : all - 1;
+    row = to < all ? to : all > 0 ? all - 1 : 0;
     top = row < top ? row : row >= top + VISIBLE ? row - VISIBLE + 1 : top;
     top = top > all - VISIBLE ? all - VISIBLE : top;
     top = top < 0 ? 0 : top;
 }
 
+// Reads what the next mod is; its name comes from that.
+static void LookAtOne( void )
+{
+    int i;
+
+    for ( i = 0; i < count; i++ ) {
+        if ( !Mods_Get( i )->content ) {
+            Mods_Look( i );
+            return;
+        }
+    }
+}
+
 void ModMenu_Open( void )
 {
+    int i;
+
     Mods_MakeFolder();
     count = Mods_Scan();
     row = top = isOpen = isOnPage = sure = 0;
     *said = 0;
+    for ( i = 0; i < ROWS_BELOW && lowerTakes & TAKES_MENU; i++ ) {     // there no name changes in sight; else one in each frame does
+        LookAtOne();
+    }
 }
 
 static void MakeChoices( void )
@@ -74,7 +94,8 @@ static void MakeChoices( void )
     choiceCount = 0;
     overlaps = Mods_OverlapsWith( row );
     if ( isOnPage ) {
-        choices[choiceCount++] = CLOSE;
+        choices[0] = CLOSE;
+        choiceCount = !SetMenu_IsBelow();
         return;
     }
     if ( of->isOn || !IsWrong( row ) ) {
@@ -86,7 +107,9 @@ static void MakeChoices( void )
     if ( !IsWrong( row ) && row < count - 1 ) {
         choices[choiceCount++] = MOVE_DOWN;
     }
-    choices[choiceCount++] = CLOSE;
+    if ( !SetMenu_IsBelow() ) {
+        choices[choiceCount++] = CLOSE;
+    }
 }
 
 static void Keep( void )
@@ -137,18 +160,6 @@ static int PressChoice( void )
     return STATES_STAY;
 }
 
-static void LookAtOne( void )
-{
-    int i;
-
-    for ( i = 0; i < count; i++ ) {
-        if ( !Mods_Get( i )->content ) {
-            Mods_Look( i );
-            return;
-        }
-    }
-}
-
 // A mod with options that can be used, or could with another choice.
 static int HasPage( int number )
 {
@@ -157,10 +168,15 @@ static int HasPage( int number )
     return text && text->optionCount && !ModText_FirstFault( text, 1 );
 }
 
+static int DoOnPage( int does );
+
 static int PressOnPage( unsigned pressed )
 {
-    int does = ModPage_Press( pressed );
+    return DoOnPage( ModPage_Press( pressed ) );
+}
 
+static int DoOnPage( int does )
+{
     if ( does == MODPAGE_BACK ) {
         ModPage_Rest();
         isOnPage = 0;
@@ -190,6 +206,9 @@ int ModMenu_Press( unsigned pressed )
 {
     int by = pressed & BUTTON_UP ? -1 : pressed & BUTTON_DOWN ? 1 : 0, all = RowCount();
 
+    if ( SetMenu_IsBelow() && isOpen && !by ) {             // there the choices stand beside each other
+        by = pressed & BUTTON_LEFT ? -1 : pressed & BUTTON_RIGHT ? 1 : 0;
+    }
     if ( isOnPage && !isOpen ) {
         return PressOnPage( pressed );
     }
@@ -204,9 +223,13 @@ int ModMenu_Press( unsigned pressed )
         }
         isOpen = 0;
         Sound_Blip( TONE_CHANGE );
+    } else if ( isOpen && !choiceCount ) {      // below there may be nothing but the text
+        Sound_Blip( TONE_NO );
     } else if ( by && isOpen ) {
         choice = ( choice + by + choiceCount ) % choiceCount;
         Sound_Blip( TONE_MOVE );
+    } else if ( by && !all ) {
+        Sound_Blip( TONE_NO );
     } else if ( by ) {
         GoTo( ( row + by + all ) % all );
         sure = 0;
@@ -228,9 +251,9 @@ int ModMenu_Press( unsigned pressed )
             MakeChoices();
         }
         Sound_Blip( TONE_CHANGE );
-    } else if ( pressed & BUTTON_CROSS && row == all - 1 ) {
+    } else if ( pressed & BUTTON_CROSS && row == all - 1 && !SetMenu_IsBelow() ) {
         return STATES_BACK;
-    } else if ( pressed & BUTTON_CROSS ) {
+    } else if ( pressed & BUTTON_CROSS && HasAnew() ) {
         Sound_Blip( TONE_CHANGE );
         if ( sure ) {
             Mods_AskAnew();
@@ -243,7 +266,7 @@ int ModMenu_Press( unsigned pressed )
     return STATES_STAY;
 }
 
-/* ===== Drawing ===== */
+/* ===== What there is to read ===== */
 
 static void NameOf( int number, char *to, int letters )
 {
@@ -324,6 +347,182 @@ static const char *NameOfChoice( int i )
     return choices[i] == SWITCH ? Mods_Get( row )->isOn ? "Switch off" : "Switch on" : isOnPage ? "Back" : names[choices[i]];
 }
 
+static void WriteHelp( char *text, int size )
+{
+    const mod_t *of = row < count ? Mods_Get( row ) : NULL;
+    const char  *disc = of ? ModText_MissingDisc( of->text ) : NULL;
+
+    if ( *said ) {
+        snprintf( text, size, "%s", said );
+    } else if ( !of && !HasAnew() && SetMenu_IsBelow() ) {
+        *text = 0;                              // there is none
+    } else if ( !of && row == RowCount() - 1 && !SetMenu_IsBelow() ) {
+        snprintf( text, size, HasAnew() ? "Your choice works when the game begins anew, or at the next start." : "Back to the other settings." );
+    } else if ( !of ) {
+        snprintf( text, size, "It goes to the choice of a save. What you have not saved is lost." );
+    } else if ( !of->content ) {
+        snprintf( text, size, "It is being looked at." );
+    } else if ( *of->content->wrong ) {
+        snprintf( text, size, "It cannot be used. Open it to read why." );
+    } else if ( disc ) {
+        snprintf( text, size, "It needs your own disc image of %.34s in the folder \"mods\".", disc );
+    } else if ( Mods_AreGiven() ) {
+        snprintf( text, size, "The command line sets these. A change here lasts until the next start." );
+    } else if ( HasPage( row ) && *of->content->about ) {
+        snprintf( text, size, "%s", of->content->about );
+    } else {
+        snprintf( text, size, "%s%s%s", of->content->kind, *of->content->about ? ": " : HasPage( row ) ? ". Open it for what you can choose." : ". Open it for its place in the order.",
+                  of->content->about );
+    }
+}
+
+// Why the list is empty.
+static const char *WhyEmpty( void )
+{
+    return *Mods_Folder() ? "There are none yet. A mod is a change of the game that somebody has made, such as a translation. Its file goes here:"
+                          : "There is no folder for mods in this run.";
+}
+
+/* ===== The same page below (port/sys/lowerport.c) ===== */
+
+#define EMPTY_ITEMS     2                       // why there is none, and the folder
+
+static int IsPlainList( void )
+{
+    return !isOpen && !isOnPage;
+}
+
+static void ReadPage( viewPage_t *to )
+{
+    int on = 0, i;
+
+    for ( i = 0; i < count; i++ ) {
+        on += Mods_Get( i )->isOn;
+    }
+    snprintf( to->title, sizeof( to->title ), "%s", IsPlainList() ? "Mods" : "About this mod" );
+    if ( isOpen ) {
+        to->which = 1201;
+        to->count = ABOUTS;
+        to->row = -1;
+        to->helpLines = 2;
+        snprintf( to->help, sizeof( to->help ), "%s", isOnPage ? "What its maker says of it, and what it changes." : "Where two mods change the same, the one further down in the list wins." );
+        for ( i = 0; i < choiceCount; i++ ) {
+            to->deeds[i].name = NameOfChoice( i );
+            to->deeds[i].isChosen = choice == i;
+        }
+        to->deedCount = choiceCount;
+        return;
+    }
+    to->which = 1200;
+    snprintf( to->right, sizeof( to->right ), "%d of %d on", on, count );
+    to->count = count + HasAnew() + ( count ? 0 : EMPTY_ITEMS );
+    to->row = row < count + HasAnew() ? row : -1;
+    WriteHelp( to->help, sizeof( to->help ) );
+}
+
+static void ReadItem( int i, viewItem_t *to )
+{
+    if ( isOpen ) {
+        to->kind = VIEW_TEXT;
+        to->isSpecial = i == ABOUT_NAME;
+        WriteAbout( i, to->text, sizeof( to->text ) );
+        return;
+    }
+    if ( i < count ) {
+        to->kind = VIEW_SWITCH;
+        to->opens = 1;
+        to->value = Mods_Get( i )->isOn;
+        to->isDark = IsWrong( i );
+        NameOf( i, to->name, NAME_LETTERS );
+    } else if ( i < count + HasAnew() ) {
+        to->kind = VIEW_PRESS;
+        to->isArmed = sure;
+        snprintf( to->name, sizeof( to->name ), sure ? "Press again" : BEGIN_ANEW );
+    } else {
+        to->kind = VIEW_TEXT;
+        if ( i == count + HasAnew() ) {
+            snprintf( to->text, sizeof( to->text ), "%s", WhyEmpty() );
+        } else {
+            Achieve_Letters( to->text, sizeof( to->text ), Mods_Folder() );
+        }
+    }
+}
+
+static int ChooseItem( int i )
+{
+    if ( IsPlainList() && i < RowCount() ) {
+        sure = sure && i == row;
+        GoTo( i );
+        *said = 0;
+        Sound_Blip( TONE_MOVE );
+    }
+    return STATES_STAY;
+}
+
+static int PressItem( int i )
+{
+    ChooseItem( i );
+    return IsPlainList() ? ModMenu_Press( BUTTON_CROSS ) : STATES_STAY;
+}
+
+static int SetItem( int i, int value )
+{
+    ChooseItem( i );
+    if ( IsPlainList() && i < count && value != Mods_Get( i )->isOn ) {
+        Switch();
+    }
+    return STATES_STAY;
+}
+
+static int Do( int deed )
+{
+    if ( !isOpen || deed >= choiceCount ) {
+        return STATES_STAY;
+    }
+    *said = 0;
+    choice = deed;
+    return PressChoice();
+}
+
+// The page of one mod says what is to come of a press in its own words.
+static int ChooseOnPage( int i )
+{
+    return DoOnPage( modPageView.Choose( i ) );
+}
+
+static int PressOnRow( int i )
+{
+    return DoOnPage( modPageView.Press( i ) );
+}
+
+static int SetOnPage( int i, int value )
+{
+    return DoOnPage( modPageView.Set( i, value ) );
+}
+
+static int DoDeedOnPage( int deed )
+{
+    return DoOnPage( modPageView.Do( deed ) );
+}
+
+const menuView_t *ModMenu_View( void )
+{
+    static const menuView_t list = { ReadPage, ReadItem, NULL, ChooseItem, PressItem, SetItem, Do };
+    static menuView_t       one;
+
+    if ( !isOnPage || isOpen ) {
+        return &list;
+    }
+    one = modPageView;
+    one.Choose = ChooseOnPage;
+    one.Press = PressOnRow;
+    one.Set = SetOnPage;
+    one.Do = DoDeedOnPage;
+    return &one;
+}
+
+/* ===== Drawing ===== */
+
 static void DrawOpened( int frame )
 {
     int     rowsY = LIST_Y + WINDOW_H - 8 - choiceCount * ROW_H, y = LIST_Y + 11, i;
@@ -351,33 +550,6 @@ static void DrawOpened( int frame )
     }
 }
 
-static void WriteHelp( char *text, int size )
-{
-    const mod_t *of = row < count ? Mods_Get( row ) : NULL;
-    const char  *disc = of ? ModText_MissingDisc( of->text ) : NULL;
-
-    if ( *said ) {
-        snprintf( text, size, "%s", said );
-    } else if ( !of && row == RowCount() - 1 ) {
-        snprintf( text, size, HasAnew() ? "Your choice works when the game begins anew, or at the next start." : "Back to the other settings." );
-    } else if ( !of ) {
-        snprintf( text, size, "It goes to the choice of a save. What you have not saved is lost." );
-    } else if ( !of->content ) {
-        snprintf( text, size, "It is being looked at." );
-    } else if ( *of->content->wrong ) {
-        snprintf( text, size, "It cannot be used. Open it to read why." );
-    } else if ( disc ) {
-        snprintf( text, size, "It needs your own disc image of %.34s in the folder \"mods\".", disc );
-    } else if ( Mods_AreGiven() ) {
-        snprintf( text, size, "The command line sets these. A change here lasts until the next start." );
-    } else if ( HasPage( row ) && *of->content->about ) {
-        snprintf( text, size, "%s", of->content->about );
-    } else {
-        snprintf( text, size, "%s%s%s", of->content->kind, *of->content->about ? ": " : HasPage( row ) ? ". Open it for what you can choose." : ". Open it for its place in the order.",
-                  of->content->about );
-    }
-}
-
 static void DrawHelp( void )
 {
     char text[400];
@@ -385,13 +557,6 @@ static void DrawHelp( void )
     WriteHelp( text, sizeof( text ) );
     SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
     SetMenu_DrawLines( LIST_X + 10, HELP_Y + 8, 2, LETTERS, text );
-}
-
-// Why the list is empty.
-static const char *WhyEmpty( void )
-{
-    return *Mods_Folder() ? "There are none yet. A mod is a change of the game that somebody has made, such as a translation. Its file goes here:"
-                          : "There is no folder for mods in this run.";
 }
 
 static void DrawEmpty( void )

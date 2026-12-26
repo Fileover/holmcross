@@ -333,7 +333,7 @@ def choices():
             elif name in ('ring-lower', 'skill-lower', 'item-lower'):
                 assert len(colours(on[name])) > 8, name + ': nothing below'
                 assert len(colours(middle(on[name]))) == len(colours(middle(lean[name]))) == 1, name + ': there is a menu below'
-    found = run('choices', 'choices', *ON, option='Battle menus', **FOUR)
+    found = run('choices', 'choices', *ON, option='Battle menus', below=1, **FOUR)
     assert found['list'] != found['above'] and found['closed'] != found['above'], 'the list is not above'
     assert found['list-lower'] == found['again-lower'], 'the list is not below again'
     return 'with "In-game" everything above is as without it; a list changes its place while it is open'
@@ -422,7 +422,7 @@ def dark_in(rows, light, w, by, title):
 
 
 def bar():
-    pages = 'icons', 'items', 'target', 'status', 'tools', 'ring', 'plans', 'aim'
+    pages = 'icons', 'items', 'target', 'status', 'pad', 'tools', 'ring', 'plans', 'aim'
 
     def one(size):
         w, h, by = by_of(size)
@@ -430,8 +430,8 @@ def bar():
         shutil.rmtree(folder, ignore_errors=True)
         found = run('bar-' + size, 'bar', '--second=' + size, '--second-screen', '--states=%s' % folder, '--battery=76', **FOUR)
         light = found['map-lower']
-        dark_ = {name: dark_in(found[name + '-lower'], light, w, by, '%s, %s' % (size, name)) for name in ('new', 'pad', 'settings') + pages}
-        assert dark_ == dict(dict.fromkeys(pages, ''), new='load', pad='speed states save load', settings='speed states save load'), '%s: %s' % (size, dark_)
+        dark_ = {name: dark_in(found[name + '-lower'], light, w, by, '%s, %s' % (size, name)) for name in ('new', 'port', 'settings') + pages}
+        assert dark_ == dict(dict.fromkeys(pages, ''), new='load', port='speed states save load', settings='speed states save load'), '%s: %s' % (size, dark_)
         (x0, x1), armed = places(w, by)[2], found['armed-lower']
         rest = [(row[:x0 * 3], row[x1 * 3:]) for row in armed[:BAR * by]]
         assert rest == [(row[:x0 * 3], row[x1 * 3:]) for row in found['new-lower'][:BAR * by]] and armed[:BAR * by] != found['new-lower'][:BAR * by], size + ': the first tap does not show'
@@ -488,8 +488,8 @@ def battery():
     light = {name: sum(map(sum, found[name])) for name in ('b50', 'half', 'half2', 'black')}
     assert 0.4 < light['half'] / light['b50'] < 0.51 and 0.4 < light['half2'] / light['b50'] < 0.51 and found['half'] != found['half2'] and not light['black'], 'the light: %s' % light
 
-    def switched(where):                        # "Extra buttons" is switched off and on again in the settings, with the pad below or with a page that has to stay
-        rows = run('switch-' + where, 'barswitch', *ON, '--main-menu=' + where, '--battery=76', option='Extra')
+    def switched(where):                        # "Extra buttons" is switched off and on again in the settings, with the page below, or above with a page below that has to stay
+        rows = run('switch-' + where, 'barswitch', *ON, '--main-menu=' + where, '--battery=76', option='Extra', below=int(where == 'second'))
         high = [bytes(rows[name + '-lower'][20 * 4][:3 * 1000]) for name in ('on', 'off', 'again')]
         assert rows['on-lower'][:BAR * 4] == rows['again-lower'][:BAR * 4] and high[0] != high[1], where + ': the bar is not as it was'
         light_ = rows['open-lower'][:BAR * 4]
@@ -514,14 +514,14 @@ def gone():
 
 def title():
     found, lean = POOL.map(lambda job: run(job[0], 'start', *ON, *job[2:], intro=True, bar=job[1]), (('title', 1), ('title-lean', 0, '--no-second-buttons')))
-    lower = {name: rows for name, rows in found.items() if name.endswith('lower')}
+    lower = {name: rows for name, rows in found.items() if name.endswith('lower') and name not in ('states-lower', 'after-lower')}
     assert len({b''.join(rows[BAR * 4:]) for rows in lower.values()}) == 1, 'the logos, the film and the title are not the same'
     dark_ = {name: len(colours(rows[4:BAR * 4 - 4])) for name, rows in lower.items()}
     assert dark_['logos-lower'] == dark_['film-lower'] < dark_['title-lower'], 'the bar on the title: %s' % dark_
     same = {name: found[name] == lean[name] for name in ('logos', 'film', 'title')}
     assert same == dict(logos=True, film=True, title=False), same
-    foot = {name: found[name][len(found[name]) * 9 // 10:] for name in ('title', 'after', 'states')}      # above it "PUSH START BUTTON" comes and goes
-    assert foot['title'] == foot['after'] != foot['states'], 'the page of the states does not come and go'
+    foot = [found[name][len(found[name]) * 9 // 10:] for name in ('title', 'after', 'states')]              # above it "PUSH START BUTTON" comes and goes
+    assert foot[0] == foot[1] == foot[2] and lower['title-lower'] == found['after-lower'] != found['states-lower'], 'the page of the states does not come and go, or is above'
     changed = [y for y, (a, b) in enumerate(zip(found['title'], lean['title'])) if a != b]
     assert len(changed) < 30 and changed[0] > len(lean['title']) * 9 // 10, 'more than the line is another one: %s' % changed
     shown = [run('title-' + name, 'maintitle', *ON, INGAME, *options)['icons'] for name, options in (('with', ()), ('without', ('--no-second-buttons',)))]
