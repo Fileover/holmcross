@@ -28,6 +28,7 @@
 #define FRAMES          32              // of a number (Btl_ShowNum)
 #define SPRITES         5               // of one
 #define MOST            16              // ours at once
+#define SCREEN_ENTRIES  3               // of rootOts: what lies on the screen
 #define FIRST_ROW       8               // what is above is not shown on a screen
 
 // Time for the player: a picture at the game's own speed has PICTURE of it, and one at 2, 3 or 4 x a whole number of it too.
@@ -400,7 +401,21 @@ static void Draw( stay_t *stay, POLY_FT4 *prim )
     }
 }
 
-// The game's numbers and messages are in the last entry of its table. Ours come in front of them there, which is under them.
+// The game opens a menu when its numbers have gone, but one of ours may still be there.
+static s32 IsWindowOpen( void )
+{
+    s32 i;
+
+    for ( i = 0; i < windowCount; i++ ) {
+        if ( ( windowList[i]->flags & WINF_SHOWN ) && windowList[i]->panel.state != PANEL_CLOSED ) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The game's numbers and messages are in the last entry of its table. Ours come in front of them there, which is under them; and
+// under the windows of a menu, in the first of the entries that these are in.
 void Numbers_PutIn( void )
 {
     s32 i;
@@ -413,7 +428,7 @@ void Numbers_PutIn( void )
     if ( count == 0 ) {
         return;
     }
-    entry = rootOts[displayState.buffer];
+    entry = rootOts[displayState.buffer] + ( IsWindowOpen() ? SCREEN_ENTRIES - 1 : 0 );
     entryWas = *entry;
     for ( i = count - 1; i >= 0; i-- ) {
         if ( stays[i].isPlaced ) {
