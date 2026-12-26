@@ -285,7 +285,8 @@ file_t *System_Open( const char *path, int write, int program )
     int     try;
 
     for ( try = 0; ; try++ ) {
-        file->handle = write ? CreateFileW( wide, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL )
+        file->handle = write ? CreateFileW( wide, write == OPEN_MORE ? FILE_APPEND_DATA : GENERIC_WRITE, FILE_SHARE_READ, NULL, write == OPEN_MORE ? OPEN_ALWAYS : CREATE_ALWAYS,
+                                            FILE_ATTRIBUTE_NORMAL, NULL )
                              : CreateFileW( wide, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
                                             FILE_FLAG_SEQUENTIAL_SCAN, NULL );
         if ( file->handle != INVALID_HANDLE_VALUE || !IsHeld( write ? try : 20 ) ) {
@@ -332,6 +333,11 @@ int System_Seek( file_t *file, long long to )
     LARGE_INTEGER at = { .QuadPart = to };
 
     return SetFilePointerEx( file->handle, at, NULL, FILE_BEGIN ) || Failed();
+}
+
+int System_Sync( file_t *file )
+{
+    return FlushFileBuffers( file->handle ) || Failed();
 }
 
 int System_Close( file_t *file )

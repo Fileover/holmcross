@@ -72,10 +72,11 @@ static void Read( trial_t *trial )
     System_Close( file );
 }
 
-static int Play( trial_t *trial, char *options, const char *program, const char *work, const char *disc )
+static int Play( trial_t *trial, char *options, const char *loader, const char *program, const char *work, const char *disc )
 {
     static const char *const names[] = { "WILDARMS_DATA", "XDG_DATA_HOME", "HOME", "TEMP", "TMP" };
-    const char  *words[MOST_WORDS + 1] = { program, "--headless", "--fast", "--card1=none", "--card2=none", "--settings=none", "--no-mods", "--log=dots" }, *variables[8];
+    const char  *words[MOST_WORDS + 1] = { loader ? loader : program, program, "--headless", "--fast", "--card1=none", "--card2=none", "--settings=none", "--no-mods", "--log=dots" };
+    const char  *variables[8];
     char        lines[6][PATH_MOST + 40];
     int         i, count = 0, code, line = trial->line;
     process_t   *process;
@@ -100,7 +101,7 @@ static int Play( trial_t *trial, char *options, const char *program, const char 
         }
     }
     trial->read = trial->restSize = 0;
-    process = System_Start( words, work, variables, trial->output );
+    process = System_Start( loader ? words : words + 1, work, variables, trial->output );
     if ( !process ) {
         return Build_FailFile( trial->build, "cannot be started", program );
     }
@@ -125,14 +126,16 @@ static int Play( trial_t *trial, char *options, const char *program, const char 
         Build_LogFile( trial->build, trial->output );
         Build_Log( trial->build, "%d of %d pictures were right; it ended with %d\n", trial->line, trial->whole, code );
         return Build_Fail( trial->build, "The game has been built, but it does not play as it should: %s after %d of %d pictures. An older game is as it was.\n\n"
-                           "This should not happen. Please send us the file with all that was said:\n%s/log.txt",
-                           trial->wrong ? "it looks different" : code ? "it stops" : "nothing more comes", trial->line, trial->whole, work );
+                           "This should not happen. Please %s%s%s",
+                           trial->wrong ? "it looks different" : code ? "it stops" : "nothing more comes", trial->line, trial->whole,
+                           Build_IsInApp( trial->build ) ? "share the log with us." : "send us the file with all that was said:\n",
+                           Build_IsInApp( trial->build ) ? "" : work, Build_IsInApp( trial->build ) ? "" : "/log.txt" );
     }
     System_RemoveTree( trial->output );
     return 1;
 }
 
-int Trial_Run( build_t *build, const char *program, const char *work, const char *disc, const char *pictures )
+int Trial_Run( build_t *build, const char *loader, const char *program, const char *work, const char *disc, const char *pictures )
 {
     trial_t trial = { .build = build };
     char    *text = Build_ReadText( build, pictures ), *p, *line, *options[MOST_RUNS], *wanted[MOST_RUNS];
@@ -156,7 +159,7 @@ int Trial_Run( build_t *build, const char *program, const char *work, const char
     Build_Count( build, 0, trial.whole );
     for ( i = 0; good && i < runs; i++ ) {
         trial.next = wanted[i];
-        good = Play( &trial, options[i], program, work, disc );
+        good = Play( &trial, options[i], loader, program, work, disc );
     }
     free( text );
     Build_Log( build, "%d pictures are right\n", trial.line );

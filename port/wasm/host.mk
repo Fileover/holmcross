@@ -86,7 +86,7 @@ $(PROGRAM): $(PART_O) $(OUTSIDE_O) $(RESOURCE)
 
 ifeq ($(HOST),android)
 all: $(HOST_OUT)/libgame.so
-$(HOST_OUT)/libgame.so: $(PROGRAM)
+$(HOST_OUT)/libgame.so: $(PART_O) $(OUTSIDE_O)
 	$(HOST_CC) -shared -Wl,-soname,libgame.so -o $@ $(PART_O) $(OUTSIDE_O) -lm -pthread $(HOST_LD_android) -Wl,--no-undefined
 endif
 

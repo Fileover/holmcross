@@ -80,7 +80,7 @@ static int TakeHead( tar_t *tar )
         sum += i >= 148 && i < 156 ? ' ' : tar->head[i];
     }
     if ( sum != Number( &tar->head[148], 8 ) || !TakePath( tar ) ) {
-        return Build_Fail( tar->build, damaged );
+        return Build_FailDownload( tar->build, damaged );
     }
     switch ( kind ) {
     case '0':
@@ -99,11 +99,11 @@ static int TakeHead( tar_t *tar )
     case '2':
         snprintf( link, sizeof( link ), "%.100s", (char *)&tar->head[157] );
         if ( *link == '/' || strstr( link, ".." ) ) {
-            return Build_Fail( tar->build, damaged );
+            return Build_FailDownload( tar->build, damaged );
         }
         return System_MakeLink( tar->path, link ) || Build_FailFile( tar->build, "cannot be made", tar->path );
     default:
-        return Build_Fail( tar->build, damaged );
+        return Build_FailDownload( tar->build, damaged );
     }
 }
 
@@ -183,7 +183,7 @@ int Unpack( build_t *build, const char *archive, const char *folder, const char 
         }
     }
     if ( n < 0 || ( !n && !tar.isAtEnd ) ) {
-        Build_Fail( build, "The download is damaged, or there is too little memory. Please close other programs and try again; if that does not help, load it once more." );
+        Build_FailDownload( build, "The download is damaged, or there is too little memory. Please close other programs and try again; if that does not help, load it once more." );
     } else {
         good = !n && !Build_IsStopped( build );
     }
