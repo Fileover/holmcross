@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as temporary:
     folder = Path(temporary)
     subprocess.run(['javac', '-nowarn', '-d', folder / 'classes', 'port/tests/android/AppKit.java', 'port/android/app/Kit.java'], check=True)
     done = subprocess.run(['timeout', '5400', 'java', '-cp', folder / 'classes', 'app.holmcross.AppKit', folder / 'app', (KIT / 'assets').resolve(), (KIT / 'programs').resolve(),
-                           next(Path('disc').glob('*.bin')).resolve(), made.resolve()])
+                           next(Path('disc').glob('*.bin')).resolve(), made.resolve()], env={'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'})       # no HOME, as in an app
     for library in (folder / 'app/games').glob('libgame-*.so'):
         shutil.copy(library, OUT / 'libgame.so')
     for log in (folder / 'app/games').glob('*.txt'):

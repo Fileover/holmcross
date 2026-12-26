@@ -124,6 +124,11 @@ def prepare():
     say(shell('stat -c %%s %s/disc/disc.bin' % THERE) == str(BYTES), 'the disc image is there (%d s)' % (time.monotonic() - began))
 
 
+def building():
+    """its page is in front: Android cannot be asked for the words on it, for they never stand still"""
+    wait('the building and its page', lambda: Look().pid and '.Holmcross' in device.front(), 40)
+
+
 def disturb():
     now = until('60 files', lambda n: n.done >= 60, 1200)
     for signal in (9, 11):                          # the second for a device that does not allow the first
@@ -139,14 +144,13 @@ def disturb():
     say(not Look().pid, 'the app is ended whole at %d files, and nothing of it goes on' % now.done)
     launch()
     after = until('it goes on after a new start', lambda n: n.pid and n.done > now.done, 300)
-    say('files' in ' '.join(texts()) and after.done >= now.done, 'started again, it goes on where it was (now %d)' % after.done)
-    now = until('300 files', lambda n: n.done >= 300, 1800)
+    say(after.done >= now.done, 'started again, it goes on where it was (now %d)' % after.done)
+    now = until('300 files', lambda n: n.done >= 300 or n.library, 1800)
     key('KEYCODE_HOME')
     time.sleep(60)
-    after = look()
-    say(after.pid == now.pid and after.done > now.done, 'a minute behind the start screen: %d files before, %d after' % (now.done, after.done))
+    after = look()                                  # a fast device is through with it by then
+    say(after.library or after.pid == now.pid and after.done > now.done, 'a minute behind the start screen: %d files before, %s after' % (now.done, 'all' if after.library else after.done))
     launch()
-    on_page('The game is being built')
 
 
 def build(isPlain):
@@ -154,7 +158,7 @@ def build(isPlain):
     note('before: %d MB of memory free, %d MB of the disk, battery %.1f degrees' % (before.free, before.room, before.warmth))
     began = time.monotonic()
     launch()
-    on_page('The game is being built', 40)
+    building()
     say(True, 'with the disc image there it begins to build by itself')
     until('the first file', lambda n: n.done >= 5, 600)
     device.picture('2-building')
