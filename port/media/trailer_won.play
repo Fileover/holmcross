@@ -1,0 +1,34 @@
+# trailer_won.play -- the end of a battle: what it gives, in two messages:  slot encounter backdrop seed name
+include port/tests/load.play
+let step : btlCtx@:2
+wait 40
+random seed
+battle encounter backdrop
+menu
+loop 12
+    if bstate == 7 and running & 0x40000000
+        menu
+        heal
+        try order 0 1 0
+        try order 1 1 0
+        try order 2 1 0
+        try turn alone max 1
+        loop 400
+            if bstate != 7 and bstate < 18          # BTL_STATE_VICTORY
+                wait 5
+            end
+        end
+    end
+end
+until bstate == 18 max 10
+record $name.film
+until bstate == 19 max 900                          # BTL_STATE_REWARDS
+until step == 1 max 60                              # Exp
+wait 45
+press cross
+until step == 9 max 60                              # Gella
+wait 60
+press cross
+wait 20
+record
+stop

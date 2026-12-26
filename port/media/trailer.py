@@ -436,15 +436,15 @@ def shape_of(run):
     return round(720 * w / h / 2) * 2
 
 
-def fitted(layout, i, crop=None):
+def fitted(layout, i, crop=None, film=None):
     """the filter that makes a picture as large as its place, a dot of the console's a whole number of the film's"""
     _, _, w, h = (2 * v for v in PLACES[layout][i])
+    if not crop and layout == 'sweep' and make.length_of(film)[2] == 1920:      # of 8 x: 8 to 9, and no dot of it may go twice
+        return 'scale=-2:%d:flags=lanczos,crop=%d:%d' % (h, w, h)
     if crop:                                        # 4 to 6 as well; of a picture of 1 x or 4 x
         return 'scale=-2:2880:flags=neighbor,crop=%d:%d:%d:%d,scale=%d:%d:flags=area' % (2 * w, 2 * h, crop[0] * 12, crop[1] * 12, w, h)
     if layout == 'framed':                          # 4 to 6: over 12, so that all are even
         return 'scale=-2:%d:flags=neighbor,scale=-2:%d:flags=area' % (2 * h, h) + ',crop=%d:%d' % (w, h)
-    if layout == 'shapes':
-        return 'null'                               # joined() has done it
     return "scale=-2:%d:flags=neighbor,crop='min(iw,%d)':%d,pad=%d:%d:(ow-iw)/2:0" % (h, w, h, w, h)
 
 
@@ -464,6 +464,27 @@ def joined(shot):
     return whole
 
 
+def swept(shot):
+    """the two films of "sweep" as one, each as large as its place, with the line between them where it is by then: before the texts and the sizes, by an ffmpeg of its own for
+    each step, for one process does not get the memory for a film of 8 x and all of that"""
+    pieces, whole = [], WORK / ('shot-%s-joined.mkv' % shot.name)
+    to = ('-an', '-c:v', 'libx264rgb', '-preset', 'ultrafast', '-qp', 0, '-threads', 3)
+    for i, ((run, first, n),) in enumerate(shot.parts):
+        pieces.append(WORK / ('shot-%s-%d.mkv' % (shot.name, i)))
+        make.ffmpeg('-threads', 2, '-ss', '%.5f' % (max(0, first - 0.5) / SECOND), '-i', film_of(run), '-vf', fitted(shot.layout, i, shot.crop, film_of(run)), '-frames:v', n, *to, pieces[-1])
+    # the second one from the line on: moved to the left by as much as it is then laid to the right
+    way = str(2 * round(shot.sweep[-1][1] * W))
+    for (a, x), (b, y) in reversed(list(zip(shot.sweep, shot.sweep[1:]))):      # the same as divider()
+        part = 'max(0,(t/%f-%f)/%f)' % (script.BAR, a, b - a)
+        way = 'if(lte(t/%f,%f),2*round((%f+%f*%s*%s*(3-2*%s))*%d),%s)' % (script.BAR, b, x, y - x, part, part, part, W, way)
+    graph = '[0:v]settb=1001/60000,setpts=N,format=gbrp[p0];[1:v]settb=1001/60000,setpts=N,format=gbrp[p1];'
+    graph += "[p1]pad=%d:%d:0:0,crop=%d:%d:x='%s':y=0:exact=1[moved];[p0][moved]overlay=x='%s':y=0:format=gbrp:eval=frame" % (4 * W, 2 * H, 2 * W, 2 * H, way, way)
+    make.ffmpeg('-filter_complex_threads', 2, '-threads', 1, '-i', pieces[0], '-threads', 1, '-i', pieces[1], '-filter_complex', graph, '-r', make.RATE, '-frames:v', shot.frames, *to, whole)
+    for piece in pieces:
+        piece.unlink()
+    return whole
+
+
 def compose(shot, sizes):
     """the pieces of a shot: NAME.2160.mp4 and NAME.1080.mp4"""
     texts = [vars(t) for t in shot.texts + shot.labels]
@@ -474,26 +495,20 @@ def compose(shot, sizes):
     if noted.exists() and noted.read_text() == key + str(sizes):
         return
     inputs, graph, layers = [], '', []
-    parts = [[(joined(shot), 0, shot.frames)]] if shot.layout == 'shapes' else [[(film_of(run), first, n) for run, first, n in some] for some in shot.parts]
+    before = {'shapes': joined, 'sweep': swept}.get(shot.layout)
+    parts = [[(before(shot), 0, shot.frames)]] if before else [[(film_of(run), first, n) for run, first, n in some] for some in shot.parts]
     for i, some in enumerate(parts):
         for film, first, n in some:
             taken = -(-n // shot.slow)
             graph += '[%d:v]settb=1001/60000,setpts=N,trim=end_pts=%d,setpts=%d*N,format=gbrp[t%d];' % (len(inputs), taken, shot.slow, len(inputs))
             inputs.append((film, max(0, first - 0.5) / SECOND))
         numbers = range(len(inputs) - len(some), len(inputs))
-        graph += ''.join('[t%d]%s[f%d];' % (k, fitted(shot.layout, i, shot.crop), k) for k in numbers)
+        graph += ''.join('[t%d]%s[f%d];' % (k, 'null' if before else fitted(shot.layout, i, shot.crop, inputs[k][0]), k) for k in numbers)
         graph += ''.join('[f%d]' % k for k in numbers) + 'concat=n=%d:v=1:a=0,settb=1001/60000,fps=60000/1001:start_time=0,tpad=stop=8:stop_mode=clone[p%d];' % (len(some), i)
         layers.append('[p%d]' % i)
     places = PLACES[shot.layout]
-    if shot.layout == 'full':
+    if shot.layout == 'full' or before:
         graph += '[p0]null[under];'
-    elif shot.layout == 'sweep':                    # the second one from the line on: moved to the left by as much as it is then laid to the right
-        points = list(zip(shot.sweep, shot.sweep[1:]))
-        way = str(2 * round(shot.sweep[-1][1] * W))
-        for (a, x), (b, y) in reversed(points):     # the same as divider()
-            part = 'max(0,(t/%f-%f)/%f)' % (script.BAR, a, b - a)
-            way = 'if(lte(t/%f,%f),2*round((%f+%f*%s*%s*(3-2*%s))*%d),%s)' % (script.BAR, b, x, y - x, part, part, part, W, way)
-        graph += "[p1]pad=%d:%d:0:0,crop=%d:%d:x='%s':y=0:exact=1[moved];[p0][moved]overlay=x='%s':y=0:format=gbrp:eval=frame[under];" % (4 * W, 2 * H, 2 * W, 2 * H, way, way)
     else:
         graph += 'color=black:s=%dx%d:r=60000/1001,format=gbrp[b0];' % (2 * W, 2 * H)
         for i, (x, y, _, _) in enumerate(places):

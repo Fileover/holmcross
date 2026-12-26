@@ -86,10 +86,10 @@ def shapes(job):
         job.picture(rows(parts[n][:2], parts[n][2:]), '01/shapes-%d' % n, best=n == 840)
 
 
-@scene('01/closeup', 'The same monster at 1x (the original), 2x, 3x and 4x', 'fight', names=fight(378, 2))
+@scene('01/closeup', 'The same monster at 1x (the original), 2x, 4x and 8x', 'fight', names=fight(378, 2))
 def closeup(job):
     parts = []
-    for n in 1, 2, 3, 4:
+    for n in 1, 2, 4, 8:
         base = job.run(options=WIDE.replace('resolution=4', 'resolution=%d' % n), more='-%dx' % n)
         im = enlarged(job.frame(base, 20), None, None, 12)
         parts.append((im.crop((110 * 12, 25 * 12, 190 * 12, 145 * 12)), '%d x%s' % (n, ' (original)' if n == 1 else '')))
@@ -171,15 +171,15 @@ WORLD = dict(slot=0, known=KNOWN)
 # from the plain between the mountains to Adlehyde, and the last part of it
 WORLD_WALK = dict(WORLD, toX=1415, toZ=900, large=0, route='none 20 down 190 down+right 110 right 150 down 25 none 40')
 WORLD_MAP = dict(WORLD, toX=1492, toZ=1164, large=1, route='none 30 right 148 down 22 none 40')
-ZOOMS = ('1/2', '1/2x'), ('original', 'Original'), ('2', '2x')
+ZOOMS = ('1/2', '0.5x'), ('original', 'Original'), ('2', '2x')
 
 
 def zoomed(job, option, name, what, moment):
     bases = [job.run(options='%s --%s-zoom=%s' % (WIDE, option, zoom), more='-%s' % zoom.replace('/', '-')) for zoom, _ in ZOOMS]
     far, plain, near = bases
-    job.turns((plain, far, plain, near), ('Original', '1/2x', 'Original', '2x'), 2.0, name, what)
+    job.turns((plain, far, plain, near), ('Original', '0.5x', 'Original', '2x'), 2.0, name, what)
     for base, (_, words) in zip(bases, ZOOMS):
-        job.picture(job.frame(base, moment), '%s-%s' % (name, words.split()[0].lower().replace('/', '-')), '%s: %s' % (what, words))
+        job.picture(job.frame(base, moment), '%s-%s' % (name, words.lower().replace('.', '-')), '%s: %s' % (what, words))
     job.picture(rows([(enlarged(job.frame(base, moment), None, None, 4), words) for base, (_, words) in zip(bases, ZOOMS)]), name + '-all', what, best=1)
 
 
@@ -381,7 +381,7 @@ def phone(job):
             ('field', 'over a picture as wide as the screen, with a thumb on the directions', CARD2, CENTOUR | dict(fights=0), 'screen', 1),
             ('battle', 'beside the picture of a battle in the original\'s shape', BEST, place() | dict(fights=1, encounter=77, backdrop=1, seed=7), '4:3', 0)):
         file = touch.OUT / ('media-%s.mcd' % name)
-        shutil.copy(make.CARDS / (card + '.mcd'), file)
+        make.copy_card(card, file)
         game = touch.Phone('media-' + name, '--touch=always', '--aspect=' + aspect, '--resolution=4', '--fill-strips', '--sixty', *SEEN.split(), card=file,
                            play=','.join(['port/media/phone.play', *('%s=%s' % pair for pair in names.items())]))
         try:
