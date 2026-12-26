@@ -101,7 +101,7 @@ public class AppKit {
         check( "".equals( said ) && first.hasBegun() && first.toPlay() == null, "stopped by the player: " + said );
         seen[2] = -1;
         said = second.build( disc, false, state -> {
-            if ( state.stage == Kit.STAGE_BUILD && seen[2] < 0 ) {
+            if ( state.stage == Kit.STAGE_BUILD && state.total > 0 && seen[2] < 0 ) {      // (0 of 0 until it has read its list)
                 seen[2] = state.done;
             } else if ( state.stage == Kit.STAGE_TEST ) {
                 second.stop();
@@ -120,6 +120,7 @@ public class AppKit {
         File    game, game2, half;
         byte[]  bytes;
         String  said;
+        int[]   seen = { -1 };
 
         seed( kit, parts );
         check( kit.hasBegun(), "a building that has come to the trial" );
@@ -136,9 +137,10 @@ public class AppKit {
         half = seed( kit2, parts2 );
         bytes = Files.readAllBytes( half.toPath() );
         Files.write( half.toPath(), Arrays.copyOf( bytes, bytes.length / 2 ) );
-        said = kit2.build( disc, false, QUIET );
+        said = kit2.build( disc, false, state -> seen[0] = state.stage == Kit.STAGE_BUILD && state.total > 0 && seen[0] < 0 ? state.done : seen[0] );
         game2 = kit2.toPlay();
-        check( said == null && !game.equals( game2 ) && game2.length() == bytes.length, "a file that is only half there is made again, and the new game is there: " + said );
+        check( said == null && !game.equals( game2 ) && game2.length() == bytes.length, "a file that is only half there is made again, and the new game is there" + ( said != null ? ": " + said : "" ) );
+        check( seen[0] > 600, "    it went on at " + seen[0] );
         check( game.exists() && kit2.canGoBack() && !kit2.isRefused(), "    the older one is still there" );
         kit2.goBack();
         check( game.equals( kit2.toPlay() ) && kit2.isRefused() && !kit2.isWanted() && !kit2.canGoBack(), "    going back to it" );

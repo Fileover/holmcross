@@ -375,7 +375,7 @@ def build(system, disc, *names):
     def stop():
         """Ctrl+C while it builds, over an older game; and a second Setup meanwhile"""
         process = start(download, good, '--to=%s' % AT)
-        until(process, ' of 5')
+        until(process, ' CC ')
         code, text = setup(download, good, '--to=%s' % AT)
         assert code == 1 and 'building the game in this folder already' in text, text
         assert ours()
@@ -396,7 +396,7 @@ def build(system, disc, *names):
     def killed():
         """Setup itself is killed: nothing of it goes on, and the next one begins anew"""
         process = start(download, good, '--to=%s' % AT)
-        until(process, ' of 5')
+        until(process, ' CC ')
         process.kill()
         process.communicate()
         time.sleep(3)
@@ -621,7 +621,7 @@ def build(system, disc, *names):
     def full():
         """the disk becomes full while it builds"""
         def fill():
-            until(process, ' of 5')
+            until(process, ' CC ')
             try:
                 with open('/larger/filler', 'wb') as file:
                     while True:

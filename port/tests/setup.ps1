@@ -126,7 +126,7 @@ foreach ($test in $Tests -split ',') {
     }
     'stop' {
         $process = Start-Setup (@("--disc=$Disc", "--to=$In\stop") + $more)
-        while ($process.StandardOutput.ReadLine() -notmatch ' of 58') { }
+        while ($process.StandardOutput.ReadLine() -notmatch ' CC ') { }
         Start-Sleep 2
         $until = (Get-Date).AddSeconds(10)                                  # each compiler runs for a third of a second, so one look may miss them
         while (@(Ours).Count -lt 2) { if ((Get-Date) -gt $until) { throw 'nothing runs' } }
@@ -140,7 +140,7 @@ foreach ($test in $Tests -split ',') {
         if (Test-Path "$In\stop") { throw 'something is left' }
 
         $process = Start-Setup (@("--disc=$Disc", "--to=$In\stop") + $more)        # and Setup itself killed
-        while ($process.StandardOutput.ReadLine() -notmatch ' of 58') { }
+        while ($process.StandardOutput.ReadLine() -notmatch ' CC ') { }
         $process.Kill(); $process.WaitForExit(); Start-Sleep 1
         if (Ours) { throw 'something still runs' }
         cmd /c rd /s /q "$In\stop"
