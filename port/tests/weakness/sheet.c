@@ -2,13 +2,21 @@
 #include <stdio.h>
 #include "../../sys/weakmarks.c"
 
+void Port_Stop( const char *format, ... )
+{
+    puts( format );
+    exit( 1 );
+}
+
 int main( void )
 {
     int mark, by, x, y;
 
-    WeakMarks_Make();
+    for ( by = 1; by <= FINE_MOST; by++ ) {
+        WeakMarks_Make( by );
+    }
     for ( mark = 0; mark < MARKS; mark++ ) {
-        for ( by = 1; by <= FINEST; by++ ) {
+        for ( by = 1; by <= FINE_MOST; by++ ) {
             for ( y = 0; y < MARK_SIDE * by; y++ ) {
                 for ( x = 0; x < MARK_SIDE * by; x++ ) {
                     const markDot_t *dot = WeakMarks_Dot( mark, by, x, y );
