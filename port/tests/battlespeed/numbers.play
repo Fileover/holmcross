@@ -1,0 +1,35 @@
+# numbers.play -- one unit does one thing, and what the game has of its numbers in each picture (battlespeed.py takes the pictures by their frames):
+#   slot encounter backdrop seed who what action group target force hp (of the monsters; -1: as they are) pictures
+include port/tests/load.play
+wait 40
+random 7
+battle encounter backdrop
+menu
+heal lasting
+if hp >= 0
+    let i = 3
+    loop 6
+        try health i hp
+        let i = i + 1
+    end
+end
+wait 50
+random seed
+order who what action group target force
+try turn alone max 1
+loop pictures
+    let nums = 28960                                # btlCtx_t.nums, each of 92 bytes: state, kind .. frames, objId
+    let i = 0
+    loop 11
+        if btlCtx@+nums:4 != 0
+            let kind = btlCtx@+nums+4:4
+            let left = btlCtx@+nums+84:4
+            let fighter = btlCtx@+nums+88:4
+            show i kind left fighter
+        end
+        let nums = nums + 92
+        let i = i + 1
+    end
+    wait 1
+end
+stop

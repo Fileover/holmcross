@@ -10,6 +10,7 @@
 #include "main/btl_monsterwin.h"
 #include "main/btl_unit.h"
 #include "main/menu_main.h"
+#include "numbers.h"
 #include "sides.h"
 #include "words.h"
 #include "../include/lower.h"
@@ -261,7 +262,8 @@ int Lower_ReadMenu( cover_t *around, cover_t *help )
 // The numbers of the hits come behind the two boxes in the same entry of the list, without a note of their own (Btl_DrawNums): they stay at the figures.
 static s32 IsNumber( const unsigned long *word )
 {
-    return IsIn( word, btlNumPrims[0], NUMBERS * sizeof( POLY_FT4 ) ) || IsIn( word, btlNumPrims[1], NUMBERS * sizeof( POLY_FT4 ) );
+    return IsIn( word, btlNumPrims[0], NUMBERS * sizeof( POLY_FT4 ) ) || IsIn( word, btlNumPrims[1], NUMBERS * sizeof( POLY_FT4 ) )
+           || Numbers_Has( word );
 }
 
 int Lower_IsBattles( const unsigned long *word )

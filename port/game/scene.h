@@ -16,6 +16,7 @@ typedef enum {
 #define FIGHTERS        12
 
 int     Scene_IsBattle( void );                 // a battle is drawn
+int     Scene_IsFighting( void );               // and it goes on: not its beginning, nor its end
 thing_t Scene_KindOf( const void *turn, int *number );      // the thing with this rotation, and which one of its kind
 const char *Scene_ShapeName( const void *word );            // of a shape without a thing
 int     Scene_IsOnScreen( const void *turn );   // the thing with this rotation is drawn before the camera, wherever that looks

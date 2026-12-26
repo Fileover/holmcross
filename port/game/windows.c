@@ -13,6 +13,7 @@
 // battle belong to the figures.
 #include "common.h"
 #include "main/main.h"
+#include "numbers.h"
 #include "option.h"
 #include "sides.h"
 #include "../psyq/wide.h"
@@ -102,6 +103,9 @@ const menuPanel_t *Windows_PanelOf( const unsigned long *word )
 {
     s32 buf, number, i;
 
+    if ( Numbers_Has( word ) ) {
+        return &btlStatusBox.panel;         // as the game's, which come behind that box in the same entry
+    }
     for ( buf = 0; buf < 2; buf++ ) {
         if ( IsIn( word, panelPrims[buf], sizeof( panelPrims[buf] ) ) ) {
             number = ( (u32)word - (u32)panelPrims[buf] ) / sizeof( menuPanelPrims_t );

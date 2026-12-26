@@ -15,6 +15,8 @@
 #include "main/btl_main.h"
 #include "main/btl_menu.h"
 #include "main/btl_unit.h"
+#include "numbers.h"
+#include "scene.h"
 #include "sides.h"
 #include "../include/enemies.h"
 #include "../include/lower.h"
@@ -141,27 +143,6 @@ static void HeadStep( const btlUnit_t *unit, const shape_t *shape, float step[3]
 
 /* ===== The fighters ===== */
 
-// Not while the monsters come, and not when the party has won, runs away or is beaten.
-static s32 IsFighting( void )
-{
-    if ( !( runFlags & RUNF_BATTLE ) || btlLoadState != -1 ) {
-        return 0;
-    }
-    switch ( btlCtx->state ) {
-    case BTL_STATE_ENCOUNTER:
-    case BTL_STATE_INPUT:
-    case BTL_STATE_RUN_FAILED:
-    case BTL_STATE_TURN:
-    case BTL_STATE_NEXT_UNIT:
-    case BTL_STATE_PARTY_ACT:
-    case BTL_STATE_MONSTER_ACT:
-    case BTL_STATE_ACTED:
-    case BTL_STATE_TURN_END:
-        return 1;
-    }
-    return 0;
-}
-
 static void ReadPlace( const btlUnit_t *unit, fighter_t *to )
 {
     const btlObj_t  *obj = &btlObjs[unit->objId];
@@ -231,7 +212,7 @@ int Enemies_Read( fighter_t to[FIGHTERS_MOST] )
     s32                 i, j;
 
     memset( to, 0, FIGHTERS_MOST * sizeof( *to ) );
-    if ( !IsFighting() ) {
+    if ( !Scene_IsFighting() ) {
         return 0;
     }
     ReadParty( to );
@@ -283,7 +264,7 @@ static cover_t *AddNumber( cover_t *to, const cover_t *end, const btlNum_t *num,
     const btlObj_t  *obj = &btlObjs[num->objId];
     s32             left = 0, right = 0, scale, i;
 
-    if ( num->state == 0 || num->kind < BTLNUM_DAMAGE || num->kind > BTLNUM_MISS || num->count == 0 || obj->depth <= 0 ) {
+    if ( ( num->state == 0 && !Numbers_StaysOn( num - btlCtx->nums ) ) || num->kind < BTLNUM_DAMAGE || num->kind > BTLNUM_MISS || num->count == 0 || obj->depth <= 0 ) {
         return to;
     }
     for ( i = 0; i < num->count; i++ ) {
@@ -332,6 +313,7 @@ int Enemies_Covers( cover_t to[COVERS_MOST], int beside )
     for ( i = 0; i < 11; i++ ) {
         next = AddNumber( next, end, &btlCtx->nums[i], numOffsets[i] );
     }
+    next = Numbers_Covers( next, end );
     next = AddArrows( next, end );
     if ( btlMsgBox.state ) {
         next = AddWindow( next, end, &btlMsgBox.panel.rect, 0 );
@@ -363,7 +345,7 @@ int Enemies_Analyzed( void )
     const btlGroup_t    *party = &btlCtx->groups.group[GROUP_PARTY];
     s32                 j;
 
-    for ( j = 0; IsFighting() && j < party->count; j++ ) {
+    for ( j = 0; Scene_IsFighting() && j < party->count; j++ ) {
         const btlUnit_t *unit = &party->unit[party->ids[j]];
 
         if ( unit->handler == UNITH_RUN_SKILL && unit->slot == CHAR_CECILIA && unit->cmd->kind == CMD_SKILL && unit->cmd->action == ANALYZE
