@@ -110,7 +110,7 @@ for system; do
     sh port/package/game-files.sh "$kind" "$tools/game"
     # the texts of the game's folder change with the source; SDL2 does not
     mkdir "$tree/game"
-    ( cd "$tools/game" && for file in README.txt add-to-steam.sh licences modding; do [ ! -e $file ] || mv $file "$tree/game/"; done )
+    ( cd "$tools/game" && for file in README.txt add-to-steam.sh Holmcross.png licences modding; do [ ! -e $file ] || mv $file "$tree/game/"; done )
     find "$tools" -name '*.pdb' -delete
 
     say "$system: Setup"
@@ -133,7 +133,8 @@ for system; do
         compile "$app/MacOS/holmcross-setup"
         cp -a /opt/package/mac/SDL2.framework "$app/Frameworks/"
         sed "s/@VERSION@/$version/" port/setup/mac/Info.plist > "$app/Info.plist"
-        printf 'APPL????' > "$app/PkgInfo" ;;
+        printf 'APPL????' > "$app/PkgInfo"
+        mkdir -p "$app/Resources" && cp port/package/mac/Holmcross.icns "$app/Resources/" ;;
     esac
     cp "$letters/font.ttf" "$tmp/letters.xz" "$files/"
     pack "$tools" "$files/tools.tar.xz" &

@@ -261,6 +261,37 @@ int Fight_Order( int who, int kind, int action, int group, int slot, int force, 
     return 1;
 }
 
+#define MODELS          72              // records at btlModels
+
+static int  modelsBefore;
+
+// The models to be seen that are of no effect which still runs, as the block of ice of Prison is. After a turn there are no more of them than before: one more
+// is an effect that ended without taking its model away, as Heal Blade did, whose sword stayed in the air (user, 2026-12-26). One all in black does not
+// count: that of Rage has faded to it, and the original leaves it there, too.
+static int CountModels( void )
+{
+    u8              owned[MODELS] = { 0 };
+    btlModel_t      *model;
+    btlAnimObj_t    *obj;
+    int             i, j, count = 0;
+
+    for ( i = 0; i < 32; i++ ) {
+        for ( j = 0; btlEffects[i].step && j < btlEffects[i].count; j++ ) {
+            btlEffectEntry_t *entry = &btlEffects[i].entries[j];
+
+            if ( ( entry->flags & 1 ) && Btl_GetEntryObj( entry, &model, &obj ) ) {
+                owned[model - btlModels] = 1;
+            }
+        }
+    }
+    for ( i = 0, model = btlModels; i < MODELS; i++, model++ ) {
+        int isBlack = ( model->flags & MDLF_COLOR ) && !model->color[0] && !model->color[1] && !model->color[2];
+
+        count += model->used && ( model->flags & MDLF_SHOWN ) && !owned[i] && !isBlack;
+    }
+    return count;
+}
+
 // Closes the menu, so that the turn begins. alone: only the units with an order act.
 void Fight_Begin( int onlyThem )
 {
@@ -276,6 +307,7 @@ void Fight_Begin( int onlyThem )
     running = 1;
     battleEnded = begun = 0;
     shown = kindCount = 0;
+    modelsBefore = CountModels();
 }
 
 /* ===== The turn ===== */
@@ -422,8 +454,8 @@ void Fight_Report( const char *title )
 
         count += unit != NULL;
     }
-    Log_Always( "battle: %s: goes on, %d units; %d frames seen; overlay %d.%d, effects%s", title, count, shown, effectBin,
-                effectOverlay, text );
+    Log_Always( "battle: %s: goes on, %d units; %d frames seen; overlay %d.%d, effects%s%s", title, count, shown, effectBin,
+                effectOverlay, text, CountModels() > modelsBefore ? "; MODELS LEFT OVER" : "" );
 }
 
 /* ===== What every monster is weak against ===== */

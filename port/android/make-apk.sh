@@ -32,12 +32,10 @@ PYEND
 else
     mkdir -p "$work/assets/licences"; cp -r $app/res "$work/"
     cp /opt/apk/sdl2/LICENSE.txt "$work/assets/licences/SDL2.txt"
-    python3 port/tools/makeicon.py "$work/icon.ico" "$work/res/mipmap-xxxhdpi/picture.png"
-    # a launcher cuts the icon to its own shape, so the drawing goes to the borders
+    python3 port/tools/makeicon.py --android "$work/res/mipmap-xxxhdpi/ground.png" "$work/res/mipmap-xxxhdpi/figure.png"
     cat > "$work/res/mipmap-anydpi/icon.xml" <<'E'
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ground" /><foreground android:drawable="@mipmap/picture" /></adaptive-icon>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ground" /><foreground android:drawable="@mipmap/figure" /></adaptive-icon>
 E
-    echo '<resources><color name="ground">#FF2B2233</color></resources>' > "$work/res/values/colours.xml"
 fi
 
 echo "Java"

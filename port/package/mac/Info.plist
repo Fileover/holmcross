@@ -6,6 +6,7 @@
     <key>CFBundleDisplayName</key>              <string>Holmcross</string>
     <key>CFBundleIdentifier</key>               <string>local.wildarms.port</string>
     <key>CFBundleExecutable</key>               <string>Holmcross</string>
+    <key>CFBundleIconFile</key>                 <string>Holmcross</string>
     <key>CFBundlePackageType</key>              <string>APPL</string>
     <key>CFBundleInfoDictionaryVersion</key>    <string>6.0</string>
     <key>CFBundleShortVersionString</key>       <string>@VERSION@</string>
