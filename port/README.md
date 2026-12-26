@@ -2417,8 +2417,14 @@ the image `wildarms-media` (`port/docker/Dockerfile.media`: the one of the tests
 
     docker build -t wildarms-media -f port/docker/Dockerfile.media port/docker
     LOOK=30 python3 port/media/make.py 07       # sheets of the films of heading 7, to choose from: build/port/media/work/
-    JOBS=2 python3 port/media/make.py 07        # all of it: build/port/media/out/, a small film for a free account on GitHub beside each, and masters for a trailer
+    JOBS=2 python3 port/media/make.py 07        # all of it: build/port/media/out/, a small film for a free account on GitHub beside each, and masters of the scenes of plain play
     python3 port/media/index.py build/port/media/out        # the page that shows them, index.html
+
+`make.py trailer` makes the trailer of two minutes and the one of under a minute for a post, `make.py trailer trailer-short` only that one: `trailer/` with 3840 x 2160, 1920 x 1080 and one below 10 MB of each. All that it
+consists of is in `port/media/trailer_script.py`: the films of the game with their options, the shots with their heading, line and length in bars, and which bars of which tune are heard. After a change there only what
+changed is made anew. After a change of the port `FRESH="two states buttons" make.py trailer` films again what begins with these names (`FRESH=1`: all) and makes both trailers with it: `two` has the second
+screen, `states`, `quick`, `buttons` and `mods` the pages of the port. `make.py trailer zoom states` makes only those shots, `SHEETS=1` only sheets of their films, to choose the pictures from.
+`port/media/trailer.py` does the work. Its windows and letters are the game's, read from the player's disc; the music is a tune of the disc over films in which a mod keeps the music silent, so that only the sounds are heard below it.
 
 The mod with the music of Wild Arms 2 is only in when `build/port/media-mods/wa2.zip` is there (with that game's disc); the film with that music goes to `for-you-only/`. The achievements are made up and come from the pretend server of the tests.
 
