@@ -110,6 +110,7 @@ void LowerList_Drag( int by );                  // a finger draws the list so ma
 void LowerList_LetGo( float speed );            // and has let go: so many dots in a vertical blank
 int  LowerList_Stop( void );                    // 1: it was still going on by itself
 unsigned LowerList_Sum( int number );           // another one when something else stands in that place
+void LowerList_TapTrade( void );                // "Trade" has been tapped; the line of help says why when it is dark
 
 // A list that a finger moves, and that runs on a little when it is let go (lowerlist.c)
 typedef struct {

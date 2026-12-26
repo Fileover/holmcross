@@ -225,6 +225,7 @@ static void LetGo( int held )
         LowerMenu_Do( DEED_NEXT, 0, which );
         break;
     case ON_TRADE:
+        LowerList_TapTrade();
         LowerMenu_Do( DEED_TRADE, 0, which );
         break;
     case ON_ORDER:

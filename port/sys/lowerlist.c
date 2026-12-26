@@ -390,6 +390,12 @@ static void LookAway( const layout_t *how, const lowerSheet_t *to )
     }
 }
 
+void LowerList_TapTrade( void )
+{
+    triedToTrade = 1;
+    triedAt = Clock_HostVBlanks();
+}
+
 static int IsTold( void )
 {
     return asked.canTrade == 2 && triedToTrade && Clock_HostVBlanks() - triedAt < TOLD_FOR;
@@ -570,10 +576,6 @@ static unsigned Key( const lowerSheet_t *to )
     }
     LowerList_ReadNotes( &notes );
     LowerMenu_Read( &asked );
-    if ( LowerTouch_IsPressed( ON_TRADE ) && asked.canTrade == 2 ) {
-        triedToTrade = 1;
-        triedAt = Clock_HostVBlanks();
-    }
     LowerRun_On( &run );
     Follow( to );
     how = making = LayOut( to );
