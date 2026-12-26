@@ -2,7 +2,8 @@
 """setup.py -- the tests of Setup's downloads (port/README.md, "Setup"), and the checksums that they have in them
 
     port/tests/setup.py pictures            writes port/setup/pictures.txt anew, with the 32-bit program: after a change of what the game shows
-    port/tests/setup.py contents            looks through build/port/setup/*.zip and *.tar.gz: nothing of the game, of Sony, of asm/ or of this machine
+    port/tests/setup.py contents            looks through build/port/setup/*.zip and *.tar.gz, and the app for Android that builds the game (build/android/holmcross-kit.apk):
+                                            nothing of the game, of Sony, of asm/ or of this machine
     port/tests/setup.py build SYSTEM DISC   for linux, in a bare container: builds the game out of the folder build/port/setup/linux, says what it takes, and goes on
                                             with what can go wrong: a folder that cannot be written, a full disk, a stop, a second Setup, an older game, a newer one,
                                             removing it (setup_remove.py)
@@ -65,7 +66,7 @@ def pictures():
 
 def files_in(name, data):
     """(name, bytes) of every file in an archive, and of those in archives in it"""
-    if name.endswith('.zip'):
+    if re.search(r'\.(zip|apk)$', name):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             inner = [(entry.filename, archive.read(entry)) for entry in archive.infolist() if not entry.is_dir()]
     else:
@@ -103,7 +104,7 @@ def lines_of(text):
 
 
 def contents():
-    downloads = sorted(path for path in Path('build/port/setup').iterdir() if re.search(r'\.(zip|tar\.gz)$', path.name))
+    downloads = sorted(path for path in Path('build/port/setup').iterdir() if re.search(r'\.(zip|tar\.gz)$', path.name)) + list(Path('build/android').glob('holmcross-kit.apk'))
     assert downloads, 'there are no downloads: port/setup/make-setup.sh'
     pieces = pieces_of_game()
     where = list(pieces.values())
@@ -137,7 +138,7 @@ def contents():
         for name, data in files_in(download.name, download.read_bytes()):
             count, size = count + 1, size + len(data)
             path = name.split(':')[-1]
-            if re.search(r'(^|/)(asm|extracted|disc|build)/|include/psyq/(?!.*README)|\.(bin|cue|chd|mcd|mcr|elf|exe\.elf|png|wav|ixa|ovr|str)$|SCUS|SCPH', path) and not re.search(r'(^|/)(port/include/psyq|tools/zig|tools/wasi)/', path):
+            if re.search(r'(^|/)(asm|extracted|disc|build)/|include/psyq/(?!.*README)|\.(bin|cue|chd|mcd|mcr|elf|exe\.elf|png|wav|ixa|ovr|str)$|SCUS|SCPH', path) and not re.search(r'(^|/)(port/include/psyq|tools/zig|tools/wasi)/|^res/', path):
                 finds.append('%s: such a file does not belong here' % name)
             for word in private:
                 if word.encode() in data:

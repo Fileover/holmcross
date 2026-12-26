@@ -10,6 +10,7 @@ package app.holmcross;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -126,7 +127,7 @@ final class Kit {
     }
 
     boolean isRefused() {
-        try ( InputStream in = new java.io.FileInputStream( refused ) ) {
+        try ( InputStream in = new FileInputStream( refused ) ) {
             return !id.isEmpty() && new String( readAll( in ), StandardCharsets.UTF_8 ).equals( id );
         } catch ( IOException e ) {
             return false;
@@ -273,6 +274,15 @@ final class Kit {
             }
         }
         return found;
+    }
+
+    // The last of these also for a cable, which does not reach where they are
+    void putLog( File to ) throws IOException {
+        for ( File file : logs() ) {
+            try ( InputStream in = new FileInputStream( file ); OutputStream out = new FileOutputStream( to ) ) {
+                out.write( readAll( in ) );
+            }
+        }
     }
 
     /* ===== Small things ===== */

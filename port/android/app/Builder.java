@@ -14,6 +14,7 @@ import android.content.Intent;
 import android.os.IBinder;
 import android.util.Log;
 import java.io.File;
+import java.io.IOException;
 
 public class Builder extends Service {
     private static final String CHANNEL = "building";
@@ -70,11 +71,15 @@ public class Builder extends Service {
                 Log.e( "Holmcross", "the building", e );
                 said = "That did not work: " + ( e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName() );
             }
+            try {
+                kit.putLog( new File( Folders.of( whole ), "building-log.txt" ) );
+            } catch ( IOException e ) {
+                Log.w( "Holmcross", "the log", e );
+            }
             synchronized ( Builder.class ) {
                 building = null;
                 result = said;
             }
-            whole.stopService( new Intent( whole, Builder.class ) );
         }, "building" ).start();
         try {
             app.startForegroundService( new Intent( app, Builder.class ) );
@@ -101,16 +106,15 @@ public class Builder extends Service {
 
         notes.createNotificationChannel( new NotificationChannel( CHANNEL, "Building the game", NotificationManager.IMPORTANCE_LOW ) );
         startForeground( NOTE, note() );
-        if ( !isRunning() ) {                                   // it was over before Android came to this
-            stopSelf();
-        } else {
-            new android.os.Handler( getMainLooper() ).postDelayed( this::tell, 1000 );
-        }
+        tell();
         return START_NOT_STICKY;                                // the page begins it, not Android
     }
 
+    // It ends itself, and nobody else does: Android ends the whole app when a service is stopped before it has shown its line.
     private void tell() {
-        if ( isRunning() ) {
+        if ( !isRunning() ) {
+            stopSelf();
+        } else {
             getSystemService( NotificationManager.class ).notify( NOTE, note() );
             new android.os.Handler( getMainLooper() ).postDelayed( this::tell, 1000 );
         }
