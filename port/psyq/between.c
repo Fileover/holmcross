@@ -19,6 +19,7 @@
 #include "corners.h"
 #include "../game/scene.h"
 #include "../game/idle.h"
+#include "../game/numbers.h"
 
 #define CORNERS         ( 1 << 15 )
 #define STORED          ( RAM_SIZE / 4 )        // every word a place can be stored in
@@ -339,13 +340,17 @@ static int CornerWords( const unsigned long *word, int *at );
 // A sprite of the interface that goes along with a fighter: half as far as that one has moved.
 static int Along( const unsigned long *word, int count, const int *at, middle_t *to )
 {
-    int fighter = Scene_Follows( word ), i, x, y;
+    int fighter, i, x, y, went[2];
 
-    if ( fighter < 0 ) {
+    if ( Numbers_Went( word, went ) ) {             // one that the port shows for longer than the game
+        x = went[0];
+        y = went[1];
+    } else if ( ( fighter = Scene_Follows( word ) ) >= 0 ) {
+        x = onScreen[fighter].before[0] - onScreen[fighter].now[0];
+        y = onScreen[fighter].before[1] - onScreen[fighter].now[1];
+    } else {
         return 0;
     }
-    x = onScreen[fighter].before[0] - onScreen[fighter].now[0];
-    y = onScreen[fighter].before[1] - onScreen[fighter].now[1];
     if ( ( x == 0 && y == 0 ) || x > MOST_ALONG || x < -MOST_ALONG || y > MOST_ALONG || y < -MOST_ALONG ) {
         return 0;
     }
@@ -412,7 +417,7 @@ int Between_Middle( const unsigned long *word, middle_t *to )
         return 0;
     }
     if ( AtHome( word ) >= RAM_SIZE ) {
-        return count == 3 ? PieceMiddle( word, count, at, to ) : 0;
+        return Numbers_Has( word ) ? Along( word, count, at, to ) : count == 3 ? PieceMiddle( word, count, at, to ) : 0;
     }
     for ( i = 0; i < count; i++ ) {
         c[i] = CornerIn( &word[at[i]] );

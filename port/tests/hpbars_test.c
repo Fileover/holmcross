@@ -11,17 +11,28 @@
 #include "../sys/weakmarks.c"
 
 #define H       240
-#define MOST    ( 640 * 4 )
+#define FACTORS 8                               // resolutions of 1 to 8 x, as FINE_MOST
+#define MOST    ( 640 * FACTORS )
 #define NOTHING 0x123456
 
-int                 wideBy, middleLate;
+int                 wideBy, middleLate, fineBy = 1;
 static fighter_t    enemy, member;
 static cover_t      cover;
 static fade_t       fade;
 static int          coverCount, isFighting = 1, analyzedNow = -1, hasTold;
-static unsigned     dots[H * 4][MOST];
+static unsigned     dots[H * FACTORS][MOST];
 
 /* ===== What hpbars.c wants of the port ===== */
+
+void Port_Stop( const char *format, ... )
+{
+    va_list args;
+
+    va_start( args, format );
+    vprintf( format, args );
+    va_end( args );
+    exit( 1 );
+}
 
 void Port_Apart( void (*function)( void ) )
 {
@@ -93,7 +104,7 @@ typedef struct {
 
 static look_t Look( int by, int more, int isBetween )
 {
-    look_t  look = { MOST, H * 4, -1, -1, 0 };
+    look_t  look = { MOST, H * FACTORS, -1, -1, 0 };
     int     w = 320 + more, x, y;
 
     for ( y = 0; y < H * by; y++ ) {
@@ -142,7 +153,7 @@ static void Places( void )
     int by, more;
 
     for ( more = 0; more <= 252; more += 126 ) {
-        for ( by = 1; by <= 4; by++ ) {
+        for ( by = 1; by <= FACTORS; by++ ) {
             look_t look;
 
             wideBy = more / 2;
@@ -346,7 +357,9 @@ static void Marks( void )
         look = Look( 1, 0, 0 );
         CHECK( look.x0 == 135 && look.x1 == 172 && look.y0 == 90 && look.y1 == 100, "with mark %d: %d, %d to %d, %d", i, look.x0, look.y0, look.x1, look.y1 );
     }
-    for ( by = 2; by <= 4; by++ ) {
+    for ( by = 2; by <= FACTORS; by++ ) {
+        fineBy = by;                            // the marks of a resolution are made with its next picture
+        Settle();
         look = Look( by, 0, 0 );
         CHECK( look.x0 == 135 * by && look.x1 == 173 * by - 1 && look.y0 == 90 * by && look.y1 == 101 * by - 1, "at %d x: %d, %d to %d, %d", by, look.x0,
                look.y0, look.x1, look.y1 );

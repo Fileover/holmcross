@@ -18,6 +18,7 @@ port/game/idle.c         how fighters stand while a battle's menu is open, for t
 port/game/mapplaces.c    what the disc has of other maps, read when it is asked for
 port/game/mapscript.c    used within one look into a script
 port/game/musiclist.c   for a list, no game runs then
+port/game/numbers.c      numbers of a hit that only this picture still has; the game has its own (Numbers_Forget)
 port/game/scene.c        made again for each picture (Scene_NextPicture)
 port/game/services.c     what the scripts of the party's map offer, looked up again when a flag of the game has changed
 port/game/sides.c        used within one drawing of the sides

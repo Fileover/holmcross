@@ -87,7 +87,7 @@ int Record_HasLower( void )
 // The first picture says how large all are: as wide as the shape in force, so that a page of the console's 320 dots has black beside it.
 static void Begin( void )
 {
-    factor = fineBy == 3 ? 3 : 4;
+    factor = fineBy == 3 || fineBy > 4 ? fineBy : 4;
     filmW = ( PICTURES_W + 2 * wideBy ) * factor;
     filmH = LINES * factor;
     shown = realloc( shown, PICTURE_DOTS * sizeof( *shown ) );

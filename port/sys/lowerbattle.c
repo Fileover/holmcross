@@ -157,6 +157,7 @@ static void PutMark( const lowerSheet_t *to, int element, int left, int top )
 {
     int by = to->by < FINE_MOST ? to->by : FINE_MOST, x, y, i;
 
+    WeakMarks_Make( by );
     for ( y = 0; y < MARK_SIDE * by && top + y < to->h; y++ ) {
         for ( x = 0; x < MARK_SIDE * by && left + x < to->w; x++ ) {
             const markDot_t *dot = WeakMarks_Dot( element, by, x, y );

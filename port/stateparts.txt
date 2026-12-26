@@ -22,6 +22,8 @@ game/mapview.c:houses 1 4
 game/mapview.c:leftOver 1 4
 game/option.c:handedOn 1 4
 game/quickwipe.c:frame 1 4
+game/rates.c:dotsDue 1 4
+game/rates.c:framesDue 1 4
 game/words.c:boxes 1 80
 main/btl_camera:ringFrame 1 4
 main/btl_camera:ringInner 1 4

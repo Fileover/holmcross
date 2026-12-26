@@ -587,7 +587,7 @@ static int InSettings( void )
     }
     startFrame++;
     if ( --settingsFrames == 0 ) {
-        resolution = SettingsRandom( FINE_MOST );
+        resolution = SettingsRandom( SettingsRandom( 8 ) ? 4 : FINE_MOST );       // the high ones now and then: they take long
         aspect = SettingsRandom( 3 );
         buttonSymbols = SettingsRandom( SYMBOLS_AUTOMATIC + 1 );
         SetMenu_Ask();                      // the same buttons close it

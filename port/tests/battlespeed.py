@@ -6,7 +6,8 @@
 NAME picks checks by the start of their names; without one, all of them. JOBS=6 runs so many games at a time (else four).
 
     course      battles of battles.py, each at 1, 2, 3 and 4 x: the console's memory at two moments and at the end, its video memory, every step of
-                every unit and the length are the same, but for the sound driver's lists of what sounds. ALL=1: every tenth of them
+                every unit and the length are the same, but for the sound driver's lists of what sounds, and in the video memory's two pictures the
+                numbers that stay for longer. ALL=1: every tenth of them
     before      only with BEFORE=FILE, the program as it was before this option: at 1 x memory, video memory and log are the same as there
     button      a stick when it is let go alone, a key at the press; both sticks open the port's menu and change nothing; not on the field, not
                 in the port's menu, not when it was held already. The setting changes with it, and the file: the next start has it
@@ -15,6 +16,12 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=6 
     rows        its row in "Controller Config.": a button is taken from another row and given back, and the file has it; and it works
     signs       the sign at 4:3, 16:10 and 21:9, at 1 and 4 x: there in a battle at 2, 3 and 4 x, in the menus too, under a window not, for a moment
                 after the change to 1 x, and never on the field; fast forward's in its place; nothing else differs from the picture at 1 x
+    numbers     the numbers of a hit, a heal, a miss, several hits on one fighter, a group and a killing blow at 2, 3 and 4 x: in the picture for twice
+                as long as the game has them, and nothing else differs from the pictures at 1 x; less where the pace becomes the usual one, so that
+                none is there for longer than at 1 x; none hangs after a save state is taken up. BEFORE=FILE: at 1 x the pictures are as there.
+                numbers.png (each case at 1 and at 4 x) and numbers-large.png (three times as sharp, 4:3 and 16:9)
+    edges       at 16:9 and 21:9, at 1 and 4 x and at 4 times the resolution, a number that lies over the edge of the original's picture is whole: it has as
+                many dots as when it is moved to within that. The game's own and those that stay, at the left and at the right. edges.png
     forward     beside fast forward the faster one counts
     sixty       with "60 fps": pictures between only where the pace is the usual one
     states      a save state from the middle of a turn at 2 x, taken up at 3 x: the turn ends as without all that
@@ -51,6 +58,7 @@ OUT = Path('build/port/battlespeed')
 PLAYS = 'port/tests/battlespeed/'
 POOL = ThreadPoolExecutor(int(os.environ.get('JOBS', 4)))
 SPEEDS = 1, 2, 3, 4
+NUMBERS_DOTS = 3000                                # of all the numbers in the two pictures of the video memory, at most
 # one of each kind, and the ones that wait for something: windows, messages, a death, a level, an Auto Battle, an event of the map's script
 COURSES = ('attack_0', 'arm_3', 'draw_05', 'spell_26', 'item_004', 'mystic_175', 'force_protector', 'force_accelerator', 'guardian_02',
            'high_05', 'skill_017', 'skill_120', 'state_08', 'auto_1_060_1', 'auto_3_240_2', 'encounter_000', 'encounter_150', 'encounter_216',
@@ -95,6 +103,21 @@ def length_of(title, battle):
     return int(re.search(r'end after (\d+)', look(title, battle, ())[3])[1])
 
 
+def but_numbers(video, usual, title):
+    """the video memory of a faster run, as it is without the numbers that stay for longer (port/game/numbers.c): they are in the game's two pictures, and
+    are a few dots there. What differs elsewhere, or in more dots, is left as it is, and so is found"""
+    if video == usual:
+        return usual
+    paths = [OUT / ('%s-%d.vram.png' % (title, i)) for i in (0, 1)]
+    for path, data in zip(paths, (video, usual)):
+        path.write_bytes(data)
+    dots = digits_of(*map(read, paths))
+    for path in paths:
+        path.unlink()
+    inside = all(x < 320 and y < 480 for x, y in dots)
+    return usual if inside and len(dots) < NUMBERS_DOTS else video
+
+
 def course_of(battle, usual, others):
     """usual, others: the options of the runs that have to be the same; how many of the frames in the others went at which speed"""
     title = 'course-' + battle[0]
@@ -105,8 +128,9 @@ def course_of(battle, usual, others):
 
     def more():
         # (the name of a run may be left on the stack: it must not tell the kind, nor by its length)
-        return [[look('%s-%02d' % (title, next(number)), battle, moments, *options) for options in runs]
-                for runs in (usual, others)]
+        found = [[look('%s-%02d' % (title, next(number)), battle, moments, *options) for options in runs] for runs in (usual, others)]
+        found[1] = [(one[0], [but_numbers(video, plain, title) for video, plain in zip(one[1], found[0][0][1])], *one[2:]) for one in found[1]]
+        return found
 
     found = more()
     for _ in range(3):
@@ -278,6 +302,176 @@ def signs():
     return 'at %s: in a battle and its menus, not under a window, nothing else differs' % ', '.join(SHAPES)
 
 
+# ===== The numbers =====
+
+# what numbers.play does; the game's own numbers for it are in the picture for 32 pictures
+HITS = {
+    'hit': dict(encounter=5),
+    'heal': dict(what=4, group=4, target=0, encounter=216, backdrop=15),
+    'miss': dict(what=3, action=6, encounter=5),
+    'several': dict(encounter=5, every=12),
+    'group': dict(what=3, action=7, encounter=60),
+    'kill': dict(hp=1, encounter=60),
+    'party': dict(who=3, what=3, action=33, encounter=216, backdrop=15),    # the menu opens before they have gone: the usual pace
+}
+OWN = 32
+TAIL = 44                                           # pictures after the game's last one that are looked at
+
+
+def hurt(title, speed, shots, *options, program=PROGRAM, **given):
+    """numbers.play; ({frame: its picture}, its log). A picture that is asked for at a frame is that of the frame before"""
+    names = dict(dict(encounter=1, backdrop=5, seed=7, who=0, what=1, action=0, group=-2, target=-2, force=0, hp=-1, pictures=400, every=0, sick=0,
+                      keep=-1, take=-1, only=-1, beside=0), **given)
+    files = {frame: OUT / ('%s-%d.png' % (title, frame)) for frame in shots}
+    more = ['--shot=' + ','.join('%d:%s' % (frame + 1, path) for frame, path in files.items())] if files else []
+    log = run(title, PLAYS + 'numbers.play', '--battle-speed=%d' % speed, *more, *options, program=program, **names)
+    return files, log
+
+
+def own_of(log):
+    """the game's numbers: [(first frame, last frame, fighter)]"""
+    open_, found = {}, []
+    for frame, record, left, fighter in re.findall(r'\[ *(\d+)\] port play: i = (\d+) .*?left = (\d+) .*?fighter = *(\d+)', log):
+        if int(left) == OWN or record not in open_:
+            open_[record] = int(frame)
+        if int(left) == 1:
+            found.append((open_.pop(record), int(frame), int(fighter)))
+    return found
+
+
+def paces(log):
+    """frame -> how fast it goes"""
+    found = [(int(at), int(speed)) for at, speed in re.findall(r'\[ *(\d+)\] sys +speed: (\d) x', log)]
+    return lambda frame: next((speed for at, speed in reversed(found) if at <= frame), 1)
+
+
+def plain(path):
+    """a picture without the place of the sign"""
+    return [row if y > 18 else row[:-60] for y, row in enumerate(read(path))]
+
+
+def went_of(log):
+    """(the picture that the first number is there for the last time, how many the port has to go on with it): for as long again as the game had it at
+    this pace, and in all for no longer than its 32 pictures at 1 x"""
+    first, end, _ = own_of(log)[0]
+    pace = paces(log)
+    had = sum(1 / pace(frame) for frame in range(first, end + 2))
+    left, more = min(had, OWN - had), 0
+    while left > 1e-6:
+        more += 1
+        left -= 1 / pace(end + 1 + more)
+    return end + 1, more
+
+
+def digits_of(rows, usual):
+    """{(x, y): colour} of what is in a picture and not in the usual one"""
+    return {(x, y): row[3 * x:3 * x + 3] for y, (row, other) in enumerate(zip(rows, usual)) if row != other
+            for x in range(len(row) // 3) if row[3 * x:3 * x + 3] != other[3 * x:3 * x + 3]}
+
+
+def numbers_of(name):
+    given = HITS[name]
+    usual_log = hurt('numbers1-' + name, 1, (), **given)[1]
+    assert own_of(usual_log), name + ': no number at all'
+    last = went_of(usual_log)[0]
+    shots = range(last - 16, last + TAIL)
+    usual = {frame: plain(path) for frame, path in hurt('numbers1-' + name, 1, shots, **given)[0].items()}
+    if os.environ.get('BEFORE'):
+        same = hurt('numbers0-' + name, 1, shots, program=os.environ['BEFORE'], **given)[0]
+        assert all(plain(same[frame]) == usual[frame] for frame in shots), name + ': at 1 x another picture than before'
+    found = []
+    for speed in SPEEDS[1:]:
+        where = '%s at %d x' % (name, speed)
+        files, log = hurt('numbers%d-%s' % (speed, name), speed, shots, **given)
+        assert own_of(log) == own_of(usual_log), where + ': the game has other numbers than at 1 x'
+        digits = {frame: digits_of(plain(files[frame]), usual[frame]) for frame in shots}
+        seen = [frame for frame in shots if digits[frame]]
+        _, more = went_of(log)
+        assert seen, where + ': the number goes when the game\'s own does'
+        assert seen[0] == last + 1, '%s: from %d on, and the game\'s own is there until %d' % (where, seen[0], last)
+        if name == 'party':
+            assert more < OWN and abs(len(seen) - more) <= 1, '%s: %d pictures more, not %d' % (where, len(seen), more)
+        else:                                       # (the later ones of 'several' are there for longer than the first one)
+            assert more == OWN and seen[OWN - 1] == last + OWN and (len(seen) == OWN or name == 'several'), (
+                '%s: %d + %d pictures, not twice %d' % (where, OWN, len(seen), OWN))
+        if name == 'kill':                          # the camera rests: the same digits at the same place, first the game's and then ours
+            before = plain(files[last])
+            stays = sum(before[y][3 * x:3 * x + 3] == colour for (x, y), colour in digits[last + 1].items())
+            assert stays > 0.95 * len(digits[last + 1]), '%s: it jumps (%d of %d dots)' % (where, stays, len(digits[last + 1]))
+        found.append(len(seen))
+    return found
+
+
+def numbers_kept(job):
+    """a save state that is kept `keep` and taken up `take` pictures after the game's number has gone"""
+    keep, take = job
+    title = 'numbers%%d-state%d' % (keep + 100)
+    log = hurt(title % 1, 1, (), **HITS['hit'])[1]
+    went = int(re.search(r'left = 1 .*?picture *= *(\d+)', log)[1])
+    at = dict(HITS['hit'], keep=went + keep, take=went + take)
+    up = int(re.search(r'\[ *(\d+)\] port play: up', hurt(title % 1, 1, (), **at)[1])[1])
+    shots = range(up - 4, up + 28)
+    usual, other = (hurt(title % speed, speed, shots, **at)[0] for speed in (1, 4))
+    seen = [frame - up for frame in shots if plain(usual[frame]) != plain(other[frame])]
+    assert seen and min(seen) == -4, 'a save state: no number to forget: %s' % seen
+    # (what was in the screen fades away in the first pictures of the state)
+    assert max(seen) <= 5, 'a save state from %d pictures after the number: one hangs: %s' % (keep, seen)
+
+
+def numbers():
+    kept = POOL.map(numbers_kept, ((5, 15), (-50, 10)))
+    found = dict(zip(HITS, POOL.map(numbers_of, HITS)))
+    list(kept)
+    at = {name: went_of((OUT / ('numbers1-%s.log' % name)).read_text())[0] for name in HITS}
+    steps = -10, 0, 1, 9, 17, 25, 32, 33
+    compare.sheet(OUT / 'numbers.png', len(steps), *[OUT / ('numbers%d-%s-%d.png' % (speed, name, at[name] + step))
+                                                     for name in HITS for speed in (1, 4) for step in steps])
+
+    def large(job):
+        name, shape = job
+        return hurt('numbers-%s-%s' % (name, shape), 4, [at[name] + 9], '--resolution=3', '--aspect=' + shape.replace('x', ':'),
+                    **HITS[name])[0][at[name] + 9]
+
+    compare.sheet(OUT / 'numbers-large.png', 2, *POOL.map(large, itertools.product(HITS, ('4x3', '16x9'))))
+    return '%d pictures by the game and at 2, 3 and 4 x so many more: %s' % (OWN, ', '.join('%s %s' % pair for pair in found.items()))
+
+
+# (of HITS, the fighter, how far its number is moved, pictures): those in which it lies over an edge of the original's picture, and some beside them
+EDGES = ('group', 5, -48, range(619, 623)), ('party', 2, 48, range(541, 550)), ('party', 0, -48, range(546, 554))
+WIDE = {'16x9': ('--aspect=16:9',), '21x9': ('--aspect=screen', '--screen=3440x1440')}
+
+
+def edge(job):
+    """how many pictures have the number over the edge, and one of those"""
+    (name, fighter, beside, shots), shape, speed, by = job
+    title = 'edges-%s%d-%s-%d-%d' % (name, fighter, shape, speed, by)
+    options = *WIDE[shape], '--resolution=%d' % by
+    nobody, there, moved = (hurt('%s-%d' % (title, i), speed, shots, *options, only=only, beside=way, **HITS[name])[0]
+                            for i, (only, way) in enumerate(((-2, 0), (fighter, 0), (fighter, beside))))
+    over = []
+    for frame in shots:
+        rows = [read(files[frame]) for files in (nobody, there, moved)]
+        number, whole = digits_of(rows[1], rows[0]), digits_of(rows[2], rows[0])
+        if not number and not whole:
+            continue                                        # at 1 x it has gone
+        left = (len(rows[0][0]) // 3 // by - 320) // 2 * by
+        assert whole and all(left <= x < left + 320 * by for x, _ in whole), '%s, %d: it is not moved to within the edges' % (title, frame)
+        assert abs(len(number) - len(whole)) < 0.05 * len(whole), '%s, %d: %d of its %d dots are there' % (title, frame, len(number), len(whole))
+        columns = [x for x, _ in number]
+        if min(columns) < left < max(columns) or min(columns) < left + 320 * by <= max(columns):
+            over.append(there[frame])
+    assert len(over) > 1, title + ': it does not lie over the edge'
+    return len(over), over[len(over) // 2]
+
+
+def edges():
+    # (at 1 x the number of the last one has gone before it is there)
+    jobs = [(one, shape, speed, by) for shape in WIDE for speed, by in ((1, 1), (4, 1), (4, 4)) for one in EDGES[:3 if speed > 1 else 2]]
+    found = list(POOL.map(edge, jobs))
+    compare.sheet(OUT / 'edges.png', 5, *[path for (_, path), job in zip(found, jobs) if job[3] == 1])
+    return 'whole in %d pictures over the edges, at %s' % (sum(count for count, _ in found), ' and '.join(shape.replace('x', ':') for shape in WIDE))
+
+
 # ===== Beside others =====
 
 def fight(title, *options):
@@ -403,7 +597,7 @@ def pad():
     return 'the right stick of a controller goes 2, 3, 4, 1'
 
 
-CHECKS = course, before, button, given, rows, signs, beside_forward, sixty, states, older, pace, pad
+CHECKS = course, before, button, given, rows, signs, numbers, edges, beside_forward, sixty, states, older, pace, pad
 
 
 def main():

@@ -7,13 +7,12 @@
 // At the console's own resolution a mark has 11 x 11 dots, and there every dot counts: those are drawn by hand, below. The finer ones are
 // worked out from the same shapes as lines and circles, with soft edges, as large as the resolution wants them.
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "port.h"
 #include "weakmarks.h"
 #include "../include/state.h"
 
-#define FINEST          4                       // the largest resolution
-#define FINEST_SIDE     ( MARK_SIDE * FINEST )
 #define PLATE           0x101018                // as the edge of a bar
 #define PARTS           4                       // a dot of a finer one is looked at in so many places across and down
 
@@ -225,10 +224,9 @@ static int Asks( float x, float y )
 
 static int (*const shapes[MARKS])( float x, float y ) = { Evil, Holy, Thunder, Wind, Fire, Water, Earth, Asks };
 
-/* ===== All of them, once ===== */
+/* ===== All of them, once for each resolution ===== */
 
-static markDot_t    marks[MARKS][FINEST][FINEST_SIDE][FINEST_SIDE];
-static int          areMade;
+static markDot_t    *marks[FINE_MOST];          // one behind the other, MARK_SIDE * by across and down
 
 static void MakeDot( markDot_t *to, int mark, int by, int x, int y )
 {
@@ -255,36 +253,50 @@ static void MakeDot( markDot_t *to, int mark, int by, int x, int y )
     to->part = covered * 256 / ( PARTS * PARTS );
 }
 
-void WeakMarks_Make( void )
+static void MakeDotByHand( markDot_t *to, int mark, int x, int y )
 {
-    int mark, by, x, y;
+    char sign = small[mark][y][x];
 
-    if ( areMade ) {
+    to->part = sign == '.' ? 0 : 256;
+    to->colour = sign == 'k' ? PLATE : colours[mark][sign == 'a'];
+}
+
+void WeakMarks_Make( int by )
+{
+    int         side = MARK_SIDE * by, mark, x, y;
+    markDot_t   *made, *to;
+
+    if ( marks[by - 1] ) {
         return;
     }
+    made = to = calloc( MARKS * side * side, sizeof( *made ) );
+    if ( !made ) {
+        Port_Stop( "no memory for the marks of the elements" );
+    }
     for ( mark = 0; mark < MARKS; mark++ ) {
-        for ( y = 0; y < MARK_SIDE; y++ ) {
-            for ( x = 0; x < MARK_SIDE; x++ ) {
-                char sign = small[mark][y][x];
-
-                marks[mark][0][y][x].part = sign == '.' ? 0 : 256;
-                marks[mark][0][y][x].colour = sign == 'k' ? PLATE : colours[mark][sign == 'a'];
-            }
-        }
-        for ( by = 2; by <= FINEST; by++ ) {
-            for ( y = 0; y < MARK_SIDE * by; y++ ) {
-                for ( x = 0; x < MARK_SIDE * by; x++ ) {
-                    MakeDot( &marks[mark][by - 1][y][x], mark, by, x, y );
+        for ( y = 0; y < side; y++ ) {
+            for ( x = 0; x < side; x++, to++ ) {
+                if ( by == 1 ) {
+                    MakeDotByHand( to, mark, x, y );
+                } else {
+                    MakeDot( to, mark, by, x, y );
                 }
             }
         }
     }
-    areMade = 1;
+    marks[by - 1] = made;
+}
+
+int WeakMarks_Has( int by )
+{
+    return marks[by - 1] != NULL;
 }
 
 const markDot_t *WeakMarks_Dot( int element, int by, int x, int y )
 {
-    return &marks[element][by - 1][y][x];
+    int side = MARK_SIDE * by;
+
+    return &marks[by - 1][( element * side + y ) * side + x];
 }
 
-STATE_OUT( "drawings, made once", marks, areMade );
+STATE_OUT( "drawings, made once", marks );

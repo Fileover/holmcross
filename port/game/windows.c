@@ -10,10 +10,12 @@
 //
 // Which windows: SideOf. Those stay in the middle that take almost all of the width or stand in the middle, and with them the text box, the
 // messages and the ring of a battle, and the screens that are made as a whole, such as the shops. The marks over the figures in a
-// battle belong to the figures.
+// battle belong to the figures, and so do the numbers of the hits: those go on beside the original's picture.
 #include "common.h"
 #include "main/main.h"
+#include "numbers.h"
 #include "option.h"
+#include "scene.h"
 #include "sides.h"
 #include "../psyq/wide.h"
 
@@ -102,6 +104,9 @@ const menuPanel_t *Windows_PanelOf( const unsigned long *word )
 {
     s32 buf, number, i;
 
+    if ( Numbers_Has( word ) ) {
+        return &btlStatusBox.panel;         // as the game's, which come behind that box in the same entry
+    }
     for ( buf = 0; buf < 2; buf++ ) {
         if ( IsIn( word, panelPrims[buf], sizeof( panelPrims[buf] ) ) ) {
             number = ( (u32)word - (u32)panelPrims[buf] ) / sizeof( menuPanelPrims_t );
@@ -119,7 +124,7 @@ s32 Windows_IsHelp( const menuPanel_t *panel )
 }
 
 // How many columns further to the right this primitive of the screen is drawn, in a picture from left to right. *isFree: it belongs
-// to a figure, which may stand beside the original picture.
+// to a figure, which may stand beside the original picture: the marks over those, and the numbers of a hit.
 int Windows_Shift( const unsigned long *word, int left, int right, int *isFree )
 {
     const menuPanel_t   *panel;
@@ -130,8 +135,8 @@ int Windows_Shift( const unsigned long *word, int left, int right, int *isFree )
         side = RIGHT;
     } else {
         panel = Windows_PanelOf( word );
-        *isFree = panel == &figureMark;
-        side = panel == NULL || *isFree ? MIDDLE : SideOf( panel );
+        side = panel == NULL || panel == &figureMark ? MIDDLE : SideOf( panel );
+        *isFree = panel == &figureMark || ( Scene_IsBattle() && Scene_IsNumber( word ) );
     }
     return windowsInMiddle || side == MIDDLE ? 0 : side == LEFT ? left : right - 320;
 }

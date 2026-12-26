@@ -555,7 +555,7 @@ int MenuDraw_TakePicture( void )
     scaleY = ( h > 256 ? 2 : 1 ) * detail;
     w *= detail;
     h *= detail;
-    memset( behind, 0, PICTURE_DOTS * sizeof( *behind ) );
+    memset( behind, 0, CANVAS_W * HEIGHT * scaleY * sizeof( *behind ) );
     top = ( HEIGHT * scaleY - h ) / 2;
     for ( y = 0; y < HEIGHT * scaleY; y++ ) {
         for ( x = 0; x < CANVAS_W && y >= top && y < top + h; x++ ) {

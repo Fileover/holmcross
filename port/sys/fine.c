@@ -1,4 +1,4 @@
-// fine.c -- the finer picture: video memory once more, with two to four times as many dots across and down
+// fine.c -- the finer picture: video memory once more, with two to eight times as many dots across and down
 //
 // The game's video memory (screen.c) stays what it is on the console, whatever the resolution: everything is drawn and
 // loaded there first of all, and the game reads only that. This is a second one beside it for the eye. finer.c
@@ -149,9 +149,16 @@ static void CopyRow( int x0, int x1, int y )
             to[0] = to[1] = to[2] = *from;
         }
         break;
-    default:
+    case 4:
         for ( ; from < end; from++, to += 4 ) {
             to[0] = to[1] = to[2] = to[3] = *from;
+        }
+        break;
+    default:
+        for ( ; from < end; from++ ) {
+            for ( i = 0; i < fineBy; i++ ) {
+                *to++ = *from;
+            }
         }
         break;
     }
