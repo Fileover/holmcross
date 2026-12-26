@@ -212,7 +212,7 @@ public class Holmcross extends Activity {
         TextView    stage, part;
 
         beginPage( "The game is being built", "This device makes the game out of its source now. That takes some minutes, and only once for each version. You may do something else meanwhile; "
-                   + "if it is ended, it goes on later where it was.", Builder::stop );
+                   + "if it is ended, it goes on later where it was.", () -> moveTaskToBack( true ) );
         stage = addText( "", 17, WHITE );
         column.addView( bar );
         part = addText( "", 16, QUIET );
@@ -256,6 +256,9 @@ public class Holmcross extends Activity {
         addButton( kit.hasBegun() ? "Go on with the building" : "Try again", this::build );
         if ( hasOlder ) {
             addButton( "Play the older version", this::startGame );
+        }
+        if ( why.contains( "disc image" ) ) {
+            addButton( "Choose the disc image again", this::pickDisc );
         }
         addButton( "Files and saves", () -> showFiles( null ) );
         addButton( "Share the log", this::shareLog );
