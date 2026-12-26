@@ -29,6 +29,8 @@
 #include "menuview.h"
 #include "state.h"
 
+extern int snprintf( char *text, unsigned size, const char *format, ... );
+
 #define PORT_ROWS       4
 
 enum {                                          // the game's first, CTRLROW_MENU to CTRLROW_DASH
@@ -615,7 +617,7 @@ static void ReadPage( viewPage_t *to )
     s32 isPlace = controllerRow < ROW_RESET;
 
     to->which = 2000;
-    sprintf( to->title, "%s", controllerTexts[CTRLTEXT_TITLE] );
+    snprintf( to->title, sizeof( to->title ), "%s", controllerTexts[CTRLTEXT_TITLE] );
     to->symbols = 1;
     to->count = ROW_EXIT;                       // "Exit" is the button that goes back
     to->row = controllerRow < ROW_EXIT ? controllerRow : -1;
@@ -626,22 +628,22 @@ static void ReadPage( viewPage_t *to )
     to->deeds[DEED_CLEAR].name = "Clear";
     to->deeds[DEED_CLEAR].isDark = waiting || !isPlace || !buttons[isPlace ? controllerRow : 0][controllerCol];
     if ( refusedFor && refused == NOT_FOR_GAME ) {
-        sprintf( to->help, "Not for the game's actions" );
+        snprintf( to->help, sizeof( to->help ), "Not for the game's actions" );
     } else if ( refusedFor ) {
-        sprintf( to->help, "%s has no other button", NameOf( refused ) );
+        snprintf( to->help, sizeof( to->help ), "%s has no other button", NameOf( refused ) );
     } else if ( waiting ) {
-        sprintf( to->help, "Press the button for %s on the controller now.", NameOf( controllerRow ) );
+        snprintf( to->help, sizeof( to->help ), "Press the button for %s on the controller now.", NameOf( controllerRow ) );
     } else if ( isPlace ) {
-        sprintf( to->help, "Tap a place, then press the button for it. \"Clear\" makes it empty." );
+        snprintf( to->help, sizeof( to->help ), "Tap a place, then press the button for it. \"Clear\" makes it empty." );
     } else {
-        sprintf( to->help, controllerRow == ROW_RESET ? "All buttons as they were at first." : "Tap the place that is to have another button." );
+        snprintf( to->help, sizeof( to->help ), controllerRow == ROW_RESET ? "All buttons as they were at first." : "Tap the place that is to have another button." );
     }
 }
 
 static void ReadItem( int row, viewItem_t *to )
 {
     to->kind = row < ROW_RESET ? VIEW_BUTTONS : VIEW_PRESS;
-    sprintf( to->name, "%s", row < ROW_RESET ? NameOf( row ) : controllerTexts[CTRLTEXT_RESET] );
+    snprintf( to->name, sizeof( to->name ), "%s", row < ROW_RESET ? NameOf( row ) : controllerTexts[CTRLTEXT_RESET] );
     if ( row < ROW_RESET ) {
         to->isDark = row >= ROW_PORTS && IsOff( row - ROW_PORTS );
         to->isArmed = waiting && row == controllerRow;
