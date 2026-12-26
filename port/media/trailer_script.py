@@ -47,8 +47,8 @@ RUNS = {
     'bars': run('fight', WIDE + SEEN, CARD2, fight(203, 1, (CECILIA, SKILL, 29), (3, ATTACK, 0), (RUDY, SKILL, 2), then=((JACK, SKILL, 0),), slot=12, lasting=0, hold=70, hp=(600, 0, 300))),
     'still': run('idle', WIDE, BEST, dict(slot=0, encounter=77, backdrop=1, seed=7, hold=480)),
     'moving': run('idle', WIDE + ' --idle-in-menus', BEST, dict(slot=0, encounter=77, backdrop=1, seed=7, hold=480)),
-    'maps': run('trailer_maps', WIDE + MAPS, CARD2, CENTOUR_WALK | dict(route='up 225', onward='right 100 up 104 up+right 54 up 40 left 105 up 18')),
-    'world-map': run('trailer_world', WIDE + MAPS + ' --world-zoom=1/2', BEST, WORLD),
+    'minimap': run('town', WIDE + MAPS, BEST, place(0, (37, 256, 496, 0), 1, route='up 265 none 150 up 105 none 60')),
+    'world-map': run('trailer_world', WIDE + MAPS.replace('world-on-map=explored', 'world-on-map=whole') + ' --world-zoom=1/2', BEST, dict(WORLD, known=0x7FFF000)),
     'states': run('states', WIDE + ' --states=%s' % STATES, CARD2, CENTOUR | dict(which=1), before='states', states=(
         (CARD1, -1, 0, place(0)), (CARD1, -1, 0, place(9)), (CARD1, -1, 0, place(14)), (CARD2, -1, 0, place(9)), (CARD2, 203, 1, place(12)))),
     'quick': run('trailer_quick', WIDE + ' --states=build/port/media/work/quick-states', CARD2, CENTOUR),
@@ -83,7 +83,7 @@ SMALL_HALF = 0                                      # 1: 30 pictures a second in
 # ===== The shots =====
 
 # name; bars (2.285 s each); layout: full, sweep (two in step with a line between), framed, shapes (one after the other, each as wide as it is), pair, screens (an upper and a lower one); pictures: for each place
-# (run, from which of its pictures), or a list of those one after the other, each with its bars; texts: a heading, or (heading, from which bar, to which);
+# (run, from which of its pictures), or a list of those one after the other, each with its bars; texts: a heading, with \\n and a line below it where the heading says too little, or (that, from which bar, to which);
 # crop: only a part of the pictures of a pair, from this place on in the console's dots, 285 x 160 of them;
 # labels: (words, (x, y)[, {start, end, boxed, logo, slow}]) in dots of 1920 x 1080; logo: the name in stone instead, so wide; slow: it comes so many times as slowly; sound: of which picture, None: none
 
@@ -116,14 +116,13 @@ ZOOM = dict(name='zoom', bars=3, layout='full', pictures=[[('zoom-original', 60,
             texts=['Zoom'], labels=[corner('Original', 0, 1), corner('1/2x', 1, 2), corner('2x', 2, 3)])
 QUICK = dict(name='transition', bars=3, layout='pair', pictures=[('into-original', 10), ('into-quick', 10)], texts=['Quick battle transition'],
              labels=[over('Original', LEFT), over('Quick', RIGHT)], sound=1)
-SPEED = dict(name='speed', bars=2.5, layout='full', pictures=[('battle-4x', 80)], texts=['Battle Speed'])
-FORWARD = dict(name='forward', bars=2.5, layout='full', pictures=[('forward', 30)], texts=['Fast forward'])
+SPEED = dict(name='speed', bars=3, layout='full', pictures=[('battle-4x', 80)], texts=['Battle Speed\nFights speed up, menu moves at regular speed'])
+FORWARD = dict(name='forward', bars=3, layout='full', pictures=[('forward', 30)], texts=['Fast forward\nMusic plays at the regular pace'])
 BARS = dict(name='bars', bars=2.5, layout='framed', pictures=[('bars', 130)], texts=['HP bars and weaknesses'])
 IDLE = dict(name='idle', bars=2.5, layout='pair', pictures=[('still', 30), ('moving', 30)], crop=(50, 38), texts=['Idle in menus'],
             labels=[over('Original', LEFT), over('Idle in menus', RIGHT)])
-MINIMAP = dict(name='minimap', bars=2.5, layout='full', pictures=[('maps', 540)], texts=['Minimap'])
-LARGE = dict(name='large-map', bars=2.5, layout='framed', pictures=[[('maps', 268, 1.25), ('maps', 900, 1.25)]], texts=['Large map'])
-WORLDMAP = dict(name='world-map', bars=3, layout='framed', pictures=[('world-map', 60)], texts=['Better World Map'])
+MINIMAP = dict(name='minimap', bars=3.5, layout='full', pictures=[('minimap', 60)], texts=['Minimap\nOptional treasure indicators'])
+WORLDMAP = dict(name='world-map', bars=3.5, layout='framed', pictures=[('world-map', 60)], texts=['Better World Map'])
 KEPT = dict(name='states', bars=4, layout='framed', pictures=[[('states', 165, 2), ('quick', 0, 2)]],
             texts=[('Save states', 0, 2), ('Quick save', 2, 4)])
 EARNED = dict(name='achievements', bars=2, layout='framed', pictures=[('achievements', 575)], texts=['RetroAchievements'])
@@ -132,14 +131,14 @@ WORDS = dict(name='words', bars=2, layout='pair', pictures=[('words-original', 0
              labels=[over('Original', LEFT), over('With the mod', RIGHT)])
 MODS = dict(name='mods', bars=2, layout='framed', pictures=[('mods', 400)], texts=['Mods'], sound=None)
 TWO_BATTLE = dict(name='two-battle', bars=2.5, layout='screens', pictures=[('two-battle', 385), ('two-battle+lower', 385)],
-                  texts=['Two screens'])
+                  texts=['Two screens\nWorks on supported\nAndroid devices'])
 TWO_MENU = dict(name='two-menu', bars=2, layout='screens', pictures=[('two-menu', 15), ('two-menu+lower', 15)],
-                texts=['Touch menus'])
+                texts=['Touch menus\nWhen using dual screens'])
 END = dict(name='end', bars=3, layout='full', pictures=[('world', 170)], dim=110, labels=[('', (None, 240), dict(logo=1300, start=0.1, slow=3))],
            texts=['Bring your own disc'], fade_out=80)
 
 SHOTS = (OPENING, WIDER, SHAPES, RESOLUTION, SIXTY, ZOOM, QUICK,                 # 20 bars, then the band
-         SPEED, FORWARD, BARS, IDLE, MINIMAP, LARGE, WORLDMAP, KEPT, EARNED, BUTTONS,           # 26, then it is quiet again
+         SPEED, FORWARD, BARS, IDLE, MINIMAP, WORLDMAP, KEPT, EARNED, BUTTONS,           # 26, then it is quiet again
          MODS, WORDS, TWO_BATTLE, TWO_MENU, END)
 
 # Those of the short film; dict(X, ...) is X with something else
@@ -152,7 +151,7 @@ SHORT = (
     dict(SIXTY, name='short-sixty', bars=2),
     dict(QUICK, name='short-transition', bars=2),
     dict(SPEED, name='short-speed', bars=2),
-    dict(LARGE, name='short-map', bars=2, pictures=[[('maps', 270, 0.9), ('maps', 905, 1.1)]]),
+    dict(MINIMAP, name='short-map', bars=2, pictures=[('minimap', 185)]),
     dict(KEPT, name='short-states', bars=2, pictures=[('states', 165)], texts=['Save states']),
     dict(EARNED, name='short-achievements', bars=2),
     dict(TWO_BATTLE, name='short-two', bars=2),                                         # 16, then it is quiet again
