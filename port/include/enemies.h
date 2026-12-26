@@ -31,6 +31,7 @@ typedef struct {
 } fade_t;
 
 int  Enemies_Read( fighter_t to[FIGHTERS_MOST] );       // each at the number of its figure; 0: there is no battle, or its beginning or end runs
+int  Enemies_AreFighting( void );                // the same, without looking at them
 int  Enemies_WeakTo( const void *unit );         // fighter_t's weak of a btlUnit_t
 int  Enemies_Covers( cover_t to[COVERS_MOST], int beside );     // the windows, the numbers of the hits and the arrows, in a picture with so many columns more at each side
 void Enemies_Fade( fade_t *to );                // the flash or the fade that lies over the whole picture

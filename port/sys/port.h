@@ -856,6 +856,7 @@ int  Buttons_Set( void );                           // the set in force
 void Buttons_SetPad( int set );                     // from the window's thread: what "Automatic" is now
 void Buttons_SetKey( unsigned button, char letter );    // the same: what is printed on the button's key
 void Buttons_Draw( int set, int symbol, buttonPicture_t picture );
+void Buttons_Word( int symbol, char to[12] );         // what a text calls it: "X", "square"
 void Buttons_Place( int symbol, int *x, int *y );    // of the game's picture in the second sheet of SY0.BIN
 void Buttons_BeginFrame( void );
 void Buttons_TakenUp( void );                       // another game is taken up: vram is the console's again

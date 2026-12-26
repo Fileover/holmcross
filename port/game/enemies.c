@@ -353,6 +353,11 @@ void Enemies_Fade( fade_t *to )
 
 /* ===== The spell Analyze ===== */
 
+int Enemies_AreFighting( void )
+{
+    return IsFighting();
+}
+
 #define ANALYZE         20              // in spellNames
 #define ANALYZE_TOLD    37              // Btl_RunAnalyzeSpell (src/cdef08): its message with the HP is there from this step on,
 #define ANALYZE_ALL     39              // and the last one, with the weakness, from this one

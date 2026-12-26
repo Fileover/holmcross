@@ -9,11 +9,15 @@
 // empty places, so the directions on the controller do what one sees. The game knows nothing of how far the list here has been moved. It follows the cursor
 // when that moves; a finger moves it dot by dot, and the cursor stays where it is.
 //
+// A list that can be in another order (port/game/listorder.c) says so in the head, on the button for the next one; and above the skills of a battle is what was used last,
+// always at the same place: dark when it cannot be used, and dark and empty when there is nothing yet. Both take the room of a head with two lines.
+//
 // A button is drawn once and then kept until something else is on it, for a list that moves is another picture thirty times a second.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
+#include "../include/controller.h"
 #include "lowertouch.h"
 #include "setmenu.h"
 
@@ -28,6 +32,10 @@
 #define BACK_W          50
 #define YES_W           40
 #define TRADE_W         50
+#define ORDER_W         80
+#define LAST_W          116
+#define WHO_WIDE        190                     // for all of a member's numbers in two lines
+#define TOLD_FOR        150                     // vertical blanks
 #define NOTES_W         112                     // what stands beside a list
 #define VALUE_MOST      24                      // from one value there to the next, and from one member
 #define ORDER_MOST      72
@@ -51,6 +59,7 @@ static lowerAsked_t     asked;
 static lowerRun_t       run;
 static int              lastWhich, lastChosen;  // of the list, when it was last looked at
 static int              hasBeenAway;
+static int              triedToTrade, triedAt;  // a tap on "Trade" while that is dark: the line of help says why
 
 /* ===== Where all of it is ===== */
 
@@ -60,8 +69,8 @@ typedef struct {
     int             x, y, w, h;                 // of the part with the buttons; all of this in the screen's dots
     int             rowH, cellW;                // from one to the next
     int             rows;                       // of the whole list
-    int             isTrading;
-    lowerButton_t   buttons[5];
+    int             isTrading, isDark;          // "Trade"; dark: not in this order
+    lowerButton_t   buttons[8];
     int             buttonCount;
 } layout_t;
 
@@ -75,12 +84,23 @@ static int IsBeside( void )
 // 0: there is none
 static int HeadH( void )
 {
-    return IsBeside() ? 0 : asked.canSwitch ? HEAD_SWITCH_H : HEAD_H;
+    return IsBeside() ? 0 : asked.canSwitch || list.order[0] ? HEAD_SWITCH_H : HEAD_H;
 }
 
 static int HasYes( void )
 {
     return list.isLast && !asked.isTrading;
+}
+
+// Between which places of the head is whose turn it is.
+static int WhoLeft( void )
+{
+    return asked.canSwitch ? SWITCH_W + 2 * GAP : GAP;
+}
+
+static int WhoRight( const lowerSheet_t *to )
+{
+    return to->w / to->by - WhoLeft() - ( list.order[0] ? ORDER_W + GAP : 0 ) - ( list.hasLast ? LAST_W + GAP : 0 );
 }
 
 // How wide the help is, between the buttons.
@@ -105,6 +125,7 @@ static layout_t LayOut( const lowerSheet_t *to )
     how.y = ( HeadH() ? HeadH() + 1 + GAP : 1 ) * by;
     how.h = foot - GAP * by - how.y;
     how.isTrading = asked.isTrading;
+    how.isDark = asked.canTrade == 2;
     how.rows = used > row ? used : row;         // the cursor may go on into the empty places
     how.x = ( hasNotes ? NOTES_W + 2 * GAP : IsBeside() ? SIDE_W + 2 * GAP : GAP ) * by;
     how.w = to->w - how.x - GAP * by;
@@ -129,7 +150,13 @@ static layout_t LayOut( const lowerSheet_t *to )
         PutButton( &how, to, ON_NEXT, GAP + ( SIDE_W + GAP ) / 2, by, ( SIDE_W - GAP ) / 2, SIDE_SWITCH_H );
     } else if ( asked.canSwitch == 1 ) {
         PutButton( &how, to, ON_PREVIOUS, GAP, by, SWITCH_W, HEAD_SWITCH_H );
-        PutButton( &how, to, ON_NEXT, to->w / by - SWITCH_W - GAP, by, SWITCH_W, HEAD_SWITCH_H );
+        PutButton( &how, to, ON_NEXT, WhoRight( to ) + GAP, by, SWITCH_W, HEAD_SWITCH_H );
+    }
+    if ( list.hasLast ) {
+        PutButton( &how, to, ON_LAST, WhoRight( to ) + GAP, by, LAST_W, HEAD_SWITCH_H );
+    }
+    if ( list.order[0] ) {
+        PutButton( &how, to, ON_ORDER, to->w / by - ORDER_W - GAP, by, ORDER_W, HEAD_SWITCH_H );
     }
     return how;
 }
@@ -189,12 +216,12 @@ static void Follow( const lowerSheet_t *to )
     if ( isNew ) {                              // as the game's own window begins
         run.offset = list.top / list.cols * how.rowH;
         run.speed = 0;
-    } else if ( list.chosen != lastChosen ) {
+    } else if ( list.chosen != lastChosen && !list.isOnLast ) {
         isSeen = row * how.rowH >= how.offset && ( row + 1 ) * how.rowH - GAP * to->by <= how.offset + how.h;
         run.offset = how.offset + ( isSeen || ( moved >= -1 && moved <= 1 ) ? 0 : moved * how.rowH );
         run.speed = 0;
     }
-    if ( isNew || hasBeenAway || list.chosen != lastChosen ) {
+    if ( !list.isOnLast && ( isNew || hasBeenAway || list.chosen != lastChosen ) ) {     // else it is not marked there, and the list stays as it is
         top = row * how.rowH;
         run.offset = run.offset > top ? top : run.offset;
         run.offset = run.offset < top + how.rowH - GAP * to->by - how.h ? top + how.rowH - GAP * to->by - how.h : run.offset;
@@ -357,15 +384,20 @@ static void LookAway( const layout_t *how, const lowerSheet_t *to )
     lowerOption_t   option;
 
     awayName[0] = 0;
-    if ( y + CellH( how, to ) <= 0 || y >= how->h ) {
+    if ( !list.isOnLast && ( y + CellH( how, to ) <= 0 || y >= how->h ) ) {
         LowerList_ReadOption( list.chosen, &option );
         memcpy( awayName, option.name, sizeof( awayName ) );
     }
 }
 
+static int IsTold( void )
+{
+    return asked.canTrade == 2 && triedToTrade && Clock_HostVBlanks() - triedAt < TOLD_FOR;
+}
+
 static unsigned BoardKey( void )
 {
-    unsigned sums[] = { list.kind, HasYes(), asked.canSwitch << 1 | asked.canTrade, asked.isTrading ? list.held + 2 : 0, Lower_Sum( LOWER_SUM, awayName, sizeof( awayName ) ), Lower_Sum( LOWER_SUM, list.title, sizeof( list.title ) ), Lower_Sum( LOWER_SUM, &list.who, sizeof( list.who ) ), Lower_Sum( LOWER_SUM, list.help, sizeof( list.help ) ),
+    unsigned sums[] = { list.kind, HasYes(), ( list.order[0] != 0 ) << 1 | list.hasLast, IsTold(), asked.canSwitch << 1 | asked.canTrade, asked.isTrading ? list.held + 2 : 0, Lower_Sum( LOWER_SUM, awayName, sizeof( awayName ) ), Lower_Sum( LOWER_SUM, list.title, sizeof( list.title ) ), Lower_Sum( LOWER_SUM, &list.who, sizeof( list.who ) ), Lower_Sum( LOWER_SUM, list.help, sizeof( list.help ) ),
                         Lower_Sum( LOWER_SUM, &notes, sizeof( notes ) ) };
 
     return Lower_Sum( LOWER_SUM, sums, sizeof( sums ) ) | 1;
@@ -393,11 +425,20 @@ static void DrawSide( const lowerSheet_t *to )
 static void DrawHead( const lowerSheet_t *to )
 {
     const lowerMember_t *who = &list.who;
-    int                 by = to->by, y = 4 * by, left = asked.canSwitch ? SWITCH_W + 2 * GAP : GAP;
+    int                 by = to->by, y = 4 * by, left = WhoLeft(), w = WhoRight( to ) - left, room, nameW = ( (int)strlen( who->name ) + 1 ) * MENU_LETTER_STEP;
     char                text[32];
 
-    SetMenu_WriteWindow( to->dots, to->w, to->h, left * by, by, by, to->w / by - 2 * left, HeadH() );
-    if ( asked.canSwitch && !list.title[0] ) {          // in two lines
+    SetMenu_WriteWindow( to->dots, to->w, to->h, left * by, by, by, w, HeadH() );
+    if ( HeadH() == HEAD_SWITCH_H && !list.title[0] && w < WHO_WIDE ) {
+        left = ( left + 7 ) * by;
+        room = ( w - 12 - nameW ) / 9;
+        Lower_Write( to, left, y + by, LETTERS_WHITE, who->name );
+        Lower_States( to, left + nameW * by, y + 3 * by, who->states, room < 0 ? 0 : room );
+        snprintf( text, sizeof( text ), "HP %d MP %d", who->hp, who->mp );
+        Lower_Write( to, left, y + ( MENU_LETTER_H + 1 ) * by, LETTERS_WHITE, text );
+        return;
+    }
+    if ( HeadH() == HEAD_SWITCH_H && !list.title[0] ) {          // in two lines
         left = ( left + 7 ) * by;
         Lower_Write( to, left, y + by, LETTERS_WHITE, who->name );
         snprintf( text, sizeof( text ), "Lv %d", who->level );
@@ -410,7 +451,7 @@ static void DrawHead( const lowerSheet_t *to )
         return;
     }
     if ( list.title[0] ) {
-        Lower_Write( to, 9 * by, y, LETTERS_WHITE, list.title );
+        Lower_Write( to, ( left + 7 ) * by, ( HeadH() + 2 - MENU_LETTER_H ) * by / 2, LETTERS_WHITE, list.title );
         return;
     }
     Lower_Write( to, 9 * by, y, LETTERS_WHITE, who->name );
@@ -431,7 +472,9 @@ static void DrawHelp( const lowerSheet_t *to )
     int     by = to->by, x = ( BACK_W + 2 * GAP ) * by, y = to->h - ( FOOT_H + 1 ) * by, w = HelpW( to );
     char    text[LOWER_NAME + 2 + LOWER_HELP];
 
-    if ( asked.isTrading ) {
+    if ( IsTold() ) {
+        snprintf( text, sizeof( text ), "Things change places only in the game's order." );
+    } else if ( asked.isTrading ) {
         snprintf( text, sizeof( text ), "%s", list.held < 0 ? "Tap the first one to move." : "Which one does it change places with?" );
     } else {
         snprintf( text, sizeof( text ), "%s%s%s", awayName, awayName[0] ? ": " : "", list.help );
@@ -518,7 +561,7 @@ int LowerList_IsShown( void )
 static unsigned Key( const lowerSheet_t *to )
 {
     layout_t    how;
-    unsigned    sums[6];
+    unsigned    sums[8];
     int         i;
 
     LowerList_Read( &list );
@@ -527,6 +570,10 @@ static unsigned Key( const lowerSheet_t *to )
     }
     LowerList_ReadNotes( &notes );
     LowerMenu_Read( &asked );
+    if ( LowerTouch_IsPressed( ON_TRADE ) && asked.canTrade == 2 ) {
+        triedToTrade = 1;
+        triedAt = Clock_HostVBlanks();
+    }
     LowerRun_On( &run );
     Follow( to );
     how = making = LayOut( to );
@@ -537,6 +584,8 @@ static unsigned Key( const lowerSheet_t *to )
     sums[2] = list.chosen << 16 | ( list.held & 0xFFFF );
     sums[3] = LowerTouch_Key();
     sums[4] = LowerTouch_PressedLine();
+    sums[6] = Lower_Sum( Lower_Sum( LOWER_SUM, list.order, sizeof( list.order ) ), &list.last, sizeof( list.last ) );
+    sums[7] = asked.canTrade << 8 | Buttons_Set() << 2 | list.isOnLast << 1 | ( list.lastRow >= 0 );
     for ( sums[5] = LOWER_SUM, i = FirstSeen( &how ); i < EndSeen( &how ); i++ ) {
         sums[5] = Lower_Sum( sums[5], &optionKeys[i % CELLS], sizeof( *optionKeys ) );
     }
@@ -599,6 +648,45 @@ static void DrawBar( const lowerSheet_t *to )
     Lower_Fill( to, x + by, y + by, ( BAR_W - 2 ) * by, h - 2 * by, 0xB0A070 );
 }
 
+/* ===== The order, and what was used last ===== */
+
+// With the game's button for it, as the player's controller has it.
+static void DrawOrder( const lowerSheet_t *to, const lowerButton_t *b )
+{
+    int by = to->by, y = b->y + 3 * by, number = Actions_Number( SYMBOL_TRIANGLE ), w;
+
+    SetMenu_WriteWindow( to->dots, to->w, to->h, b->x, b->y, by, b->w / by, b->h / by );
+    w = number ? SetMenu_WriteButton( to->dots, to->w, to->h, b->x + 5 * by, y, by, number ) + 3 * by : by;
+    Lower_Write( to, b->x + 5 * by + w, y, LETTERS_WHITE, "Order" );
+    Lower_Write( to, b->x + 6 * by, y + MENU_LETTER_H * by, BETTER, layout.list.order );
+}
+
+static void DrawLast( const lowerSheet_t *to, const lowerButton_t *b )
+{
+    const lowerOption_t *of = &layout.list.last;
+    int                 by = to->by, y = b->y + 4 * by, below = y + MENU_LETTER_H * by, right = b->x + b->w - 6 * by, i;
+
+    SetMenu_WriteWindow( to->dots, to->w, to->h, b->x, b->y, by, b->w / by, b->h / by );
+    Lower_Write( to, b->x + 6 * by, y, BETTER, "Last used" );
+    if ( layout.list.lastRow >= 0 ) {
+        for ( i = LOWER_PARTS - 1; i >= 0 && !of->parts[i].text[0]; i-- ) {
+        }
+        if ( i >= 0 ) {                         // the last of them: what it costs, or how many bullets there are
+            right -= (int)strlen( of->parts[i].text ) * MENU_LETTER_STEP * by;
+            Lower_Write( to, right, y, LETTERS_WHITE, of->parts[i].text );
+            Lower_Sprite( to, right - ( of->parts[i].label.w + 2 ) * by, y + 2 * by, by, &of->parts[i].label );
+        }
+        Lower_Sprite( to, b->x + 6 * by, below, by, &of->icon );
+        Lower_Write( to, b->x + ( of->icon.w + 8 ) * by, below, LETTERS_WHITE, of->name );
+    }
+    if ( layout.list.lastRow < 0 || of->isGrey ) {
+        Lower_Dim( to, b->x, b->y, b->w, b->h );
+    }
+    if ( layout.list.isOnLast ) {
+        Lower_Edge( to, b->x, b->y, b->w, b->h, 2 * by, CHOSEN );
+    }
+}
+
 static void Join( const lowerSheet_t *to )
 {
     int by = to->by, i;
@@ -606,13 +694,23 @@ static void Join( const lowerSheet_t *to )
     layout = making;
     Rows_Do( JoinShare, to, to->h, 64 );
     Mark( to, layout.list.held, 4 * by, HELD );      // both can be seen when it is the same one
-    Mark( to, layout.list.chosen, 2 * by, CHOSEN );
+    Mark( to, layout.list.isOnLast ? -1 : layout.list.chosen, 2 * by, CHOSEN );
     Mark( to, LowerTouch_PressedLine(), by, PRESSED );
     DrawBar( to );
     for ( i = 0; i < layout.buttonCount; i++ ) {
         const lowerButton_t *b = &layout.buttons[i];
 
+        if ( b->what == ON_ORDER || b->what == ON_LAST ) {
+            ( b->what == ON_ORDER ? DrawOrder : DrawLast )( to, b );
+            if ( LowerTouch_IsPressed( b->what ) ) {
+                Lower_Edge( to, b->x, b->y, b->w, b->h, by, PRESSED );
+            }
+            continue;
+        }
         LowerTouch_DrawButton( to, b );
+        if ( b->what == ON_TRADE && layout.isDark ) {
+            Lower_Dim( to, b->x, b->y, b->w, b->h );
+        }
         if ( b->what == ON_TRADE && layout.isTrading ) {
             Lower_Edge( to, b->x, b->y, b->w, b->h, 3 * by, HELD );
         }

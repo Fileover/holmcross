@@ -34,7 +34,7 @@ typedef struct {
 typedef enum {
     ON_NOTHING, ON_ICON, ON_LINE, ON_CARD, ON_BACK, ON_YES,
     ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)
-    ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_TOOL,
+    ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_ORDER, ON_LAST, ON_TOOL,
     ON_MENU, ON_PARTY,                          // on the map: they open the main menu, and the tools
     ON_KEY,                                     // of the pad (lowerpad.c)
     ON_ROW, ON_VALUE, ON_DEED, ON_LEAVE         // of a page of the port's own (lowerport.c): one of its things, a value of it (thing << 8 | value), what can be done with it, "Back"

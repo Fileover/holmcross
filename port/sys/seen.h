@@ -1,8 +1,9 @@
-// seen.h -- what the player has seen of each map, and which monsters they have analyzed (seen.c)
+// seen.h -- what the player has seen of each map, which monsters they have analyzed, and what they have had and used (seen.c)
 #ifndef SEEN_H
 #define SEEN_H
 
 #include "mapdraw.h"
+#include "../include/listorder.h"
 
 #define SEEN_STARTS     32
 
