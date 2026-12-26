@@ -179,7 +179,7 @@ def zoomed(job, option, name, what, moment):
     far, plain, near = bases
     job.turns((plain, far, plain, near), ('Original', '0.5x', 'Original', '2x'), 2.0, name, what)
     for base, (_, words) in zip(bases, ZOOMS):
-        job.picture(job.frame(base, moment), '%s-%s' % (name, words.lower()), '%s: %s' % (what, words))
+        job.picture(job.frame(base, moment), '%s-%s' % (name, words.lower().replace('.', '-')), '%s: %s' % (what, words))
     job.picture(rows([(enlarged(job.frame(base, moment), None, None, 4), words) for base, (_, words) in zip(bases, ZOOMS)]), name + '-all', what, best=1)
 
 

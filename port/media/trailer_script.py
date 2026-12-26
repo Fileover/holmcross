@@ -120,7 +120,7 @@ QUICK = dict(name='transition', bars=3, layout='pair', pictures=[('into-original
              labels=[over('Original', LEFT), over('Quick', RIGHT)], sound=1)
 SPEED = dict(name='speed', bars=3, layout='full', pictures=[('battle-4x', 80)], texts=['Battle Speed\nFights speed up, menus move at regular speed'])
 FORWARD = dict(name='forward', bars=2.5, layout='full', pictures=[('forward', 30)], texts=['Fast forward\nMusic plays at the regular pace'])
-RATES = dict(name='rates', bars=2.5, layout='framed', pictures=[[('rates', 0, 1.5), ('won', 60, 1)]], texts=['Encounters, Exp and Gella'])
+RATES = dict(name='rates', bars=2.5, layout='framed', pictures=[[('rates', 0, 1.5), ('won', 95, 1)]], texts=['Encounters, Exp and Gella'])
 BARS = dict(name='bars', bars=2.5, layout='framed', pictures=[('bars', 130)], texts=['HP bars and weaknesses'])
 IDLE = dict(name='idle', bars=2, layout='pair', pictures=[('still', 30), ('moving', 30)], crop=(50, 38), texts=['Idle in menus'],
             labels=[over('Original', LEFT), over('Idle in menus', RIGHT)])
