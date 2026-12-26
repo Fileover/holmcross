@@ -17,6 +17,7 @@ void SetMenu_DrawText( int x, int y, int colour, const char *text );
 int  SetMenu_DrawLines( int x, int y, int lines, int letters, const char *text );        // so many at most, broken between words; how many it took
 int  SetMenu_DrawSymbol( int x, int y, int symbol );       // of the button that is this one on the port's pages (Actions_Number): its width, or 0
 int  SetMenu_SymbolWidth( int symbol );
+void SetMenu_DrawButton( int right, int y, int number );    // of any button (Input_ButtonOf), its right side there
 void SetMenu_DrawWindow( int x, int y, int w, int h );
 void SetMenu_DrawCursor( int x, int y, int w, int frame );
 void SetMenu_DrawArrow( int x, int y, int up );             // there is more above (up) or below

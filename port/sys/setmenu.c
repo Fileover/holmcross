@@ -446,7 +446,7 @@ int SetMenu_WriteButton( unsigned *dots, int w, int h, int x, int y, int by, int
     if ( !LoadArt() ) {
         return 0;
     }
-    if ( symbol < BUTTON_SYMBOLS ) {
+    if ( NUMBER_IS_GAMES( number ) ) {
         ReadClearSymbol( symbol, picture, colours );
         width = ButtonArt_Width( symbol );
     } else {
@@ -463,6 +463,26 @@ int SetMenu_WriteButton( unsigned *dots, int w, int h, int x, int y, int by, int
         }
     }
     return width * by;
+}
+
+// Such a one on a page of the menu, its right side there.
+void SetMenu_DrawButton( int right, int y, int number )
+{
+    int             symbol = number == NUMBER_START ? SYMBOL_START : number - 1, width, i, j;
+    buttonPicture_t picture;
+    unsigned short  colours[16];
+
+    if ( NUMBER_IS_GAMES( number ) ) {
+        DrawOwnSymbol( right - ButtonArt_Width( symbol ), y, symbol );
+        return;
+    }
+    width = Buttons_DrawExtra( number, picture );
+    ButtonArt_Colours( colours );
+    for ( j = 0; j < BUTTON_H; j++ ) {
+        for ( i = 0; i < width; i++ ) {
+            ColourDot( right - width + i, y + j, colours[picture[j][i]], PUT );
+        }
+    }
 }
 
 #define SHADOW          8
