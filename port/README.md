@@ -1770,6 +1770,7 @@ do not. (At 3 x every third picture is left out and at 4 x every second one, as 
 
 **The same battle.** Memory, video memory, log and length at the end, and at two moments before it, are the same at 1, 2, 3 and 4 x for the same input in the game's frames (`battlespeed.py course`). What differs:
 - the sound driver's lists, as with fast forward;
+- in the two pictures of the video memory, the numbers that stay for longer;
 - how often the game has to end a voice from the disc before it reads a file: the voice lasts as long as ever;
 - after that, members of an effect that it never sets nor uses. It copies them from the stack, with what the last function left there.
 
