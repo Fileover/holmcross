@@ -184,7 +184,7 @@ if fingers == 1
             finger-lower at 500 800 500 200 10
             wait 60
         end
-        finger-lower at 500 800 500 350 10
+        finger-lower at 500 800 500 290 10
         wait 60
         finger-lower line 44
         wait 12
