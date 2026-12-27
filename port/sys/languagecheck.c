@@ -9,8 +9,7 @@
 #include <strings.h>
 #include "port.h"
 #include "language.h"
-#include "modimage.h"
-#include "mods.h"
+#include "languagedisc.h"
 #include "../include/state.h"
 
 #define MAPS            128
@@ -33,93 +32,6 @@ int LanguageCheck_Choose( const char *path )
 int LanguageCheck_On( void )
 {
     return isOn;
-}
-
-/* ===== Which disc ===== */
-
-static int FindIn( const char *folder, char *to )
-{
-    int i, found = 0;
-
-    for ( i = 0; i < LANGUAGE_RELEASES && !found; i++ ) {
-        found = ModImage_FindIn( folder, languageReleases[i].boot, to );
-    }
-    return found;
-}
-
-// Beside the American one, where the port looks for that one, and in the folder of the mods. By what a disc says itself, whatever its name.
-static int FindOther( const char *american, char *to )
-{
-    char    folder[PATH_MAX];
-    int     i, end = 0;
-
-    for ( i = 0; american[i]; i++ ) {
-        end = american[i] == '/' || american[i] == '\\' ? i : end;
-    }
-    snprintf( folder, sizeof( folder ), "%.*s", end ? end : 1, end ? american : *american == '/' ? "/" : "." );
-    if ( FindIn( folder, to ) ) {
-        return 1;
-    }
-    for ( i = 0; Package_DiscFolder( i, folder ); i++ ) {
-        if ( FindIn( folder, to ) ) {
-            return 1;
-        }
-    }
-    return *Mods_Folder() && FindIn( Mods_Folder(), to );
-}
-
-/* ===== Damage ===== */
-
-#define AT_ONCE         32                      // sectors
-#define FORM_AT         18                      // in a raw sector, a byte...
-#define FORM_2          0x20                    // ...with this for sound and films, which have no sum
-#define SUMMED_FROM     16
-#define SUM_AT          2072
-
-static unsigned CheckSum( const unsigned char *data, int size )
-{
-    static unsigned table[256];
-    STATE_OUT( "always the same", table );
-    unsigned        sum = 0;
-    int             i, k;
-
-    for ( i = table[255] ? 256 : 0; i < 256; i++ ) {
-        unsigned value = i;
-
-        for ( k = 0; k < 8; k++ ) {
-            value = value >> 1 ^ ( value & 1 ? 0xD8018001 : 0 );
-        }
-        table[i] = value;
-    }
-    while ( size-- ) {
-        sum = sum >> 8 ^ table[( sum ^ *data++ ) & 255];
-    }
-    return sum;
-}
-
-// How many sectors of a file do not have the sum that is written in them. An .iso has no sums: none.
-static int CountDamaged( otherDisc_t *disc, const char *name )
-{
-    unsigned char   *raw = malloc( AT_ONCE * RAW_SECTOR_BYTES );
-    int             file, size, sector, count, bad = 0, i;
-
-    if ( raw && disc->find( disc, name, &file, &size ) && disc->readRaw( disc, file, 0, raw, 1 ) ) {
-        size = ( size + SECTOR_BYTES - 1u ) / SECTOR_BYTES;
-        for ( sector = 0; sector < size; sector += count ) {
-            count = size - sector < AT_ONCE ? size - sector : AT_ONCE;
-            if ( !disc->readRaw( disc, file, sector, raw, count ) ) {
-                bad += size - sector;
-                break;
-            }
-            for ( i = 0; i < count; i++ ) {
-                const unsigned char *at = raw + i * RAW_SECTOR_BYTES, *sum = at + SUM_AT;
-
-                bad += !( at[FORM_AT] & FORM_2 ) && CheckSum( at + SUMMED_FROM, SUM_AT - SUMMED_FROM ) != ( sum[0] | sum[1] << 8 | sum[2] << 16 | (unsigned)sum[3] << 24 );
-            }
-        }
-    }
-    free( raw );
-    return bad;
 }
 
 /* ===== The texts ===== */
@@ -431,7 +343,7 @@ static void PrintPictures( otherDisc_t *disc[2] )
     printf( "\nThe files with pictures (films, and pictures within programs, were not compared; a block of CDSTG.BIN is a map):\n\n" );
     for ( i = 0; i < (int)( sizeof( pictures ) / sizeof( *pictures ) ); i++ ) {
         printf( "  %-15s", pictures[i].name );
-        bad = CountDamaged( disc[1], pictures[i].name );
+        bad = LanguageDisc_CountDamaged( disc[1], pictures[i].name, 0, 0 );
         if ( bad ) {
             printf( " %d damaged sectors;", bad );
         }
@@ -463,26 +375,6 @@ static int Refuse( const char *why )
     return 1;
 }
 
-static otherDisc_t *OpenDisc( const char *path, char *why, int size )
-{
-    otherDisc_t *disc = OtherImage_Open( path, why, size );
-    size_t      length = strlen( path );
-    int         isZip = length > 4 && !strcasecmp( path + length - 4, ".zip" );
-    unsigned    there, wanted;
-
-    if ( disc ? OtherImage_IsPacked( disc ) : isZip ) {
-        snprintf( why, size, "the image is packed in a .zip: unpack it first" );
-    } else if ( disc && !OtherImage_IsWhole( disc, &there, &wanted ) ) {
-        snprintf( why, size, "the image is not complete: %u of %u MB. Is it still being copied?", there, wanted );
-    } else {
-        return disc;                            // or NULL, with the reason
-    }
-    if ( disc ) {
-        OtherImage_Close( disc );
-    }
-    return NULL;
-}
-
 int LanguageCheck_Run( const char *american )
 {
     static const char *const    files[] = { "EXE/WILDARMS.EXE", "SYS/UT0.OVR", "BIN/CDSTG.BIN" };
@@ -495,18 +387,18 @@ int LanguageCheck_Run( const char *american )
 
     Clock_Init();
     printf( "This report has only counts, codes, numbers of maps and our own names of tables in it, and no word of the game: it can be sent to anybody.\n\n" );
-    if ( !*otherPath && !FindOther( american, otherPath ) ) {
+    if ( !*otherPath && !LanguageDisc_Find( american, LANGUAGE_ANY, otherPath ) ) {
         printf( "No European disc of Wild Arms was found beside the American one or in the folder of the mods. Name its .bin: --check-language=FILE\n" );
         return 1;
     }
-    disc[0] = OpenDisc( american, why, sizeof( why ) );
-    disc[1] = disc[0] ? OpenDisc( otherPath, why, sizeof( why ) ) : NULL;
+    disc[0] = LanguageDisc_Open( american, why, sizeof( why ) );
+    disc[1] = disc[0] ? LanguageDisc_Open( otherPath, why, sizeof( why ) ) : NULL;
     if ( !disc[1] ) {
         isRight = 0;
     }
     for ( i = 0; isRight && i < 2; i++ ) {
         for ( k = 0; isRight && k < 3; k++ ) {
-            bad = CountDamaged( disc[i], files[k] );
+            bad = LanguageDisc_CountDamaged( disc[i], files[k], 0, 0 );
             if ( bad ) {
                 snprintf( why, sizeof( why ), "%s is damaged%s: %d of its sectors do not have the sum that is written in them. Read the disc anew", files[k],
                           i ? "" : " on the American disc", bad );

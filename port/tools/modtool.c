@@ -160,6 +160,24 @@ static void WriteStateParts( module_t *m, FILE *f, const char *in, const char *t
     }
 }
 
+// Two functions of main that go through port/sys/before.S as those in WRAPPED (port/Makefile) do, but are called in their own file only, where the linker has
+// nothing to say.
+static const char *WrappedInside( module_t *m, const char *line )
+{
+    static const char *const    names[] = { "Menu_ReadChar", "Menu_GetGlyph" };
+    unsigned                    i;
+
+    if ( strncmp( line, "\tcall\t", 6 ) || strncmp( line + 6, lead, strlen( lead ) ) || strcmp( m->name, "main" ) ) {
+        return NULL;
+    }
+    for ( i = 0; i < sizeof( names ) / sizeof( names[0] ); i++ ) {
+        if ( !strcmp( line + 6 + strlen( lead ), names[i] ) ) {
+            return names[i];
+        }
+    }
+    return NULL;
+}
+
 static void RewriteAsm( module_t *m, const char *in, const char *out, const char *report )
 {
     char    *text = ReadFile( in, NULL );
@@ -202,6 +220,10 @@ static void RewriteAsm( module_t *m, const char *in, const char *out, const char
             // a function at its place in memory: the linker for Windows finds it too far away for a call from here
             s->used = 1;
             fprintf( f, "\tmovl\t$%s, %%eax\n\tcall\t*%%eax\n", line + 6 );
+            continue;
+        }
+        if ( WrappedInside( m, line ) ) {
+            fprintf( f, "\tcall\t%s__wrap_%s\n", lead, WrappedInside( m, line ) );
             continue;
         }
         fprintf( f, "%s\n", line );

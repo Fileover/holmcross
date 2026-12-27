@@ -111,9 +111,17 @@ static int IsEnd( int c )
     return c == 0 || c >= 0xFD;
 }
 
+static int  isOther;                            // the text is a European disc's: every letter of it is one byte
+STATE_OUT( "used at once", isOther );
+
 static int IsPair( int c )                      // the first byte of a Japanese letter
 {
-    return ( c >= 0x81 && c < 0xA0 ) || ( c >= 0xE0 && c < 0xFD );
+    return !isOther && ( ( c >= 0x81 && c < 0xA0 ) || ( c >= 0xE0 && c < 0xFD ) );
+}
+
+static int IsLetter( int c )
+{
+    return c < 128 ? isalnum( c ) : isOther;
 }
 
 // What of the text belongs together: a letter, or a code with what it is about.
@@ -146,7 +154,7 @@ static int LengthThere( const word_t *of, const unsigned char *at, int *hasLine 
             return 0;
         }
     }
-    return isalnum( (unsigned char)wanted[-1] ) && *is < 128 && isalnum( *is ) ? 0 : is - at;
+    return isalnum( (unsigned char)wanted[-1] ) && IsLetter( *is ) ? 0 : is - at;
 }
 
 static int IsKept( const char *const *keep, const unsigned char *at, int length )
@@ -287,7 +295,7 @@ static int PutWords( const unsigned char *text, const char *const *keep, draft_t
         for ( k = 0; k < step; k++ ) {
             Put( to, text[at + k], at + k, 0 );
         }
-        afterLetter = step == 1 && text[at] < 128 && isalnum( text[at] );
+        afterLetter = step == 1 && IsLetter( text[at] );
         at += step;
     }
     *oldLength = at;
@@ -384,7 +392,7 @@ static void PutLine( breaking_t *b, int from, int to )
 
 static void NewLine( breaking_t *b, int back, int isOurs )
 {
-    b->more += isOurs;
+    b->more += isOurs || isOther;               // another language may need more lines than the box has
     b->moreInAll += isOurs;
     if ( ++b->shown > b->lines && b->more > 0 ) {
         Put( b->out, CODE_WAIT, back, 0 );
@@ -441,7 +449,7 @@ static int GoesOn( const breaking_t *b )
     const unsigned char *next = b->in->c + b->at + 1;
     int                 last = b->line.length ? b->line.c[b->line.length - 1] : 0;
 
-    return last >= 32 && next[0] == ' ' && next[1] > ' ' && next[1] < 127;
+    return last >= 32 && next[0] == ' ' && next[1] > ' ' && ( next[1] < 127 || isOther );
 }
 
 static void BreakAnew( breaking_t *b )
@@ -478,21 +486,17 @@ static void BreakAnew( breaking_t *b )
     Put( b->out, b->in->c[b->in->length - 1], b->in->back[b->in->length - 1], 0 );
 }
 
-int Words_Change( const unsigned char *text, int room, int lines, wordsInserted_t inserted, const char *const *keep, wordsText_t *to )
+// From the draft to the text, with the lines broken anew where they are too long (room 0: there is one line). 0: it has become too long.
+static int Finish( const draft_t *draft, int room, int lines, wordsInserted_t inserted, wordsText_t *to )
 {
-    static draft_t      draft, broken;
+    static draft_t      broken;
     static breaking_t   b;
-    STATE_OUT( "used at once", draft, broken, b );
-    const draft_t       *last = &draft;
+    STATE_OUT( "used at once", broken, b );
+    const draft_t       *last = draft;
 
-    to->moreLines = to->broken = 0;
-    to->found = PutWords( text, keep, &draft, &to->oldLength );
-    if ( !to->found || draft.isFull ) {
-        return 0;
-    }
     if ( room > 0 ) {
         broken.length = broken.isFull = b.line.length = b.line.isFull = b.at = b.more = b.moreInAll = b.broken = 0;
-        b.in = &draft;
+        b.in = draft;
         b.out = &broken;
         b.room = room;
         b.lines = lines;
@@ -511,6 +515,42 @@ int Words_Change( const unsigned char *text, int room, int lines, wordsInserted_
     memcpy( to->back, last->back, last->length * sizeof( to->back[0] ) );
     memset( to->text + last->length, 0, sizeof( to->text ) - last->length > 4 ? 4 : sizeof( to->text ) - last->length );
     return 1;
+}
+
+static draft_t  draft;
+STATE_OUT( "used at once", draft );
+
+int Words_Change( const unsigned char *text, int room, int lines, wordsInserted_t inserted, const char *const *keep, wordsText_t *to )
+{
+    to->moreLines = to->broken = to->isOther = 0;
+    to->found = PutWords( text, keep, &draft, &to->oldLength );
+    return to->found && !draft.isFull && Finish( &draft, room, lines, inserted, to );
+}
+
+int Words_ChangeOther( const unsigned char *text, const short *back, int oldLength, int room, int lines, wordsInserted_t inserted, const char *const *keep, wordsText_t *to )
+{
+    int length, isDone, i;
+
+    isOther = 1;
+    to->moreLines = to->broken = to->found = 0;
+    to->isOther = 1;
+    to->oldLength = oldLength;
+    if ( wordsOn ) {
+        to->found = PutWords( text, keep, &draft, &length );
+    } else {
+        draft.length = draft.isFull = 0;
+        for ( length = 0; !IsEnd( text[length] ); length++ ) {
+            Put( &draft, text[length], length, 0 );
+        }
+        Put( &draft, 0, length, 0 );
+    }
+    memset( draft.isNew, 1, draft.length );     // any of its lines may be too long
+    isDone = !draft.isFull && Finish( &draft, room, lines, inserted, to );
+    isOther = 0;
+    for ( i = 0; isDone && back && i <= to->length; i++ ) {
+        to->back[i] = back[to->back[i]];
+    }
+    return isDone;
 }
 
 const char *Words_Of( const char *text )

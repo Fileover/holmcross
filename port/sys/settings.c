@@ -23,6 +23,7 @@
 #include <unistd.h>
 #include "port.h"
 #include "touch.h"
+#include "translation.h"
 #include "../include/controller.h"
 #include "../include/listorder.h"
 #include "../include/option.h"
@@ -211,6 +212,11 @@ static const choice_t starts[] = {
 static const choice_t keyboards[] = {
     { "alone", "Alone", "--no-keyboard" }, { "beside", "Beside controller", "--keyboard" }, {}
 };
+// the American disc's own, then the European ones in the order of languageReleases (language.c)
+static const choice_t languages[] = {
+    { "original", "English (US disc)", "--language=original" }, { "english", "English (EU disc)", "--language=english" }, { "french", "French", "--language=french" },
+    { "german", "German", "--language=german" }, { "italian", "Italian", "--language=italian" }, { "spanish", "Spanish", "--language=spanish" }, {}
+};
 
 static const setting_t settings[] = {
     { .name = "screen", .page = PAGE_SCREEN, .label = "Screen", .value = &windowFull, .choices = screens,
@@ -312,6 +318,8 @@ static const setting_t settings[] = {
       .help = { "R3 switches it on and off, but not in", "a battle. The music keeps its pace." } },
     { .name = "start", .page = PAGE_SETTINGS, .label = "Boot", .value = &skipIntro, .choices = starts,
       .help = { "Logos, film and title, or straight to", "your saves. From the next start." } },
+    { .name = "language", .page = PAGE_SETTINGS, .label = "Language", .value = &language, .choices = languages, .has = Translation_Has, .apply = Translation_Changed,
+      .help = { "The game's texts from a European disc", "of yours. From the next text on." } },
     // From here on none has a line in the menu. The first one is on a page of its own (achievemenu.c), the others are rows of the game's
     // "Controller Config." (port/game/controller.c).
     { .name = "achievements", .value = &achievements, .choices = achieves },
@@ -397,6 +405,41 @@ int Settings_Most( int i )
         most++;
     }
     return most;
+}
+
+// Which of its values an option can have now is not the same everywhere (has). The menu counts those: ranks from 0 on.
+int Settings_Ranks( int i )
+{
+    int value, count = 0;
+
+    for ( value = Settings_Most( i ); value >= 0; value-- ) {
+        count += !settings[i].has || settings[i].has( value );
+    }
+    return count;
+}
+
+int Settings_OfRank( int i, int rank )
+{
+    int value = 0;
+
+    for ( ; settings[i].has && ( !settings[i].has( value ) || rank-- > 0 ); value++ ) {
+        if ( value == Settings_Most( i ) ) {
+            return 0;
+        }
+    }
+    return settings[i].has ? value : rank;
+}
+
+int Settings_Rank( int i )                      // of what it has; one that it cannot have now counts as the first
+{
+    int rank;
+
+    if ( !settings[i].has ) {
+        return *settings[i].value;
+    }
+    for ( rank = Settings_Ranks( i ) - 1; rank > 0 && Settings_OfRank( i, rank ) != *settings[i].value; rank-- ) {
+    }
+    return rank;
 }
 
 void Settings_Set( int i, int value )

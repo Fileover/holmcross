@@ -40,12 +40,14 @@ REAL( Menu_DrawText );
 REAL( Menu_LoadText );
 REAL( Menu_DrawTextLines );
 REAL( Sys_VSprintf );
+REAL( Menu_ReadChar );
+REAL( Menu_GetGlyph );
 REAL( Menu_DrawPanel );
 REAL( Menu_OpenTextBox );
 REAL( Menu_ScreenInput );
 REAL( Fld_RunScript );
 
-extern int      stageOn, windowsNoted, sidesRunning, wipeRunning, wipeQuick, itemFix, largeMap, mapAsked, idleInMenus, idleMoving, idleDrawing, wordsOn;
+extern int      stageOn, windowsNoted, sidesRunning, wipeRunning, wipeQuick, itemFix, largeMap, mapAsked, idleInMenus, idleMoving, idleDrawing, wordsOn, translationOn;
 extern int      encounterRate, expRate, gellaRate;
 extern s32      *const windowFrames;
 extern const menuPanel_t    *windowFrameOf[2][FRAMES];
@@ -65,6 +67,8 @@ s32  Words_DrawText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
 s32  Words_LoadText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
 s32  Words_DrawTextLines( s32 flags );
 char *Words_VSprintf( char *dst, char *fmt, va_list args );
+s32  Words_ReadChar( u8 *str, s32 *len, u16 *code );
+u8   *Words_GetGlyph( u16 c );
 s32  LowerMenu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s32 idx );
 
 windowMark_t    windowMarks[MARKS];
@@ -227,14 +231,14 @@ void __wrap_Fld_AddQuadLists( u_long **ot, s32 buf )
     __real_Fld_AddQuadLists( ot, buf );
 }
 
-/* ===== Other words in the texts (port/game/words.c) ===== */
+/* ===== Other words and another language in the texts (port/game/words.c) ===== */
 
 void __wrap_Menu_TypeText( void )
 {
     if ( lowerTakes ) {
         LowerAsk_BeforeText();
     }
-    if ( wordsOn ) {
+    if ( wordsOn || translationOn ) {
         Words_TypeText();
     } else {
         __real_Menu_TypeText();
@@ -243,22 +247,32 @@ void __wrap_Menu_TypeText( void )
 
 s32 __wrap_Menu_DrawText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags )
 {
-    return wordsOn ? Words_DrawText( str, x, y, max, stop, flags ) : __real_Menu_DrawText( str, x, y, max, stop, flags );
+    return wordsOn || translationOn ? Words_DrawText( str, x, y, max, stop, flags ) : __real_Menu_DrawText( str, x, y, max, stop, flags );
 }
 
 s32 __wrap_Menu_LoadText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags )
 {
-    return wordsOn ? Words_LoadText( str, x, y, max, stop, flags ) : __real_Menu_LoadText( str, x, y, max, stop, flags );
+    return wordsOn || translationOn ? Words_LoadText( str, x, y, max, stop, flags ) : __real_Menu_LoadText( str, x, y, max, stop, flags );
 }
 
 s32 __wrap_Menu_DrawTextLines( s32 flags )
 {
-    return wordsOn ? Words_DrawTextLines( flags ) : __real_Menu_DrawTextLines( flags );
+    return wordsOn || translationOn ? Words_DrawTextLines( flags ) : __real_Menu_DrawTextLines( flags );
 }
 
 char *__wrap_Sys_VSprintf( char *dst, char *fmt, va_list args )
 {
-    return wordsOn ? Words_VSprintf( dst, fmt, args ) : __real_Sys_VSprintf( dst, fmt, args );
+    return wordsOn || translationOn ? Words_VSprintf( dst, fmt, args ) : __real_Sys_VSprintf( dst, fmt, args );
+}
+
+s32 __wrap_Menu_ReadChar( u8 *str, s32 *len, u16 *code )
+{
+    return translationOn ? Words_ReadChar( str, len, code ) : __real_Menu_ReadChar( str, len, code );
+}
+
+u8 *__wrap_Menu_GetGlyph( u16 c )
+{
+    return translationOn ? Words_GetGlyph( c ) : __real_Menu_GetGlyph( c );
 }
 
 /* ===== What the game asks, on the second screen (port/game/lowerask.c) ===== */

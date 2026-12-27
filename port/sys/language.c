@@ -29,6 +29,7 @@ const languageRelease_t languageReleases[LANGUAGE_RELEASES] = {
 #define PROGRAM_HEAD    0x800
 #define PROGRAM_AT      0x80011420u
 #define PROGRAM_BYTES   0x10000                 // its first part has every table and the font
+#define PROGRAM_MOST    0x18000                 // of the other disc, whose texts may be longer: then all that is behind them stands further on
 #define FONT_AT         0x8001F110u
 #define COMMON_AT       0x80019B08u
 
@@ -1072,7 +1073,7 @@ language_t *Language_Open( otherDisc_t *ours, otherDisc_t *other, char *why, int
     }
     for ( i = 0; i < 2; i++ ) {
         otherDisc_t *disc = of->disc[i];
-        const char  *missing = !Load( disc, PROGRAM_FILE, PROGRAM_HEAD, PROGRAM_BYTES, PROGRAM_BYTES, PROGRAM_AT, i, &of->program[i] ) ? PROGRAM_FILE
+        const char  *missing = !Load( disc, PROGRAM_FILE, PROGRAM_HEAD, i ? PROGRAM_MOST : PROGRAM_BYTES, PROGRAM_BYTES, PROGRAM_AT, i, &of->program[i] ) ? PROGRAM_FILE
                                : !Load( disc, OVERLAY_FILE, 0, OVERLAY_BYTES, 0x1000, OVERLAY_AT, i, &of->overlay[i] ) ? OVERLAY_FILE
                                : !disc->find( disc, MAPS_FILE, &of->mapsFile[i], &bytes ) || bytes < MAP_BYTES ? MAPS_FILE : NULL;
 

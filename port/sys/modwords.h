@@ -13,6 +13,7 @@ typedef struct {
     int             found;                      // words that were put in
     int             moreLines;                  // than the old one had
     int             broken;                     // words that had to be broken, as they are longer than a line
+    int             isOther;                    // it is a text of a European disc: every letter is one byte, and has its picture there
 } wordsText_t;
 
 extern int  wordsOn;                            // how many words are others now: 0, and nothing of this runs
@@ -22,6 +23,9 @@ extern unsigned wordsSum;                       // another number for other word
 // letters a code of the text puts in. keep: a list that NULL ends, of names that stay as they are, or NULL. 0: there is nothing to change.
 typedef int ( *wordsInserted_t )( int code, int digit );
 int Words_Change( const unsigned char *text, int room, int lines, wordsInserted_t inserted, const char *const *keep, wordsText_t *to );
+// The text of a European disc that stands for one of the game's (translation.h), always changed: with the words in it, and where a line is longer than room, in more lines.
+// back: which byte of the game's text each of its own stands for, or NULL. 0: it has become too long.
+int Words_ChangeOther( const unsigned char *text, const short *back, int oldLength, int room, int lines, wordsInserted_t inserted, const char *const *keep, wordsText_t *to );
 int Words_Place( const wordsText_t *in, int old );      // where a place of the old text is in the new one
 
 const char *Words_Of( const char *text );       // for what the port draws itself: the text, or a changed one that stays for the next few calls

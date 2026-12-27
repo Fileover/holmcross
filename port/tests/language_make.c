@@ -1,11 +1,14 @@
 // language_make.c -- maps as a translation would have them, made of those of the English European disc (port/tests/language.py)
 //
-//     language_make DISC TO SEED
+//     language_make DISC TO SEED [words]
 //
 // DISC is that disc's image, TO becomes its CDSTG.BIN with other texts: every one gets letters of ours in place of its own, with its number in front and mostly
 // longer, and what a translator might do is done to the maps in turn: nothing more; a text less here and there; one more; both, so that there are as many as before
 // but the first no longer stands for the first; and commands more and gone as well. All places behind move, and what leads to a script or a text is led there
 // anew. The map's program behind them moves too and is not mended, for nobody runs it here.
+//
+// With "words" the texts stay readable, to be looked at while the game shows them (translation.py): their vowels get accents, letters above 7F, and every line
+// has a word more. Then nothing else is done to any map.
 //
 // For each map it prints what a reader has to find: "MAP texts others paired byOrder added removed", and at the end how many letters above 7F there are and how
 // many texts end with one that the American program would take for half of one. The reader of scripts is the port's own (language.c is a part of this file),
@@ -41,12 +44,50 @@ static int Letter( void )
     return Random( 12 ) ? 'a' + Random( 26 ) : 0xC0 + Random( 0x3D );
 }
 
+static int isReadable;
+
+static int Accent( int c )
+{
+    static const char vowels[] = "aeiouAEOU";
+    static const int  letters[] = { 0x85, 0x82, 0xA1, 0x93, 0x81, 0x8E, 0x90, 0x99, 0x9A };         // as in the picture of the European menus' letters
+    const char        *at = c ? strchr( vowels, c ) : NULL;
+
+    return at ? letters[at - vowels] : c;
+}
+
+static void PutWord( made_t *to )
+{
+    const char *word;
+
+    for ( word = " z\x94lf"; *word; word++ ) {
+        Put( to, (unsigned char)*word );
+    }
+}
+
 // The same names, numbers, pages and lines, and other letters.
 static void PutText( made_t *to, const unsigned char *text, int size, int number, int more )
 {
     unsigned    from = to->size;
     int         i;
 
+    for ( i = 0; isReadable && i < size; i++ ) {
+        int isCode = text[i] < 0x20 && TextSum( text + i, 1 ) && i + 1 < size;
+
+        if ( text[i] == '\r' && i > 0 && text[i - 1] >= 'a' ) {
+            PutWord( to );
+        }
+        Put( to, text[i] < 0x20 ? text[i] : Accent( text[i] ) );
+        if ( isCode ) {
+            Put( to, text[++i] );
+        }
+    }
+    if ( isReadable ) {
+        if ( size > 8 && text[size - 1] >= 'a' ) {
+            PutWord( to );
+        }
+        Put( to, 0 );
+        return;
+    }
     for ( i = 0; i < TAG; i++ ) {
         Put( to, 'A' + ( number >> ( TAG - 1 - i ) * 4 & 15 ) );
     }
@@ -274,7 +315,7 @@ static int Make( block_t *in, int kind, made_t *to, int found[6] )
 int main( int argc, char **argv )
 {
     char            why[200];
-    otherDisc_t     *disc = argc == 4 ? OtherImage_Open( argv[1], why, sizeof( why ) ) : NULL;
+    otherDisc_t     *disc = argc >= 4 ? OtherImage_Open( argv[1], why, sizeof( why ) ) : NULL;
     unsigned char   *whole;
     static made_t   made;
     int             file, size, map, i, turn = 0, above = 0, halves = 0;
@@ -284,12 +325,13 @@ int main( int argc, char **argv )
         return 2;
     }
     state = atoi( argv[3] );
+    isReadable = argc > 4;
     for ( map = 0; map < MAPS; map++ ) {
         block_t in = { calloc( 1, MAP_DATA + 4 ), MAP_DATA, MAP_AT, 1 };
         int     found[6] = { 0 };
 
         memcpy( in.bytes, whole + map * MAP_BYTES, MAP_DATA );
-        for ( i = 0; i < 5 && ( map == 25 || !Make( &in, turn % KINDS, &made, found ) ); i++ ) {
+        for ( i = 0; i < 5 && ( map == 25 || !Make( &in, isReadable ? AS_IT_IS : (int)( turn % KINDS ), &made, found ) ); i++ ) {
         }
         if ( i < 5 ) {
             turn++;

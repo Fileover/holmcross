@@ -30,6 +30,8 @@
 #include "../include/state.h"
 #include "../game/idle.h"
 #include "../game/numbers.h"
+#include "../game/words.h"
+#include "translation.h"
 
 #define PATIENCE        600                     // pictures that a request waits for a good moment
 #define OWN_LOOP        8                       // the same, for the end of a loop that is not the game's main one
@@ -301,6 +303,8 @@ void State_KeepIn( stateBody_t *to )
     memory = (unsigned char *)( State_FindChunk( to, areas[AREA_MEMORY].name ) + 1 );
     Module_TakeJumps( memory, (jump_t *)( State_FindChunk( to, JUMPS ) + 1 ) );
     memset( memory + ( places.jump - RAM_BASE ), 0, places.jumpSize );
+    Words_Clean( memory );
+    Translation_TakeLetters( (unsigned short *)( State_FindChunk( to, areas[AREA_VIDEO].name ) + 1 ) );
     TakeOutOurs( memory, places.roots[Buffer( memory )] );
     Log_Print( LOG_SYS, "state: kept, %u bytes, %u us", to->size, Clock_Microseconds() - began );
 }
@@ -387,6 +391,7 @@ const char *State_TakeFrom( const stateBody_t *from )
     Laid_Forget();
     Rush_Cover();                                       // the first pictures lack what only the port draws: they are not seen yet
     Buttons_TakenUp();
+    Words_Forget();
     Sound_Lock();
     memcpy( jump, (void *)places.jump, places.jumpSize );
     for ( i = 0; i < AREAS; i++ ) {

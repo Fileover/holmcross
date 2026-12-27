@@ -77,7 +77,7 @@ static int Unpack( const unsigned char *from, const unsigned char *end, unsigned
 }
 
 // A picture of 16 colours, at most 256 dots wide.
-static int UnpackPicture( const unsigned char *file, int size, int number, colourIndex_t (*to)[256], int width, int rows )
+int MenuDraw_Unpack( const unsigned char *file, int size, int number, colourIndex_t (*to)[256], int width, int rows )
 {
     static unsigned char    packed[128 * 256];
     unsigned                at = ( (const unsigned *)file )[number] - ART_ADDR;
@@ -113,10 +113,10 @@ int MenuDraw_Load( void )
         Disc_ReadSector( sector + i, file + i * SECTOR_BYTES );
     }
     colours = ( (const unsigned *)file )[ART_COLOURS] - ART_ADDR;
-    done = colours + 0x1000 <= size && UnpackPicture( file, size, ART_FONT, font, 256, 256 )
-           && UnpackPicture( file, size, ART_WINDOW, buttonDots, 256, 256 )
-           && UnpackPicture( file, size, ART_CURSOR, cursorCells, 256, 32 )
-           && UnpackPicture( file, size, ART_FACES, faces, 6 * FACE_W, 2 * FACE_H );
+    done = colours + 0x1000 <= size && MenuDraw_Unpack( file, size, ART_FONT, font, 256, 256 )
+           && MenuDraw_Unpack( file, size, ART_WINDOW, buttonDots, 256, 256 )
+           && MenuDraw_Unpack( file, size, ART_CURSOR, cursorCells, 256, 32 )
+           && MenuDraw_Unpack( file, size, ART_FACES, faces, 6 * FACE_W, 2 * FACE_H );
     if ( done ) {
         memcpy( fontColours, file + colours + COLOURS_FONT, sizeof( fontColours ) );
         memcpy( faceColours, file + colours + COLOURS_FACES, sizeof( faceColours ) );

@@ -8,6 +8,7 @@
 #include "state.h"
 #include "statefile.h"
 #include "touch.h"
+#include "translation.h"
 #include "../psyq/middle.h"
 
 int                     frameCount;
@@ -238,6 +239,8 @@ static void Usage( void )
         "  --map-trail, --no-map-trail     whether the party's last steps in the room are on them, as dots\n"
         "  --map-dark, --no-map-dark       whether the maps are there also in dark rooms, where a light shows only what is near\n"
         "  --intro, --skip-intro           with the logos, the film and the title, or straight to the choice of a save\n"
+        "  --language=L                    the game's texts from a European disc that lies beside the American one: original (the default,\n"
+        "                                  the American ones), english, french, german, italian or spanish\n"
         "  --keyboard, --no-keyboard       whether the keyboard plays as well while a controller is connected\n"
         "  --achievements, --no-achievements   RetroAchievements, for who is logged in there (off is the default)\n"
         "For tests and for finding faults:\n"
@@ -424,9 +427,11 @@ int main( int argc, char **argv )
         Crash_EndOnSignal();
     }
     Mem_Map();
-    Disc_Open( disc ? disc : Package_FindDisc() );
+    disc = disc ? disc : Package_FindDisc();
+    Disc_Open( disc );
     Clock_Init();               // for what is measured from here on; the game's time begins below
     Mods_Start();
+    Translation_Start( disc );
     Module_Init();
     Card_Open();
     Rows_Threads();             // they begin here, so that every run has them, and its log, at the same moment

@@ -310,9 +310,11 @@ FUNCTION( __wrap_Menu_MoveCursor )
         jmp     NAME( LowerMenu_MoveCursor )
         END( __wrap_Menu_MoveCursor )
 
-// The functions that draw the game's texts: with a mod that has other words for them, port/game/words.c.
+// The functions that draw the game's texts: with a mod that has other words for them, or with another language, port/game/words.c.
 #define WORDS( name, ours )                             \
         cmpl    $0, NAME( wordsOn );                    \
+        jne     NAME( ours );                           \
+        cmpl    $0, NAME( translationOn );              \
         jne     NAME( ours );                           \
         jmp     NAME( __real_##name )
 
@@ -339,6 +341,20 @@ FUNCTION( __wrap_Menu_DrawTextLines )
 FUNCTION( __wrap_Sys_VSprintf )
         WORDS( Sys_VSprintf, Words_VSprintf )
         END( __wrap_Sys_VSprintf )
+
+// How they get at a letter and its picture. Their calls are in the game's own file, so modtool leads them here.
+#define LETTERS( name, ours )                           \
+        cmpl    $0, NAME( translationOn );              \
+        jne     NAME( ours );                           \
+        jmp     NAME( __real_##name )
+
+FUNCTION( __wrap_Menu_ReadChar )
+        LETTERS( Menu_ReadChar, Words_ReadChar )
+        END( __wrap_Menu_ReadChar )
+
+FUNCTION( __wrap_Menu_GetGlyph )
+        LETTERS( Menu_GetGlyph, Words_GetGlyph )
+        END( __wrap_Menu_GetGlyph )
 
         .bss
         .balign 16

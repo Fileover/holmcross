@@ -116,6 +116,7 @@ typedef struct {
     const char      *option;                        // on the command line: of a number, "--volume=", or of choices that have none
     const char      *oldName, *oldOption;           // what they were once, still understood
     void            (*apply)( void );               // called on the game's thread after a change; most variables need none
+    int             (*has)( int value );            // whether it can have this value now; NULL: any
 } setting_t;
 
 void Settings_Init( void );                         // the variables hold the defaults now
@@ -126,6 +127,9 @@ int  Settings_Beside( const char *name, char *to );     // a file in the folder 
 int  Settings_Count( void );
 const setting_t *Settings_Get( int i );
 int  Settings_Most( int i );                        // the highest value
+int  Settings_Ranks( int i );                       // how many values it can have now
+int  Settings_Rank( int i );                        // which of those it has
+int  Settings_OfRank( int i, int rank );            // the value
 int  Settings_IsGiven( int i );                     // on the command line
 int  Settings_Default( const int *value );          // of the option with that variable
 void Settings_Set( int i, int value );

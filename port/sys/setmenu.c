@@ -210,6 +210,12 @@ static const setting_t *OptionOn( int i )
     return rows[i].kind == ROW_OPTION ? Settings_Get( rows[i].of ) : NULL;
 }
 
+// What it shows: the choice it has, as far as it can have that one now.
+static const choice_t *ChoiceOn( int i )
+{
+    return &OptionOn( i )->choices[Settings_OfRank( rows[i].of, Settings_Rank( rows[i].of ) )];
+}
+
 static void GoTo( int to )
 {
     int from;
@@ -268,21 +274,21 @@ static void MoveOnTiles( unsigned pressed )
 // round: after the last choice comes the first one. A number has an end.
 static void Change( int by, int round )
 {
-    int most, value;
+    int most, value;                            // ranks, for an option that has not all of its values
 
     if ( !OptionOn( row ) ) {
         return;
     }
-    most = Settings_Most( rows[row].of );
-    value = *OptionOn( row )->value + by;
+    most = OptionOn( row )->has ? Settings_Ranks( rows[row].of ) - 1 : Settings_Most( rows[row].of );
+    value = Settings_Rank( rows[row].of ) + by;
     if ( round ) {
         value = ( value + most + 1 ) % ( most + 1 );
     }
-    if ( value < 0 || value > most ) {
+    if ( value < 0 || value > most || !most ) {
         Sound_Blip( TONE_NO );
         return;
     }
-    Settings_Set( rows[row].of, value );
+    Settings_Set( rows[row].of, Settings_OfRank( rows[row].of, value ) );
     Sound_Blip( TONE_CHANGE );
 }
 
@@ -475,13 +481,13 @@ static void DrawRow( int i, int y )
         return;
     }
     if ( i == row ) {
-        int end = s->choices ? strlen( s->choices[*s->value].text ) : s->most + 3;
+        int end = s->choices ? strlen( ChoiceOn( i )->text ) : s->most + 3;
 
         SetMenu_DrawText( LIST_X + VALUE_X - 10, y, WHITE, "<" );
         SetMenu_DrawText( LIST_X + VALUE_X + end * MENU_LETTER_STEP + 3, y, WHITE, ">" );
     }
     if ( s->choices ) {
-        SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, s->choices[*s->value].text );
+        SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, ChoiceOn( i )->text );
     } else {
         int bar;
 
@@ -691,14 +697,14 @@ static void ReadRow( int i, viewItem_t *to )
         to->value = !strcmp( s->choices[*s->value].text, "On" );
     } else {
         to->kind = s->choices ? VIEW_CHOICE : VIEW_NUMBER;
-        to->value = *s->value;
-        to->most = Settings_Most( rows[i].of );
+        to->value = Settings_Rank( rows[i].of );
+        to->most = s->has ? Settings_Ranks( rows[i].of ) - 1 : Settings_Most( rows[i].of );
     }
 }
 
 static void WriteValue( int i, int value, char *to, int size )
 {
-    snprintf( to, size, "%s", OptionOn( i )->choices[value].text );
+    snprintf( to, size, "%s", OptionOn( i )->choices[Settings_OfRank( rows[i].of, value )].text );
 }
 
 static int ChooseRow( int i )
@@ -724,6 +730,7 @@ static int SetRow( int i, int value )
     if ( IsSwitch( s ) ) {
         value = strcmp( s->choices[value].text, value ? "On" : "Off" ) ? !value : value;
     }
+    value = value < 0 || ( s->has && value >= Settings_Ranks( rows[i].of ) ) ? -1 : Settings_OfRank( rows[i].of, value );
     if ( value < 0 || value > Settings_Most( rows[i].of ) ) {
         Sound_Blip( TONE_NO );
     } else if ( value != *s->value ) {

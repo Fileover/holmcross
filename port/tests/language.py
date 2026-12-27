@@ -41,8 +41,10 @@ OUT = Path('build/port/language')
 OURS = Path('disc/Wild Arms (USA).bin')
 EUROPE = Path(os.environ.get('LANGUAGE_DISC', 'build/language/europe.bin'))
 BOOT, EXE, OVERLAY, MAPS = 'EXE\\SCES_003.21', 'EXE/WILDARMS.EXE', 'SYS/UT0.OVR', 'BIN/CDSTG.BIN'
+ART = 'SYS/SY0.BIN'
 MAP, MAP_DATA = 0x91000, 0x15000
 HEAD, AT, TABLES = 0x800, 0x80011420, 0x10000       # of WILDARMS.EXE: before its first part, where that stands, and as far as it has texts
+MOST = 0x18000                                      # that the port reads of the other disc's
 SIZED = 0x80011ABC, 0x80011B00, 0x80011B4C, 0x80019A98, 0x80019AF2      # the tables without addresses
 READERS = ['port/sys/otherimage.c', 'port/sys/modfiles.c', 'port/sys/zipfile.c', 'port/sys/inflate.c']
 
@@ -101,9 +103,11 @@ def raw_file(disc, name, data):
 
 
 def made_disc(name, boot=BOOT, **files):
-    """a small disc with the three files that have texts; files: other bytes for some"""
+    """a small disc with the three files that have texts; files: other bytes for some, and art for the one with the letters"""
     disc = europe()
     what = {EXE: files.get('exe'), OVERLAY: files.get('overlay'), MAPS: files.get('maps')}
+    if files.get('art'):
+        what[ART] = files['art']                    # the picture of the menus' letters: only who plays with the disc wants it
     path = OUT / (name + '.bin')
     othermusic.image(path, {one: raw_file(disc, one, data or disc.read(one)) for one, data in what.items()}, boot)
     # the lengths in the directory are those of whole sectors: right for all of them but the overlay, whose last one is filled with zeros
@@ -202,51 +206,62 @@ def marks(data):
     return [at for at in range(0, len(data) - 3, 4) if struct.unpack_from('<I', data, at)[0] == AT + at]
 
 
+def grown(old, ends):
+    """the first part of the program with more in it: ends[mark] = [(place, text)...] puts the texts before that mark and their addresses at the places;
+    everything behind moves. The same length as before, and how many bytes went in"""
+    new, moved, changed = bytearray(), [], []
+    for at in range(0, len(old), 4):
+        for place, text in ends.get(at, ()):
+            changed.append((place, len(new)))
+            new += text + bytes(-len(text) % 4)
+        moved.append(len(new))
+        new += old[at:at + 4]
+    for at in range(0, len(old), 4):
+        word = struct.unpack_from('<I', old, at)[0]
+        if AT <= word < AT + len(old) and moved[at // 4] + 4 <= len(old):
+            struct.pack_into('<I', new, moved[at // 4], AT + moved[(word - AT) // 4] + word % 4)
+    for place, to in changed:
+        struct.pack_into('<I', new, moved[place // 4], AT + to)
+    return bytes(new[:len(old)]), len(new) - len(old)
+
+
+def places(old, all_marks, mark):
+    """where the addresses behind a mark are"""
+    ats = []
+    while AT <= struct.unpack_from('<I', old, mark + 4 + len(ats) * 4)[0] < AT + TABLES and mark + 4 + len(ats) * 4 not in all_marks:
+        ats.append(mark + 4 + len(ats) * 4)
+    return ats
+
+
 def longer():
     """behind tables of addresses comes room, with a longer text for one place of each; everything behind moves"""
     need()
     disc, american = europe(), patches.Disc(OURS).read(EXE, HEAD, TABLES)
     whole = bytearray(disc.read(EXE))
-    old = bytes(whole[HEAD:HEAD + TABLES])
+    old = bytes(whole[HEAD:HEAD + MOST])
     all_marks, dice = marks(old), random.Random(5)
     # the tables without addresses are found only while their neighbours before them are as they were
     sized = {max(at for at in all_marks if at <= old.index(american[one - AT:one - AT + 12])) for one in SIZED}
-    ends, new = {}, bytearray()
+    ends = {}
     for i, at in enumerate(all_marks[:-1]):
-        count = 0
-        while AT <= struct.unpack_from('<I', old, at + 4 + count * 4)[0] < AT + TABLES and at + 4 + count * 4 not in all_marks:
-            count += 1
-        if count > 1 and at not in sized:
-            place = at + 4 + dice.randrange(count) * 4
+        ats = places(old, all_marks, at)
+        if len(ats) > 1 and at not in sized:
+            place = dice.choice(ats)
             text = struct.unpack_from('<I', old, place)[0] - AT
             text = old[text:old.index(0, text + 4)]
-            ends[all_marks[i + 1]] = place, (text + b'x' * dice.randrange(5, 30) + b'\0').ljust(4)
-    moved, changed = [], []
-    for at in range(0, TABLES, 4):
-        if at in ends:
-            place, text = ends[at]
-            text += bytes(-len(text) % 4)
-            changed.append((place, len(new)))
-            new += text
-        moved.append(len(new))
-        new += old[at:at + 4]
-    assert len(new) - TABLES < 0x1000, 'too much: %d' % len(new)
-    for at in range(0, TABLES, 4):
-        word = struct.unpack_from('<I', old, at)[0]
-        if AT <= word < AT + TABLES and moved[at // 4] + 4 <= TABLES:
-            struct.pack_into('<I', new, moved[at // 4], AT + moved[(word - AT) // 4] + word % 4)
-    for place, to in changed:
-        struct.pack_into('<I', new, moved[place // 4], AT + to)
-    whole[HEAD:HEAD + TABLES] = new[:TABLES]
+            ends[all_marks[i + 1]] = [(place, text + b'x' * dice.randrange(5, 30) + b'\0')]
+    more = max(ends)                                                # and much more, as if the whole were a fifth longer
+    ends[more] = [(ends[more][0][0], bytes(0x3000))] + ends[more]
+    whole[HEAD:HEAD + MOST], extra = grown(old, ends)
     path = made_disc('longer', exe=bytes(whole))
     text = check(path)
     path.unlink()
     row = table(text)['all']
     assert row[:3] == [1741] * 3 and 'NOT FOUND on the other disc' not in text.partition('Texts in the scripts')[0], str(row)
-    assert 10 < row[4] <= len(changed) and 5 <= row[5] < 30, str(row)
+    assert 10 < row[4] <= len(ends) and 5 <= row[5] < 30, str(row)
     assert row[3] >= 1736 - row[4], 'others are no longer the same: %s' % row
     assert 'It has every letter' in text, 'the font was not found'
-    return '%d bytes more in %d places: every table is found, %d texts are longer, by up to %d' % (len(new) - TABLES, len(changed), row[4], row[5])
+    return '%d bytes more in %d places: every table is found, %d texts are longer, by up to %d' % (extra, len(ends), row[4], row[5])
 
 
 # ===== Which disc =====
