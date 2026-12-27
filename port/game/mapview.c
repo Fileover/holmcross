@@ -17,7 +17,7 @@
 #include "mapplaces.h"
 #include "services.h"
 #include "treasure.h"
-#include "../sys/modwords.h"
+#include "words.h"
 #include "state.h"
 
 #define MIN( a, b )     ( ( a ) < ( b ) ? ( a ) : ( b ) )
@@ -824,7 +824,7 @@ int MapView_HasMagicMap( void )
 
 const char *MapView_PlaceName( int map )
 {
-    return map >= 0 && map < NAMED_MAPS && placeNames[map] != NULL ? Words_Of( placeNames[map] ) : "";
+    return map >= 0 && map < NAMED_MAPS && placeNames[map] != NULL ? Words_Name( placeNames[map] ) : "";
 }
 
 // The towns the party has been in: the spell Teleport can bring it there, and the Magic Map has a dot for each.

@@ -3,6 +3,7 @@
 #define PORT_WORDS_H
 
 const char *Words_Shown( const char *text );        // text itself while no mod has other words for it; else a copy, until the next call
+const char *Words_Name( const char *text );         // the same for a name, and the copy stays for the next few calls
 
 void Words_Clean( unsigned char *memory );          // a copy of the console's memory, for a save state: nothing of another language stays in it
 void Words_Forget( void );                          // a state has been taken up: what we had put into the memory is gone

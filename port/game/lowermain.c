@@ -214,7 +214,7 @@ static void PutNotes( lowerMain_t *to )
     if ( item == ITEM_SMALL_FLOWER ) {
         to->notes.notes[0].label = Word( 56, 0, 24 );
         to->notes.notes[0].isBetter = statTotals[0][STAT_LUCK] < 4;
-        Copy( to->notes.notes[0].text, conditionNames[statTotals[0][STAT_LUCK]], 7 );
+        Copy( to->notes.notes[0].text, Words_Shown( conditionNames[statTotals[0][STAT_LUCK]] ), 7 );
         to->notes.count = 1;
     } else if ( item >= ITEM_POWER_APPLE && item < ITEM_POWER_APPLE + 4 ) {
         for ( i = 0; i < 4; i++ ) {

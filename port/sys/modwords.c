@@ -552,18 +552,3 @@ int Words_ChangeOther( const unsigned char *text, const short *back, int oldLeng
     }
     return isDone;
 }
-
-const char *Words_Of( const char *text )
-{
-    static wordsText_t  changed;
-    static char         some[8][200];
-    static int          next;
-    STATE_OUT( "of the picture that is being drawn", changed, some, next );
-
-    if ( !wordsOn || !text || !Words_Change( (const unsigned char *)text, 0, 1, NULL, NULL, &changed ) ) {
-        return text;
-    }
-    next = ( next + 1 ) % 8;
-    snprintf( some[next], sizeof( some[0] ), "%.199s", (const char *)changed.text );
-    return some[next];
-}

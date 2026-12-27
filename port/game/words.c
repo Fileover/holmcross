@@ -580,6 +580,21 @@ const char *Words_Shown( const char *text )
     return changed ? (char *)changed : text;
 }
 
+const char *Words_Name( const char *text )
+{
+    static char names[8][200];
+    static u8   next;
+    STATE_OUT( "copies for the next few calls", names, next );
+    const char  *shown = Words_Shown( text );
+
+    if ( shown == text ) {
+        return text;
+    }
+    next = ( next + 1 ) % 8;
+    strncpy( names[next], shown, sizeof( names[0] ) - 1 );
+    return names[next];
+}
+
 // Code 1 of a text puts a string in, such as a monster's name in a message of a battle. For the time of a call those are changed ones as well.
 static void PutArguments( const u8 *str, int withOther, char *had[ARGUMENTS] )
 {

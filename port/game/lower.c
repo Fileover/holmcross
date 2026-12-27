@@ -83,7 +83,7 @@ void Lower_PutMember( lowerMember_t *to, int who )
 {
     const gameChar_t *ch = &gameState.chars[who];
 
-    strncpy( to->name, charNames[who], LOWER_NAME - 1 );
+    strncpy( to->name, Words_Shown( charNames[who] ), LOWER_NAME - 1 );
     to->who = who;
     to->look = Game_GetCharLook( who );
     to->hp = ch->hp;
@@ -243,7 +243,7 @@ int Lower_ReadMonsters( lowerMonster_t to[LOWER_MONSTERS] )
             if ( unit->handler == UNITH_DOWN && unit->step > 0 ) {
                 continue;               // it falls, as in enemies.c
             }
-            strncpy( to[count].name, monsterNames[unit->def->name], LOWER_NAME - 1 );
+            strncpy( to[count].name, Words_Shown( monsterNames[unit->def->name] ), LOWER_NAME - 1 );
             to[count].figure = unit->objId;
             to[count].place = PlaceOf( i, j );
             to[count].group = i;

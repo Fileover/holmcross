@@ -28,7 +28,6 @@ int Words_Change( const unsigned char *text, int room, int lines, wordsInserted_
 int Words_ChangeOther( const unsigned char *text, const short *back, int oldLength, int room, int lines, wordsInserted_t inserted, const char *const *keep, wordsText_t *to );
 int Words_Place( const wordsText_t *in, int old );      // where a place of the old text is in the new one
 
-const char *Words_Of( const char *text );       // for what the port draws itself: the text, or a changed one that stays for the next few calls
 
 void Words_Count( const unsigned char *bytes, int size, int *counts );         // how often each word in force is in there. There has to be a 0 behind them
 int Words_CountOf( const char *word, const int *counts );                       // of that, one word's

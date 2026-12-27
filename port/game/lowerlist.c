@@ -653,8 +653,8 @@ void LowerList_PutStats( lowerNotes_t *to, int from )
         to->notes[n].isBetter = next > now;
         to->notes[n].label = i < 4 ? LowerList_Word( 112, i * 8 + 8, 24 ) : i < STAT_LUCK ? LowerList_Word( 144, i * 8 - 32, 24 ) : LowerList_Word( 56, 0, 24 );
         if ( i == STAT_LUCK ) {
-            strncpy( to->notes[n].text, conditionNames[now], 7 );
-            strncpy( to->notes[n].next, next != now ? conditionNames[next] : "", 7 );
+            strncpy( to->notes[n].text, Words_Shown( conditionNames[now] ), 7 );
+            strncpy( to->notes[n].next, next != now ? Words_Shown( conditionNames[next] ) : "", 7 );
         } else {
             snprintf( to->notes[n].text, sizeof( to->notes[n].text ), i == STAT_PARRY ? "%d%%" : "%d", (int)now );
             if ( next != now ) {
@@ -694,7 +694,7 @@ void LowerList_ReadNotes( lowerNotes_t *to )
 
             snprintf( to->notes[i].next, sizeof( to->notes[i].next ), "%d", (int)i + 1 );
             to->notes[i].look = id < 0 ? -1 : Game_GetCharLook( id );
-            strncpy( to->notes[i].text, id < 0 ? "" : charNames[id], LOWER_NAME - 1 );
+            strncpy( to->notes[i].text, id < 0 ? "" : Words_Shown( charNames[id] ), LOWER_NAME - 1 );
         }
         to->count = i;
     }

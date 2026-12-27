@@ -35,6 +35,7 @@ int  Translation_Widest( int table );           // letters of the longest Americ
 /* ===== Letters ===== */
 
 const unsigned char *Translation_Letter( int code );                    // 16 bytes, a bit for a dot, of the other disc's
+int  Translation_Dot( int code, int x, int y );                         // the colour (0 to 15) of a dot of a letter from 0x80 on in the picture below
 // The letters from 0x80 on in the picture that the menus print with. The American one has Japanese letters there, which no text of the game uses.
 int  Translation_WhoseLetters( void );          // that are in the video memory now: 0 the American ones, 1 the other's, -1 it is another picture
 unsigned short *Translation_Letters( int *x, int *y, int *w, int *h );      // the other's, and where they belong in the video memory

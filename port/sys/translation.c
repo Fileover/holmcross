@@ -122,6 +122,13 @@ unsigned short *Translation_Letters( int *x, int *y, int *w, int *h )
     return &rows[1][0][0];
 }
 
+int Translation_Dot( int code, int x, int y )
+{
+    int across = code % 32 * 8 + x, down = ( code - 0x80 ) / 32 * 16 + y;
+
+    return hasRows && down >= 0 && down < ROWS ? rows[1][down][across / 4] >> across % 4 * 4 & 15 : 0;
+}
+
 void Translation_TakeLetters( unsigned short *video )
 {
     int y;

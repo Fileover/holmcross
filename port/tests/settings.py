@@ -181,8 +181,8 @@ def file_read():
     return '%d files read as they should be; %d cut off or damaged ones harm nothing' % (len(cases), count)
 
 
-def change(title, row, steps, path, **more):
-    return run(title, play='change.play,row=%d,steps=%d,picture=build/port/settings/%s' % (row, steps, title),
+def change(title, row, steps, path, *options, **more):
+    return run(title, *options, play='change.play,row=%d,steps=%d,picture=build/port/settings/%s' % (row, steps, title),
                settings=path, **more)
 
 
@@ -195,7 +195,7 @@ def file_write():
         # to the right, to the other choice, or one louder; from the last choice (on) that is the first one (off)
         value = OTHER[name][1]
         steps = 1 if name == 'volume' or value < DEFAULTS[name] else value - DEFAULTS[name]
-        change('file_write-' + name, row, steps, path)
+        change('file_write-' + name, row, steps, path, *(('--mods=build/language',) if name == 'language' else ()))
         now, before = path.read_text().splitlines(), mine.splitlines()
         if name == 'volume':
             assert now[:3] == before[:3] and re.match(r'volume = 7 +# 0 to 10$', now[3]) and now[4:] == before[4:5], now

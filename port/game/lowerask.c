@@ -26,6 +26,7 @@
 #include "../include/state.h"
 #include "lowerask.h"
 #include "words.h"
+#include "../sys/translation.h"
 #include "../psyq/wide.h"
 
 // the game's bits for what the player wants (Sys_ReadPads)
@@ -494,7 +495,7 @@ static void PutWords( plain_t *of, const char *text )
     strncpy( words, Words_Shown( text ), sizeof( words ) - 1 );
     words[sizeof( words ) - 1] = 0;
     for ( i = 0; words[i]; i++ ) {
-        if ( words[i] >= ' ' ) {
+        if ( (u8)words[i] >= ' ' ) {
             PutLetter( of, words[i] );
         }
     }
@@ -581,13 +582,19 @@ static const char *PutCode( plain_t *of, const char *text, s32 most )
 // for the two brackets see LowerList_CopyHelp.
 void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
 {
-    static char all[LOWER_TEXT * 4];
-    STATE_OUT( "used within one call", all );
+    static char all[LOWER_TEXT * 4], shown[LOWER_TEXT * 16];
+    STATE_OUT( "used within one call", all, shown );
     plain_t     of = { all, sizeof( all ) };
+    const char  *is;
 
     to[0] = 0;
     if ( (u32)text < 0x80010000 || (u32)text >= 0x80200000 ) {
         return;
+    }
+    is = Words_Shown( text );
+    if ( is != text && strlen( is ) < sizeof( shown ) ) {               // what it puts in is looked up in the same way
+        strcpy( shown, is );
+        text = shown;
     }
     most = most < 1 ? 1 : most > TEXT_LINES ? TEXT_LINES : most;
     of.lines = 1;
@@ -602,9 +609,9 @@ void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
                 of.starts[i] -= from;
             }
         }
-        if ( (u8)*text >= 0x80 ) {              // two bytes: a wide sign
+        if ( (u8)*text >= 0x80 && !( translationOn && text >= shown && text < shown + sizeof( shown ) ) ) {        // two bytes: a wide sign
             text += text[1] ? 2 : 1;
-        } else if ( *text >= ' ' ) {
+        } else if ( (u8)*text >= ' ' ) {
             if ( *text != '@' && *text != '*' ) {
                 PutLetter( &of, *text );
             }
@@ -770,7 +777,7 @@ void LowerAsk_PutWearers( lowerNotes_t *to )
     for ( i = 0; i < to->count; i++ ) {
         s32 id = gameState.party.ids[row[i]], fits = buyFits[row[i]];           // the game has just reckoned that for its own window
 
-        strncpy( to->notes[i].text, charNames[id], LOWER_NAME - 1 );
+        strncpy( to->notes[i].text, Words_Shown( charNames[id] ), LOWER_NAME - 1 );
         to->notes[i].look = Game_GetCharLook( id );
         to->notes[i].isGrey = isGear && fits == BUYFIT_CANT_WEAR;
         strncpy( to->notes[i].more, !isGear ? "" : fits == BUYFIT_CANT_WEAR ? "Cannot" : fits == BUYFIT_WORN ? "Wears it" : "Can wear", LOWER_NAME - 1 );
@@ -800,7 +807,7 @@ static void PutCount( s32 screen, lowerAsk_t *to )
     for ( i = 0; i < to->members; i++ ) {
         s32 place = row[i], who = gameState.party.ids[place];
 
-        strncpy( to->wearers[i].name, charNames[who], LOWER_NAME - 1 );
+        strncpy( to->wearers[i].name, Words_Shown( charNames[who] ), LOWER_NAME - 1 );
         to->wearers[i].look = Game_GetCharLook( who );
         to->wearers[i].canWear = to->isGear && buyFits[place] != BUYFIT_CANT_WEAR;
         to->wearers[i].wears = to->isGear && buyFits[place] == BUYFIT_WORN;

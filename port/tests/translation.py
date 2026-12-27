@@ -20,10 +20,12 @@ import shutil
 import struct
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
 import compare                                      # noqa: E402
+import lower                                        # noqa: E402
 import language                                     # noqa: E402
 import mods                                         # noqa: E402
 import music                                        # noqa: E402
@@ -411,6 +413,17 @@ def wasm():
     return '; '.join((talk((words.WASM,), 12, '-wasm'), menus((words.WASM,), '-wasm'), states((words.WASM,), '-wasm')))
 
 
+def below():
+    """pictures only: the pages of the second screen with the made disc"""
+    lower.OUT = OUT
+    jobs = [('below-' + play, 'port/tests/shoppages/%s.play' % play) for play in ('buy', 'inn', 'smith', 'guild')] + [('below-lists', 'port/tests/lower/lists.play'), ('below-battle', 'port/tests/lower/battle.play')]
+    more = dict(fingers=0, analyzed=1, **lower.FOUR)
+    list(words.POOL.map(lambda job: lower.run(*job, '--second=640x480', '--second-screen', *WITH['foreign'], keep=True, **more), jobs))
+    shots = sorted(OUT.glob('below-*-lower.png'))
+    compare.sheet(OUT / 'sheet-below.png', 5, *shots[::len(shots) // 30 + 1])
+    return '%d pictures: sheet-below.png' % len(shots)
+
+
 def look():
     """pictures only, for eyes: every scene with the made disc, the English one and without"""
     wanted = os.environ.get('SCENES', ' '.join(SCENES)).split()
@@ -422,7 +435,7 @@ def look():
     return '%d scenes: sheet-look-NAME.png' % len(wanted)
 
 
-CHECKS = foreign, talk, menus, states, course, mod, gone, before, wasm, windows, look
+CHECKS = foreign, talk, menus, states, course, mod, gone, before, wasm, windows, below, look
 
 
 def main(names):
@@ -438,7 +451,9 @@ def main(names):
             print('%-9s%s' % (one.__name__, why), flush=True)
         except Exception as error:                  # noqa: BLE001
             failed += 1
-            print('%-9sFAILS: %s' % (one.__name__, error or repr(error)), flush=True)
+            print('%-9sFAILS: %s' % (one.__name__, str(error) or repr(error)), flush=True)
+            if os.environ.get('DEBUG'):
+                traceback.print_exc()
     return failed != 0
 
 

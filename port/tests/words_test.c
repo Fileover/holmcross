@@ -183,7 +183,6 @@ static int Round( void )
         }
     }
     Must( done.oldLength <= size, "it read on behind the end" );
-    Words_Of( size < 1000 && !text[size] ? (char *)text : "abc" );
     free( text );
     free( all );
     return changed;

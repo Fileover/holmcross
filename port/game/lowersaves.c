@@ -119,7 +119,7 @@ static void PutSave( lowerSave_t *to, const cardSave_t *from )
         return;
     }
     LowerAsk_CopyText( to->name, LOWER_NAME, from->name, 1 );
-    LowerAsk_CopyText( to->place, sizeof( to->place ), Words_Shown( placeNames[from->place & 0x7F] ), 1 );
+    LowerAsk_CopyText( to->place, sizeof( to->place ), placeNames[from->place & 0x7F], 1 );
     to->hours = from->hours;
     to->minutes = from->minutes;
     for ( i = 0; i < PARTY_MOST; i++ ) {        // the faces as Card_DrawSaveScreen has them

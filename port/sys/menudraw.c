@@ -10,6 +10,7 @@
 #include "../include/controller.h"
 #include "menudraw.h"
 #include "setmenu.h"
+#include "translation.h"
 
 #define WIDTH           320                     // of the drawing
 #define HEIGHT          240
@@ -225,6 +226,17 @@ const char *SetMenu_UnderCursor( void )
     return below ? below : underCursor;
 }
 
+// The names of the game in what the port draws can be another disc's, with that disc's letters from 0x80 on.
+static int LetterOf( char letter )
+{
+    return (unsigned char)letter < 0x80 || !translationOn ? letter & 0x7F : (unsigned char)letter;
+}
+
+static int LetterDot( int c, int x, int y )
+{
+    return c < 0x80 ? font[c / 32 * 16 + y][c % 32 * 8 + x] : Translation_Dot( c, x, y );
+}
+
 void SetMenu_DrawText( int x, int y, int colour, const char *text )
 {
     int i, j;
@@ -234,11 +246,11 @@ void SetMenu_DrawText( int x, int y, int colour, const char *text )
         cursorY = -1;
     }
     for ( ; *text; text++, x += MENU_LETTER_STEP ) {
-        int c = *text & 0x7F;
+        int c = LetterOf( *text );
 
         for ( j = 0; j < MENU_LETTER_H; j++ ) {
             for ( i = 0; i < LETTER_W; i++ ) {
-                ColourDot( x + i, y + j, fontColours[15 - colour][font[c / 32 * 16 + j][c % 32 * 8 + i]], PUT );
+                ColourDot( x + i, y + j, fontColours[15 - colour][LetterDot( c, i, j )], PUT );
             }
         }
     }
@@ -288,11 +300,11 @@ void SetMenu_WriteIn( unsigned *dots, int w, int h, int x, int y, int by, int le
         return;
     }
     for ( ; *text; text++, x += MENU_LETTER_STEP * by ) {
-        int c = *text & 0x7F;
+        int c = LetterOf( *text );
 
         for ( j = 0; j < MENU_LETTER_H * by; j++ ) {
             for ( i = 0; i < LETTER_W * by; i++ ) {
-                unsigned colour = fontColours[15 - letters][font[c / 32 * 16 + j / by][c % 32 * 8 + i / by]];
+                unsigned colour = fontColours[15 - letters][LetterDot( c, i / by, j / by )];
 
                 if ( colour && x + i >= 0 && y + j >= 0 && x + i < w && y + j < h ) {
                     dots[( y + j ) * w + x + i] = Colour24( colour );
