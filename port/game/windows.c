@@ -17,14 +17,10 @@
 #include "option.h"
 #include "scene.h"
 #include "sides.h"
-#include "../include/lower.h"
 #include "../psyq/wide.h"
 
 enum { MIDDLE, LEFT, RIGHT };
 
-extern __typeof__( Menu_DrawPanel ) __real_Menu_DrawPanel;
-
-#define SCREEN_ENTRIES  3               // as in sides.c
 #define LOW_BITS        0xFFFFFF        // the part of an address that a tag has
 
 extern windowMark_t windowMarks[];      // port/sys/before.S
@@ -33,7 +29,8 @@ extern menuPanel_t  figureMark;         // stands for the marks over the figures
 extern menuPanel_t  helpMark;           // and for the line of help (Menu_DrawHelp)
 extern int          windowsInMiddle;    // port/sys/stage.c
 s32 *const      windowFrames = &panelPrimCount;     // for port/sys/before.S, which knows no names of the console's memory
-static const menuPanel_t *frameOf[2][12];       // whose each frame of panelPrims is: the game draws some of them only after it has begun another window
+// Whose each frame of panelPrims is, from before.S: the game draws some of them only after it has begun another window.
+const menuPanel_t   *windowFrameOf[2][12] = { { NULL } };
 static int      current = -1;           // the mark the packets that come now belong to; -1: none
 
 static s32 IsIn( const void *p, const void *from, u32 size )
@@ -123,24 +120,13 @@ const menuPanel_t *Windows_PanelOf( const unsigned long *word )
     return current >= 0 ? windowMarks[current].panel : NULL;
 }
 
-void __wrap_Menu_DrawPanel( menuPanel_t *panel, u_long *ot, s32 buf, s32 depth )
-{
-    if ( panelPrimCount < 12 ) {
-        frameOf[buf][panelPrimCount] = panel;
-    }
-    if ( lowerTakes && startState != 0 ) {      // before there is a field Sides_Frame does not say which list this is
-        Wide_SetScreenList( rootOts[buf], SCREEN_ENTRIES );
-    }
-    __real_Menu_DrawPanel( panel, ot, buf, depth );
-}
-
 const menuPanel_t *Windows_FrameOf( const unsigned long *word )
 {
     s32 buf;
 
     for ( buf = 0; buf < 2; buf++ ) {
         if ( IsIn( word, panelPrims[buf], sizeof( panelPrims[buf] ) ) ) {
-            return frameOf[buf][( (u32)word - (u32)panelPrims[buf] ) / sizeof( menuPanelPrims_t )];
+            return windowFrameOf[buf][( (u32)word - (u32)panelPrims[buf] ) / sizeof( menuPanelPrims_t )];
         }
     }
     return NULL;

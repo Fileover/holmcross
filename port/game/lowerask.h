@@ -10,9 +10,20 @@ void LowerAsk_PutList( lowerList_t *to );
 void LowerAsk_PutOption( s32 number, lowerOption_t *to );
 void LowerAsk_PutWearers( lowerNotes_t *to );
 
-// for lowermenu.c
-void LowerAsk_PutCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols );        // before the game moves the cursor of a list
-void LowerAsk_BeforeText( void );               // in every frame, before the game types its texts
+// for before.S, and before.c of the 64-bit program
+typedef struct {
+    menuWindow_t    *win;
+    s32             count, rows, cols;
+} moveArgs_t;                                   // of Menu_MoveCursor, as they lie on the stack
+
+extern const char   *lowerSaid;
+extern int          lowerHasLine;
+void LowerAsk_BeforeCursor( const moveArgs_t *of );
+void LowerAsk_BeforeText( void );
+s32  LowerAsk_BeforeInput( void );
+s32  LowerAsk_ScreenInput( s32 pad );
+s32  LowerAsk_BeforeScript( void );
+s32  LowerAsk_RunScript( s32 pad );
 
 s32  LowerAsk_Takes( const menuPanel_t *panel );        // for lower.c: this window is on the second screen, and not to be above
 

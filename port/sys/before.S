@@ -1,9 +1,12 @@
 // before.S -- the port's own work in the middle of a frame of the game: for a wider picture (port/game/sides.c), a battle's ground (ground.c), a quick way into
 // a battle (quickwipe.c), the fix of a fault (itemfix.c), the map of the world (mapworld.c) and fighters who go on waiting while a
-// battle's menu is open (idle.c), how many battles come and what they give (rates.c), and other words in the texts (words.c)
+// battle's menu is open (idle.c), how many battles come and what they give (rates.c), and other words in the texts (words.c), and
+// what the second screen has to know and to press where the game asks something (lowerask.c)
 //
 // The linker leads the game's calls of a few functions here (WRAPPED in port/Makefile), and here they go on to the function
-// itself. Nothing is put on the game's stack on the way: some functions of the game read what earlier calls have left there.
+// itself. Nothing is put on the game's stack on the way: some functions of the game read what earlier calls have left there. So a new one
+// belongs here and not in C: switched off a test and a jump, a note in registers only, and more than that beside that stack (ASIDE).
+// One ASIDE cannot be in another one.
 
 #ifdef _WIN32
 #define NAME( name )            _##name
@@ -106,13 +109,14 @@ FUNCTION( __wrap_Btl_UseItem )
 
 // In every picture of a battle Btl_AnimateObjs( ctx ) moves the fighters, and Btl_DrawObjs( ot, buf, .. ) and Btl_DrawLineSets( .. ) are the first two
 // that draw. Before each comes port/game/idle.c, on the stack above. The first two arguments go along (ASIDE).
-#define ASIDE( function )                               \
+#define ASIDE( function )       ASIDE_WITH( function, 4( %eax ), 8( %eax ) )
+#define ASIDE_WITH( function, first, second )           \
         movl    %esp, gameEsp;                          \
         movl    $stackEnd - 16, %esp;                   \
         SAVE_LIMITS                                     \
         movl    gameEsp, %eax;                          \
-        pushl   8( %eax );                              \
-        pushl   4( %eax );                              \
+        pushl   second;                                 \
+        pushl   first;                                  \
         call    NAME( function );                       \
         addl    $8, %esp;                               \
         RESTORE_LIMITS                                  \
@@ -256,6 +260,56 @@ FUNCTION( __wrap_Fld_AddQuadLists )
         NOTE( Fld_AddQuadLists )
         END( __wrap_Fld_AddQuadLists )
 
+// Menu_DrawPanel( panel, ot, buf, .. ): whose the next frame of panelPrims is (windows.c), noted in registers too.
+#define FRAMES          12
+
+FUNCTION( __wrap_Menu_DrawPanel )
+        movl    NAME( windowFrames ), %eax
+        movl    ( %eax ), %eax
+        cmpl    $FRAMES, %eax
+        jae     NAME( __real_Menu_DrawPanel )
+        imull   $FRAMES, 12( %esp ), %ecx
+        addl    %eax, %ecx
+        movl    4( %esp ), %edx
+        movl    %edx, NAME( windowFrameOf )( , %ecx, 4 )
+        jmp     NAME( __real_Menu_DrawPanel )
+        END( __wrap_Menu_DrawPanel )
+
+// What the game asks outside its menus, on the second screen (port/game/lowerask.c). Without that the calls go straight on.
+// Menu_OpenTextBox( box, str, .. ): only a note of the text, for a page that begins in the middle of a talk.
+FUNCTION( __wrap_Menu_OpenTextBox )
+        movl    8( %esp ), %eax
+        movl    %eax, NAME( lowerSaid )
+        jmp     NAME( __real_Menu_OpenTextBox )
+        END( __wrap_Menu_OpenTextBox )
+
+// Menu_ScreenInput( pad ) and Fld_RunScript( pad ), with ours instead in a frame in which a finger presses a button.
+#define WITH_FINGER( name, before, ours )               \
+        cmpl    $0, NAME( lowerTakes );                 \
+        je      NAME( __real_##name );                  \
+        ASIDE( before );                                \
+        testl   %eax, %eax;                             \
+        je      NAME( __real_##name );                  \
+        jmp     NAME( ours )
+
+FUNCTION( __wrap_Menu_ScreenInput )
+        WITH_FINGER( Menu_ScreenInput, LowerAsk_BeforeInput, LowerAsk_ScreenInput )
+        END( __wrap_Menu_ScreenInput )
+
+FUNCTION( __wrap_Fld_RunScript )
+        WITH_FINGER( Fld_RunScript, LowerAsk_BeforeScript, LowerAsk_RunScript )
+        END( __wrap_Fld_RunScript )
+
+// Menu_MoveCursor( win, count, rows, cols, idx ): LowerMenu_MoveCursor (lowermenu.c) has it in every case. The address of the arguments goes along.
+FUNCTION( __wrap_Menu_MoveCursor )
+        cmpl    $0, NAME( lowerHasLine )
+        je      NAME( LowerMenu_MoveCursor )
+        leal    4( %esp ), %eax
+        movl    %eax, moveArgs
+        ASIDE_WITH( LowerAsk_BeforeCursor, moveArgs, $0 )
+        jmp     NAME( LowerMenu_MoveCursor )
+        END( __wrap_Menu_MoveCursor )
+
 // The functions that draw the game's texts: with a mod that has other words for them, port/game/words.c.
 #define WORDS( name, ours )                             \
         cmpl    $0, NAME( wordsOn );                    \
@@ -263,6 +317,10 @@ FUNCTION( __wrap_Fld_AddQuadLists )
         jmp     NAME( __real_##name )
 
 FUNCTION( __wrap_Menu_TypeText )
+        cmpl    $0, NAME( lowerTakes )
+        je      1f
+        ASIDE( LowerAsk_BeforeText )
+1:
         WORDS( Menu_TypeText, Words_TypeText )
         END( __wrap_Menu_TypeText )
 
@@ -286,6 +344,8 @@ FUNCTION( __wrap_Sys_VSprintf )
         .balign 16
 goOn:   .space  4                       // where note goes on
 pointing:                               // the next Menu_SetDrawTarget is the one of a mark over a figure
+        .space  4
+moveArgs:
         .space  4
         .globl  NAME( windowMarkCount ), NAME( windowMarks ), NAME( figureMark ), NAME( helpMark )
 NAME( windowMarkCount ):

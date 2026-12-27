@@ -248,7 +248,7 @@ typedef struct {
     int             count, chosen;
     char            help[LOWER_HELP];
     struct {
-        int             member;                 // of the game's windows, for LowerMenu_Do
+        int             member;                 // of the game's windows, for Lower_Do
         lowerMember_t   who;
         int             isThere;                // in the party, else elsewhere: then where
         int             isRefused;              // to lead
@@ -344,8 +344,10 @@ lowerAskKind_t LowerAsk_Kind( void );
 int  LowerAsk_IsBlack( void );                  // above is nothing of the field: a name or the saves
 int  LowerAsk_IsBetween( void );                // it asks nothing, but somebody is still talking: perhaps the next question comes at once
 void LowerAsk_Read( lowerAsk_t *to );
-void LowerAsk_ReadAsked( lowerAsked_t *to );            // these two for lowermenu.c, whose names a finger uses
-void LowerAsk_Do( lowerDeed_t deed, int number, int which );
+
+// Whoever asks, one of the menus (LowerMenu_Read, LowerMenu_Do) or the game elsewhere: for the pages and a finger.
+void Lower_ReadAsked( lowerAsked_t *to );
+void Lower_Do( lowerDeed_t deed, int number, int which );
 
 // port/sys/lower.c, for port/psyq/ and port/game/
 enum { TAKES_BATTLE = 1, TAKES_MENU = 2 };       // the menu of a battle, with the party's names and HP; the main menu

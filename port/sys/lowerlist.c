@@ -590,7 +590,7 @@ static unsigned Key( const lowerSheet_t *to )
         return 0;
     }
     LowerList_ReadNotes( &notes );
-    LowerMenu_Read( &asked );
+    Lower_ReadAsked( &asked );
     LowerRun_On( &run );
     Follow( to );
     how = making = LayOut( to );

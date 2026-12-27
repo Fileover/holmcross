@@ -408,7 +408,7 @@ static unsigned Key( const lowerSheet_t *to )
     }
     sums[0] = FoesKey();
     sums[1] = FriendsKey();
-    LowerMenu_Read( &asked );
+    Lower_ReadAsked( &asked );
     sums[2] = menu.w ? menuSum : 0;
     sums[3] = asked.what << 2 | asked.isAll << 1 | asked.canGoBack;
     sums[4] = LowerTouch_Key();

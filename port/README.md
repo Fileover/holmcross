@@ -1605,6 +1605,11 @@ Before pictures could come late those like a Deck had 30 with the option as well
 **The notes lie beside the game's stack.** Some effects of the game read variables that were never set, for example how often a sprite plays: they get what earlier calls have left on the stack. So what is noted within
 the game's own calls runs on a stack of the port (`Beside`, `between.h`), like all drawing.
 
+**For a new function in `WRAPPED`** (`port/Makefile`) the same holds, also as long as what it is for is switched off: a wrapper in C, or one call more in a wrapper that is there, moves what lies on the game's stack, and some battles
+then go another way than in the version before. So it goes into `before.S`: switched off, a test and a jump to the game's function; what always has to be noted, in registers only; and work beside the game's stack (`ASIDE`; never one within another).
+`port/wasm/inside/before.c` gets the same in C, for there no variable starts with leftovers. The few wrappers in C are those of the menus (`lowermenu.c`, `listorder.c`, `mainmenu.c`, `option.c`, `controller.c`). The checks with `BEFORE=`, a program of the version before, show it: `battlespeed.py before`,
+`idle.py before`, `rates.py usual` and others.
+
 A few battles do not always look the same from one run to the next, with one core or many, and did so before the cores shared the work: `draw_11` (four pieces of an effect more or fewer in the frames
 446 to 450), `draw_15`, `high_13` and `auto_3_001_3`, of 299 looked at. In `draw_11` the game's own list has these pieces or not. Probably that is such a variable too, with an address in it that the
 system picks; it was not looked for. `cores.py battles` names such battles.

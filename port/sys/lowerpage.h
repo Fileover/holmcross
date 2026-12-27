@@ -30,7 +30,7 @@ typedef struct {
     lowerPart_t spots[LOWER_MOVERS];            // of the map's place: where somebody stands on it
 } lowerHas_t;
 
-// What a finger can be on (lowertouch.c); number: of the icon, the line, the place of a target, the tool as LowerMenu_Do has it, or the button of the pad.
+// What a finger can be on (lowertouch.c); number: of the icon, the line, the place of a target, the tool as Lower_Do has it, or the button of the pad.
 typedef enum {
     ON_NOTHING, ON_ICON, ON_LINE, ON_CARD, ON_BACK, ON_YES,
     ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)

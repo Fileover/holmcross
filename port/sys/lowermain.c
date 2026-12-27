@@ -340,7 +340,7 @@ static unsigned Key( const lowerSheet_t *to )
         menu.kind = MAIN_NONE;                  // what is there stays
         return 0;
     }
-    LowerMenu_Read( &asked );
+    Lower_ReadAsked( &asked );
     if ( menu.kind == MAIN_TOOLS ) {
         LowerMain_ReadTools( &tools );
     } else if ( menu.kind == MAIN_STATUS ) {

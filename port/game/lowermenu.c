@@ -38,7 +38,6 @@
 #include "../include/option.h"
 #include "../include/state.h"
 #include "listorder.h"
-#include "lowerask.h"
 
 // the game's bits for what the player wants (Sys_ReadPads)
 #define WANTS_ICONS         0xF             // held: up, down, left, right
@@ -219,7 +218,6 @@ void LowerMenu_Read( lowerAsked_t *to )
 
     memset( to, 0, sizeof( *to ) );
     if ( now == MENU_OF_NONE ) {
-        LowerAsk_ReadAsked( to );
         return;
     }
     if ( now == MENU_OF_PARTY ) {
@@ -276,10 +274,6 @@ int LowerMenu_At( int x, int y )
 
 void LowerMenu_Do( lowerDeed_t deed, int number, int which )
 {
-    if ( LowerAsk_Kind() != ASK_NONE ) {
-        LowerAsk_Do( deed, number, which );
-        return;
-    }
     wish.isThere = 1;
     wish.deed = deed;
     wish.number = number;
@@ -583,7 +577,6 @@ void __wrap_Btl_RunMenu( s32 pad )
 {
     __real_Btl_RunMenu( LowerMenu_Begin( MENU_OF_BATTLE, pad ) );
     LowerMenu_End( 0 );
-    LowerAsk_BeforeText();
 }
 
 s32 __wrap_Menu_RunPartyMenu( s32 pad )
@@ -621,12 +614,12 @@ static s32 Choose( const list_t *of, s32 number )
     return turn.of == MENU_OF_PARTY ? ( isUp ? CURSOR_LEFT : CURSOR_RIGHT ) : isUp ? CURSOR_UP : CURSOR_DOWN;
 }
 
-s32 __wrap_Menu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s32 idx )
+// before.S leads the game's call here.
+s32 LowerMenu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s32 idx )
 {
     list_t  of = { win, count, rows, cols, idx };
     s32     result = CURSOR_NONE;
 
-    LowerAsk_PutCursor( win, count, rows, cols );
     of.count = count = ListOrder_Count( win, count );
     ListOrder_Enter( win, idx );
     if ( turn.of != MENU_OF_NONE ) {

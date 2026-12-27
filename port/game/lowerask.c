@@ -19,11 +19,14 @@
 #include "main/menu_name.h"
 #include "main/menu_screen.h"
 #include "main/menu_shop.h"
+#include "main/gfx_screen.h"
+#include "main/sys_main.h"
 #include "main/sys_pad.h"
 #include "../include/lower.h"
 #include "../include/state.h"
 #include "lowerask.h"
 #include "words.h"
+#include "../psyq/wide.h"
 
 // the game's bits for what the player wants (Sys_ReadPads)
 #define WANTS_UP            0x4000
@@ -55,29 +58,31 @@
 #define NOTHING             0xFF                // an empty place of the spells
 #define GLYPHS_LARGEST      0x100               // of a code in a text
 #define TEXT_LINES          8
+#define SCREEN_ENTRIES      3                   // as in sides.c
 #define PATIENCE            30                  // frames that a finger's wish waits for a window that is opening
 
 extern int snprintf( char *text, unsigned size, const char *format, ... );
-extern __typeof__( Menu_OpenTextBox )   __real_Menu_OpenTextBox;
 extern __typeof__( Menu_ScreenInput )   __real_Menu_ScreenInput;
 extern __typeof__( Fld_RunScript )      __real_Fld_RunScript;
 
-static const char *said;                        // the text of the box, as the scripts of the map have it
-STATE_CONSOLE( 1, said );
+const char  *lowerSaid = NULL;                  // the text of the box, as the scripts of the map have it: from before.S
+STATE_CONSOLE( 1, lowerSaid );
 
 static struct {
     s32 isThere, deed, number, which, left;
 } wish;
 static struct {
-    s32 isThere, number;
-} line;                                         // the cursor of a list is to go there, in this frame
+    s32 number;
+} line;                                         // the cursor of a list is to go there, in this frame,
+int lowerHasLine = 0;                           // if that is so: before.S asks it whenever the game moves a cursor
 static struct {
     s32 which, number;                          // where a finger has put the cursor
 } pointed;
 static struct {
     s32 isThere, before;
 } textPad;                                      // the button is only for the text
-STATE_OUT( "a finger that has just been lifted", wish, line, pointed, textPad );
+static s32 carried;                             // the buttons for a finger, in this frame
+STATE_OUT( "a finger that has just been lifted", wish, line, lowerHasLine, pointed, textPad, carried );
 
 /* ===== Where the game is ===== */
 
@@ -191,7 +196,7 @@ static s32 Which( s32 screen )
     s32 step = screen == MSCREEN_SHOP_BUY && shopMode > BUY_THANKS && shopMode < BUY_SAYS_EQUIP ? BUY_THANKS : screen == MSCREEN_SHOP_SELL && shopMode > BUY_THANKS ? BUY_THANKS : shopMode;
 
     if ( screen == 0 ) {
-        return 0x50000000 | ( (u32)said & 0xFFFFFF );
+        return 0x50000000 | ( (u32)lowerSaid & 0xFFFFFF );
     }
     if ( screen == MSCREEN_NAME || screen == MSCREEN_CARD_SAVE ) {
         step = screen == MSCREEN_NAME ? 0 : Saves_Step();
@@ -204,19 +209,22 @@ static s32 Which( s32 screen )
 
 /* ===== A finger ===== */
 
-void LowerAsk_ReadAsked( lowerAsked_t *to )
+void Lower_ReadAsked( lowerAsked_t *to )
 {
-    lowerAskKind_t kind = LowerAsk_Kind();
-
-    if ( kind != ASK_NONE ) {
+    LowerMenu_Read( to );
+    if ( LowerMenu_Now() == MENU_OF_NONE && LowerAsk_Kind() != ASK_NONE ) {
         to->what = ASKS_LINE;
         to->which = Which( Screen() );
         to->canGoBack = Screen() != MSCREEN_CARD_SAVE || Saves_CanGoBack();
     }
 }
 
-void LowerAsk_Do( lowerDeed_t deed, int number, int which )
+void Lower_Do( lowerDeed_t deed, int number, int which )
 {
+    if ( LowerAsk_Kind() == ASK_NONE ) {
+        LowerMenu_Do( deed, number, which );
+        return;
+    }
     wish.isThere = 1;
     wish.deed = deed;
     wish.number = number;
@@ -345,7 +353,7 @@ static s32 Carry( void )
     }
     switch ( kind ) {
     case ASK_LIST:
-        line.isThere = wish.deed == DEED_TAKE || wish.deed == DEED_CHOOSE;
+        lowerHasLine = wish.deed == DEED_TAKE || wish.deed == DEED_CHOOSE;
         line.number = wish.number;
         return wish.deed == DEED_TAKE ? WANTS_YES : 0;
     case ASK_COUNT:
@@ -361,25 +369,31 @@ static s32 Carry( void )
     }
 }
 
-// As with the buttons the part that the game's window shows goes along.
-void LowerAsk_PutCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols )
-{
-    s32 row = line.number / cols, first = win->top / cols;
+/* ===== In the game's frame =====
 
-    if ( win != &shopListWin || !line.isThere ) {
+before.S leads the game's calls here, and only with the menus below. All but the two that go on to the function of the game run beside the game's stack (ASIDE), and
+those two are for a frame with a finger's button. So nothing changes on that stack by looking on. */
+
+// Menu_MoveCursor( win, count, rows, cols, .. ). As with the buttons the part that the game's window shows goes along.
+void LowerAsk_BeforeCursor( const moveArgs_t *of )
+{
+    s32 row = line.number / of->cols, first = of->win->top / of->cols;
+
+    if ( of->win != &shopListWin ) {
         return;
     }
-    line.isThere = 0;
-    if ( line.number < 0 || line.number >= count ) {
+    lowerHasLine = 0;
+    if ( line.number < 0 || line.number >= of->count ) {
         return;
     }
-    if ( line.number != win->cursor[0] && !( padActions & WANTS_YES ) ) {
+    if ( line.number != of->win->cursor[0] && !( padActions & WANTS_YES ) ) {
         Snd_Play( 0 );
     }
-    win->cursor[0] = line.number;
-    win->top = row < first ? row * cols : row >= first + rows ? ( row - rows + 1 ) * cols : win->top;
+    of->win->cursor[0] = line.number;
+    of->win->top = row < first ? row * of->cols : row >= first + of->rows ? ( row - of->rows + 1 ) * of->cols : of->win->top;
 }
 
+// Menu_TypeText(): the button that lets it go on to the next text. Menu_ScreenInput, the next one that listens, does not hear it.
 void LowerAsk_BeforeText( void )
 {
     if ( wish.isThere && wish.deed == DEED_CONFIRM && !Saves_IsOpen() && LowerAsk_Kind() != ASK_NONE && WaitsForButton( Screen() ) && wish.which == Which( Screen() ) ) {
@@ -390,42 +404,46 @@ void LowerAsk_BeforeText( void )
     }
 }
 
-s32 __wrap_Menu_ScreenInput( s32 pad )
+// Menu_ScreenInput( pad ). Not 0: LowerAsk_ScreenInput is to call it, with a finger's button.
+s32 LowerAsk_BeforeInput( void )
 {
-    s32 before, wants = 0, result;
-
+    if ( ( runFlags & RUNF_SCREEN ) && startState != 0 ) {      // before there is a field Sides_Frame does not say which list the windows are in
+        Wide_SetScreenList( rootOts[displayState.buffer], SCREEN_ENTRIES );
+    }
     if ( textPad.isThere ) {
         textPad.isThere = 0;
         padActions = textPad.before;
     }
-    if ( Screen() == 0 ) {
-        return __real_Menu_ScreenInput( pad );
-    }
-    before = padActions;
-    wants = Carry();
-    padActions |= wants;
-    result = __real_Menu_ScreenInput( pad | wants );
+    lowerHasLine = 0;
+    carried = Screen() == 0 ? 0 : Carry();
+    return carried;
+}
+
+s32 LowerAsk_ScreenInput( s32 pad )
+{
+    s32 before = padActions, result;
+
+    padActions |= carried;
+    result = __real_Menu_ScreenInput( pad | carried );
     padActions = before;
-    line.isThere = 0;
-    return result == ( pad | wants ) ? pad : result;
+    return result == ( pad | carried ) ? pad : result;
 }
 
-s32 __wrap_Fld_RunScript( s32 pad )
+// Fld_RunScript( pad ), in the same way.
+s32 LowerAsk_BeforeScript( void )
 {
-    s32 before = padActions, wants = IsQuestion() ? Carry() : 0, result;
+    carried = IsQuestion() ? Carry() : 0;
+    return carried;
+}
 
-    padActions |= wants;
+s32 LowerAsk_RunScript( s32 pad )
+{
+    s32 before = padActions, result;
+
+    padActions |= carried;
     result = __real_Fld_RunScript( pad );
-    if ( wants ) {
-        padActions = before;
-    }
+    padActions = before;
     return result;
-}
-
-void __wrap_Menu_OpenTextBox( menuTextBox_t *box, char *str, RECT *rect, s32 color )
-{
-    said = str;
-    __real_Menu_OpenTextBox( box, str, rect, color );
 }
 
 /* ===== What is above no longer ===== */
@@ -606,7 +624,7 @@ static void PutSaid( char *to, s32 size )
 {
     const menuTextBox_t *box = Screen() == 0 && (u32)fldMap.textBox >= 0x80010000 ? fldMap.textBox : &textBox;
 
-    LowerAsk_CopyText( to, size, said, box->lineCount );
+    LowerAsk_CopyText( to, size, lowerSaid, box->lineCount );
 }
 
 // So many letters of a text that has several words behind each other: the game draws it once and then shows pieces of that.
