@@ -134,6 +134,8 @@ the opening film, the title. Options, most of them for tests:
 | `--disc-files=FOLDER` | writes the files of the disc there, but for films and speech, with `places.txt`: where the numbers of items, monsters and chests are, for who makes a patch; and ends |
 | `--mod-music=MOD:FOLDER` | writes all music that a mod takes from the disc of another game as WAV files to the folder, with `list.txt`, and ends: see "Music of Wild Arms 2" |
 | `--sixty` | battles show 60 pictures a second, one between every two of the game's (`--no-sixty`, the default), see "Battles at 60 pictures a second" |
+| `--crt=lines`, `--crt=television` | the picture as on an old television (`--crt=off`, the default), see "As on an old television" |
+| `--curved` | and bulging like its glass (`--no-curved`, the default) |
 | `--touch=alone`, `--touch=always`, `--touch=never` | on Android: buttons on the screen while there is no controller (the default), always, or never, see "Buttons on the screen" |
 | `--touch-size=SIZE`, `--touch-transparency=MUCH` | `small`, `normal` or `large`; `low`, `normal` or `high` |
 | `--touch-screen=DPI[,LEFT,TOP,RIGHT,BOTTOM]` | the same on a computer, for tests: a window that takes fingers, with so many dots per inch and so many taken at its edges |
@@ -672,6 +674,8 @@ The menu writes a factor as 1.5x (user, 2026-12-26; 2/3 and 4/3 as 0.67x and 1.3
 | | Smooth movement | `smooth = on` or `off` | on; does something from resolution 2 x on |
 | | Dithering | `dithering = on` or `off` | on |
 | | 60 fps | `sixty = off` or `on` | off: 30 pictures a second, as the original |
+| | CRT filter | `crt = off`, `lines` or `television` | off |
+| | Curved screen | `curved = off` or `on` | off; does something only with a CRT filter |
 | | *Position* | | the original's page |
 | | *Second screen* | | a page of its own, there only when there is one: on some devices with Android |
 | Second screen | Second screen | `secondscreen = off` or `on` | off |
@@ -1037,6 +1041,42 @@ smaller. With whole numbers only the picture is 960 x 720, and 3 x fits it dot f
   (`-ftrivial-auto-var-init=zero`, tried in both and not kept) those two are the same as well, so that is this fault and nothing of Windows. One of the pictures came in two
   versions from run to run, `high_16`. The system looked up a function of the C library when it was first called, on the game's stack, and left addresses there that are others in
   each run; now that is done at the start (`-z now` in the Makefile, 2026-12-25), and 48 runs of it were the same.
+
+## As on an old television
+
+"CRT filter" on the page "Screen" (user, 2026-12-27), off at first. "Scanlines" shows only the dark between the lines that a television draws. "Television" also has the stripes of its colour mask, a picture that is a little soft
+sideways, and some glow around what is bright. "Curved screen" is a row of its own, for who likes one need not like the other: the picture bulges a little and the glass has round, dark corners. Without a filter it does nothing.
+
+**The way.** SDL2 draws with whatever a machine has (Direct3D, OpenGL, Metal), and programs for the card (shaders) would be needed for each. So there are none: `window.c` lays ready textures over the finished picture, and the processor has nothing to
+do for a picture. `crt.c` works out the glass, once for a size of the window.
+
+- *The glass* is a texture as large as the picture on the screen, multiplied with it (`SDL_BLENDMODE_MUL`, which can make a dot lighter as well as darker). In it are the lines, the mask and the round corners.
+- *The lines are a wave of light,* not dark rows. Light is not the number of a colour: half of it is a fifth of the light. The wave is worked out as light with a mean of 1, each row of the screen gets the mean of the piece of it that it covers, and
+  only that becomes a factor for the colours. So the picture stays as bright as it was, and where a line has 3 1/3 rows, as on a Deck, there are no broad bands, which dark rows at 3, 3 and 4 would make.
+- *They follow the console's lines*, 240 to a picture, at every resolution. The logos, the title and the screens for saving have 480, and so many lines too. With less than three rows for a line the wave gets weaker, and with two it is gone, for finer lines
+  than the screen has cannot be shown: 480 have none at 800 rows, a trace at 1080 and all of it at 2160. A window of 480 rows has none at all.
+- *The mask* is upright stripes in red, green and blue, a dot wide each, two on a screen of 1800 rows and more. A stripe has a sixth less light of the other two colours and a third more of its own.
+- *Soft sideways:* the picture is enlarged to 640 dots across only before the last step to the screen, which then blends those. Up and down it stays sharp.
+- *The glow* is the picture made half as large three times, from 160 dots across, and added to itself: 8 per cent, and up to 18 more where it is white. The glass takes away as much as that brings, for a colour of middling strength.
+- *The bulge:* picture and glow are drawn as a net of 32 x 24 squares (`SDL_RenderGeometry`), the glass is worked out bulging. The middles of the edges stay where they are, so nothing of the picture is lost. The glass is that of the whole television: with the black strips above and
+  below, only "Black strips: Filled" brings the picture into the round corners.
+
+**How bright.** Light of the whole picture, as a share of that without the filter, at 1280 x 800:
+
+| | a town | a battle | the menu | the title |
+|---|---|---|---|---|
+| Scanlines | 0.99 | 0.99 | 0.99 | 1.00 |
+| Television | 0.99 | 1.03 | 0.94 | 1.07 |
+
+What is bright gains a little by the glow and what is dark loses some; a tenth is the most that `crt.py` lets pass.
+
+**What it does not touch.** The filter is only in what goes to the window. Save states, their pictures, `--shot`, films (`--record`), the second screen and the buttons for fingers know nothing of it. The port's own pages are part of the picture and have it.
+
+**When something is missing.** `SDL_RenderGeometry` is there since SDL2 2.0.18 (the packages have 2.30): without it the picture stays flat, and the log says so once. If the card cannot multiply or has no room for a texture, the log says `no CRT filter` and the picture is as without.
+
+**What it costs.** The program itself takes as long as without: 1.4 to 1.7 ms a picture on the Ryzen at 3 x, with any filter and size and within 0.1 ms of each other. Making the glass happens once for a size, 0.3 ms for "Scanlines"; for "Television" 3 ms at 1280 x 800, 5 at 1920 x 1080 and 21
+at 3840 x 2160, curved twice that. The graphics card covers the picture on the screen twice ("Television": three times) in place of once, but for "Television" enlarges it less before. When the processor has to do the card's work (OpenGL without a card), a picture takes, off / Scanlines / Television / curved,
+24 / 29 / 34 / 41 ms of all cores together at 1280 x 800 and 31 / 40 / 51 / 62 at 1920 x 1080: so a quarter more to twice as much for the card. How long a real card takes, a Deck's or a phone's, has not been measured.
 
 ## A wider picture
 
@@ -2637,6 +2677,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `mapsheet.py` | draws the rooms of every map, and sheets to look at; no test |
 | `battle60.sh` | battles at 60 on a player's machine, in the real window at the game's pace, two minutes: pictures a second, how many of those between came in time, late or not at all, what they took, the processor's clock meanwhile. `battle60.sh pack` makes `build/port/wildarms-battle60.tar.gz` to take along |
 | `speed.sh` | milliseconds a frame at each resolution (`ASPECT=16:9`: of a wider picture, `FACTORS=3`: at that one only), here or on another machine (`speed.sh pack`) |
+| `crt.py` | "CRT filter", by what the window really shows: off, the same to the dot as an older program (`BEFORE=FILE`) at eight sizes and shapes; the lines evenly spaced, equally strong everywhere and without bands; how much light there is; the television's stripes, glow and bulge; none of it on the buttons for fingers, the second screen, save states, pictures and films; its rows in the settings menu; lost graphics, an older SDL2; in a minute and a half. Named only: `looks`, pictures to look at, and `cost`; its scripts are in `crt/`; needs the image with a desktop |
 | `settings.py` | the settings menu, the line that shows it on the title and at the saves, "Quit game", the icons in the main menu, its pages behind the entries of the Options window with the way on to the original's, and its file, in a minute; needs the image with a desktop for all of it; its scripts are in `settings/` |
 | `achieve.py` | RetroAchievements against a server of our own on this machine (`achieve_server.py`), with a set made up for it: logging in with a wrong and a right password, earning once only, no connection at the start and in the middle, answers without sense, slow ones by the real clock, save states, name and password and key in no file; the game's memory is the same with it and without. With the real curl and a real keyboard where the image has them, and the program for Windows in the one with Wine. **No test asks the real server** |
 | `mods.py` | mods, with patches made from the player's disc by the test itself (`patches.py`): the same change in seven forms gives the same game; patches that `xdelta3` wrote (image `wildarms-test`); refused ones with their reasons; longer files; the order; damaged files by the hundred thousand in a program with the compiler's guards (`mods_test.c`); the page and the game that begins anew; save states and achievements with them; with `BEFORE=FILE`, an older build, that without a mod all is as it was; the program for Windows in the image with Wine; some minutes |
@@ -2726,7 +2767,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
   their corners (`dots.h`: what the three share), `wide.c` puts everything a second time into a wider picture, `zoomed.c` the field there from nearer or farther, `sequence.c` plays the music,
   `middle.c` draws the picture between two of a battle's and `between.c` knows where its corners were before, `film.c` and `libpress.c` show the films.
 - `port/sys/`: memory map, start, the change of programs (`program.c`), disc, overlays, clock, input, log, crash report, NULL (`lowmem.c`), pictures and PNG
-  files (`screen.c`), the finer picture (`fine.c`), shapes that wait to be drawn (`laid.c`), work shared out over the cores (`rows.c`), the wider one (`stage.c`, and `before.S`, which gets in before a few functions of the game), the window (`window.c`), the memory cards' images (`card.c`), files written so that nothing is lost (`files.c`), save states (`state.c`, their files `statefile.c`, packed by `pack.c`, their page `statemenu.c`, quick save and quick load `quicksave.c`), the
+  files (`screen.c`), the finer picture (`fine.c`), shapes that wait to be drawn (`laid.c`), work shared out over the cores (`rows.c`), the wider one (`stage.c`, and `before.S`, which gets in before a few functions of the game), the window (`window.c`), an old television's glass over it (`crt.c`), the memory cards' images (`card.c`), files written so that nothing is lost (`files.c`), save states (`state.c`, their files `statefile.c`, packed by `pack.c`, their page `statemenu.c`, quick save and quick load `quicksave.c`), the
   settings (`settings.c`) and their menu (`setmenu.c`, drawn with `menudraw.c`), the line on the title and at the saves (`startline.c`), the player's buttons for the game's actions and what they are on the port's pages (`actions.c`), RetroAchievements (`achieve.c`, its page `achievemenu.c` with the drawn keyboard `typing.c`, its messages `achievemessage.c`, the questions `net.c` and `http.c`), the mods (`mods.c`, the page of all `modmenu.c` and that of one `modpage.c`, `mod.txt` in `modtext.c`, what is in one `modcontent.c`, its folder or `.zip` `modfiles.c` with `zipfile.c` and `inflate.c`, whether it can work `modcheck.c`, the readers `modppf.c`, `modips.c`, `modvcdiff.c` and `unxz.c`, `layer.c`, which `disc.c` reads through, what is made from another disc `modmade.c`, other words in `modwords.c`, and for makers `modmaker.c` with `--new-mod` and `discfiles.c` with `--disc-files`), the button symbols (`buttons.c`, their drawings in `buttonart.c`), fast forward (`forward.c`), the speed of battles (`battlespeed.c`), random battles off and on (`encounters.c`), a stretch of the game that is not shown (`rush.c`), holding the game for the port's own screens (`pause.c`), the bars for the enemies' HP and the marks of their weaknesses (`hpbars.c`, the drawings in `weakmarks.c`), the maps for the player (`minimap.c`, the small one and when a large one opens; `largemap.c`, that of a room, `maprooms.c`, of all rooms, whose places are from `roomplan.c`, and `mapworld.c`, of the world, all three on `mappage.c`; all drawn by `mapdraw.c`; `maplabels.c`, the names on them; `mapshops.c`, the symbols for shops and inns; `maplegend.c`, the legend; `seen.c`, what has been seen, and its file; `trail.c`, the last steps; `mapsheet.c` writes them to files), the scripted player (`play.c`), the
   one that explores (`explore.c`), and some for tests: which code has run (`cover.c`), save states (`statetest.c`), pictures between beside their neighbours (`middletest.c`), the original beside the port (`twins.c` for drawing, `soundtwins.c`
   for sound, `filmtwins.c` for films, `mips.c` the interpreter of all three). The sound's files: see "Sound".

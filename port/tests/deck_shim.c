@@ -345,6 +345,11 @@ static int NoCopy( SDL_Renderer *renderer, SDL_Texture *texture, const SDL_Rect 
     return 0;
 }
 
+static int NoGeometry( SDL_Renderer *renderer, SDL_Texture *texture, const SDL_Vertex *corners, int cornerCount, const int *indices, int count )
+{
+    return 0;
+}
+
 static int NoClear( SDL_Renderer *renderer )
 {
     return 0;
@@ -465,6 +470,9 @@ void *dlsym( void *handle, const char *name )
     }
     if ( draw && !strcmp( name, "SDL_RenderCopy" ) ) {
         return NoCopy;
+    }
+    if ( draw && !strcmp( name, "SDL_RenderGeometry" ) ) {
+        return NoGeometry;
     }
     if ( draw && !strcmp( name, "SDL_RenderClear" ) ) {
         return NoClear;

@@ -16,7 +16,8 @@ NAME picks checks by the start of their names; without one, all of them but the 
     lost        there again after the graphics are lost
 
     looks       pictures of all kinds by OpenGL to look at, build/port/crt/look-*.png, and their light (SIZES="1280x800 .."; RESOLUTIONS="1 3")
-    cost        milliseconds a picture on this machine, by OpenGL if it has a graphics card, and how long a glass takes to make
+    cost        what the program itself needs for a picture, what drawing it takes when the processor has to do that (OpenGL without a graphics card), and
+                how long a glass takes to make
 
 What it writes goes to build/port/crt/ (never into git). PROGRAM=FILE tries another program, BEFORE=FILE is one to compare with.
 """
@@ -100,7 +101,9 @@ def source(scene, resolution=1):
         frame = int(re.search(r'\[ *(\d+)\].*it stands', run('--frames=5000'))[1]) + 30
         picture = OUT / (title + '.png')
         run('--frames=%d' % (frame + 2), '--shot=%d:%s' % (frame, picture))
-        subprocess.run(['convert', picture, '-depth', '8', path], check=True)
+        # the title is given to a window with the logos, which are wider: 640 dots, not 512
+        wider = ['-resize', '%dx%d!' % (640 * resolution, 480 * resolution)] if scene == 'title' else []
+        subprocess.run(['convert', picture, *wider, '-depth', '8', path], check=True)
     return path
 
 
@@ -431,8 +434,39 @@ def lost():
     return 'the same picture before and after'
 
 
+def cost():
+    """one at a time: nothing else should run"""
+    seconds = 6
+    desk = subprocess.Popen(['Xvfb', ':39', '-screen', '0', '3840x2160x24'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1)
+
+    def used(pid):
+        return sum(int(field) for field in Path('/proc/%d/stat' % pid).read_text().rsplit(')', 1)[1].split()[11:13]) / os.sysconf('SC_CLK_TCK')
+
+    try:
+        for size in '1280x800', '1920x1080', '3840x2160':
+            for way, more in ('the program', dict(draw='none')), ('drawing too', dict(screen=dict(DISPLAY=':39'))):
+                found = []
+                for kind in 'off', 'lines', 'television', 'television-curved':
+                    game = Shown('cost', size, 'town', '--resolution=%d' % RESOLUTIONS[-1], *KINDS[kind], hz=60, **more)
+                    try:
+                        time.sleep(1)
+                        before = used(game.program.pid)
+                        time.sleep(seconds)
+                        found.append('%s %.2f' % (kind, (used(game.program.pid) - before) * 1000 / 60 / seconds))
+                        made = [line.split('made in ')[1] for _, line in game.lines if 'CRT filter: a glass' in line]
+                        if made and way == 'the program':
+                            found[-1] += ' (glass %s)' % made[0]
+                    finally:
+                        game.stop()
+                print('%s, %s: %s' % (size, way, ', '.join(found)), flush=True)
+    finally:
+        desk.kill()
+    return 'milliseconds of the processor for each of 60 pictures a second, at %d x' % RESOLUTIONS[-1]
+
+
 CHECKS = (off, lines, bright, television, curved, free, menu, lost)
-OTHERS = (looks,)                                   # only when named
+OTHERS = (looks, cost)                              # only when named
 
 
 def main():
