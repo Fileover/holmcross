@@ -134,6 +134,6 @@ the title. To go straight to your saves: Settings, "Boot".
 In Steam: Games, "Add a Non-Steam Game to My Library", Browse, and choose Holmcross.exe.
 
 When something goes wrong, the game stops or stands still: the log says where. It is log.txt in the folder of the saves ("Saved Games\Wild Arms"),
-and log-previous.txt of the time before, if you have started again since. Send it along when you report it: that helps to find the reason.
+and log-previous.txt of the time before, if you have started again since (after more than one start: log-standstill.txt). Send it along when you report it: that helps to find the reason.
 
 Built from your own disc's data and for your own use: do not pass this folder on.

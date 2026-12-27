@@ -225,10 +225,27 @@ const char *Package_FindDisc( void )
 
 /* ===== The log and the boxes ===== */
 
-// The log of the run before is kept as well: who starts again after a fault still has it.
+// Whether that run stood still or had to be helped on (watch.c); a frame that only took long does not count.
+static int TellsOfTrouble( const char *path )
+{
+    char    line[1024];
+    FILE    *file = fopen( path, "r" );
+    int     tells = 0;
+
+    while ( file && !tells && fgets( line, sizeof( line ), file ) ) {
+        tells = strstr( line, " watch: " ) && !strstr( line, "no new frame" );
+    }
+    if ( file ) {
+        fclose( file );
+    }
+    return tells;
+}
+
+// The log of the run before is kept as well: who starts again after a fault still has it. And the last that tells of a standstill
+// is kept for good, for a player often reports one only after some more runs.
 void Package_Start( void )
 {
-    char previous[PATH_MAX];
+    char previous[PATH_MAX], standstill[PATH_MAX];
 
     boxes = 1;
     Log_SetKinds( "sys,pad,card" );
@@ -238,7 +255,11 @@ void Package_Start( void )
     }
     Package_DataPath( "log.txt", logPath );
     Package_DataPath( "log-previous.txt", previous );
+    Package_DataPath( "log-standstill.txt", standstill );
     Package_MakeFolders( logPath );
+    if ( TellsOfTrouble( previous ) ) {
+        rename( previous, standstill );
+    }
     rename( logPath, previous );
     if ( !freopen( logPath, "a", stderr ) ) {
         logPath[0] = 0;

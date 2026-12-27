@@ -11,7 +11,8 @@ the image wildarms-test64 and PROGRAM=build/port/wasm/x86-64/wildarms.
                 over and over it does not fill the log. Undamaged: not a word
     hangs       the game's thread works for nothing, sleeps, or waits for another one, for seven seconds, twice: each time once in the log, with the function it is in and
                 the main variables, and that it goes on, and when. Three seconds are no alarm
-    ends        the log is whole in its file when the program is killed right after the alarm, and still there as log-previous.txt after the next start; a program that
+    ends        the log is whole in its file when the program is killed right after the alarm, and still there as log-previous.txt after the next start, and as
+                log-standstill.txt after more of them; a program that
                 is told to end while the game hangs ends at once
     silent      by the real clock in a window, not one alarm: a save loaded and a walk, the start with its films, the settings menu left open, states and a quick save, a save
                 on the card, a battle, both at 4 x, nobody looks (as on a phone), the whole program held as when the machine sleeps
@@ -164,6 +165,12 @@ def ends():
     game.wait(5)
     assert (data / 'log-previous.txt').read_text() == log, 'the log of the time before'
     assert not alarms((data / 'log.txt').read_text()), 'the next one'
+    for _ in range(2):
+        game = start([])
+        time.sleep(3)
+        game.terminate()
+        game.wait(5)
+        assert (data / 'log-standstill.txt').read_text() == log and not alarms((data / 'log-previous.txt').read_text()), 'kept after more starts'
 
     game = hang('ends-told', 'loop', 30)
     game.wait('not closed:', limit=40)

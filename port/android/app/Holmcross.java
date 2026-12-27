@@ -800,6 +800,7 @@ public class Holmcross extends Activity {
 
         files.add( new File( Folders.data( this ), "log.txt" ) );
         files.add( new File( Folders.data( this ), "log-previous.txt" ) );
+        files.add( new File( Folders.data( this ), "log-standstill.txt" ) );
         files.add( new File( Folders.of( this ), "start.txt" ) );
         for ( File file : files ) {
             if ( file.length() > 0 ) {

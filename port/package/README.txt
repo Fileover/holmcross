@@ -133,6 +133,6 @@ screen; 4 x is playable too, but shows little more there and asks more of the pr
 fills the Deck's own screen; "Screen Size" fills that one and any other you connect, up to 21:9.
 
 When something goes wrong, the game stops or stands still: the log says where. It is ~/.local/share/wildarms/log.txt, and log-previous.txt
-of the time before, if you have started again since. Send it along when you report it: that helps to find the reason. When it does not start at all: "./Holmcross --check" in a terminal says what is missing. It needs the 32-bit libraries that Steam needs.
+of the time before, if you have started again since (after more than one start: log-standstill.txt). Send it along when you report it: that helps to find the reason. When it does not start at all: "./Holmcross --check" in a terminal says what is missing. It needs the 32-bit libraries that Steam needs.
 
 Built from your own disc's data and for your own use: do not pass this folder on.

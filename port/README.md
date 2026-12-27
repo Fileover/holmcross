@@ -212,8 +212,8 @@ through Steam; those of step 6 and 7 not yet.
 
 ### The log, and a game that cannot go on
 
-The log of the last run is `log.txt`, that of the run before `log-previous.txt`: in `~/.local/share/wildarms/` on Linux, `~/Library/Application Support/Wild Arms/` on
-a Mac, `Saved Games\Wild Arms\` on Windows; on Android "Share the log" gives both. Whoever sends it with a report helps to find what went wrong. Every line is in the
+The log of the last run is `log.txt`, that of the run before `log-previous.txt`, and the last older one that tells of a standstill `log-standstill.txt`: in `~/.local/share/wildarms/` on Linux, `~/Library/Application Support/Wild Arms/` on
+a Mac, `Saved Games\Wild Arms\` on Windows; on Android "Share the log" gives all of them. Whoever sends it with a report helps to find what went wrong. Every line is in the
 file at once, also when the player then kills the program.
 
 Two things look the same to a player: the picture stands still and the music plays on. In the first the game's thread hangs. In the second it runs, but waits for a box

@@ -33,7 +33,7 @@ Command + comma (or F1): the settings. Option + Enter (or F11): full screen and 
 need fn held on most Macs. Controllers of Xbox, PlayStation and Nintendo work over Bluetooth and USB; both sticks pressed open the settings.
 
 When something goes wrong
-The log says where the game stopped or stood still: log.txt in the folder above, and log-previous.txt of the time before, if you have started again since.
+The log says where the game stopped or stood still: log.txt in the folder above, and log-previous.txt of the time before, if you have started again since (after more than one start: log-standstill.txt).
 Send it along when you report it: that helps to find the reason. From the Terminal the log comes there instead:
        "Holmcross.app/Contents/MacOS/Holmcross"
 With --check behind it, it only says whether everything it needs is there.
