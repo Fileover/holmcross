@@ -8,7 +8,7 @@
 #include "lowerparts.h"
 #include "setmenu.h"
 
-#define PARTS           48
+#define PARTS           120                     // a name has ninety letters
 #define BUTTONS         4
 #define PRESSED         0xF8F8F8
 #define STEP_AT_MOST    1500                    // microseconds: then the next part waits for the next frame

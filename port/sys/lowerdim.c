@@ -29,6 +29,9 @@ static int IsWanted( void )
         return 0;
     }
     kind = LowerMain_Kind();
+    if ( LowerAsk_Kind() == ASK_NAME ) {        // the game has made the field black itself, and only the name is there
+        return 0;
+    }
     return ( kind != MAIN_NONE && kind != MAIN_ABOVE ) || LowerAsk_Kind() != ASK_NONE;
 }
 

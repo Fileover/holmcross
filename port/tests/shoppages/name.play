@@ -1,0 +1,99 @@
+# name.play -- a spell gets another name, and then one of the party: letters, a place in the middle, what is taken away again; and an empty name is refused
+#     The script is that of the Magic Guild, from where it asks for the name on; for the second name the kind in it is another one
+include port/tests/shoppages/town.play
+let round = 0
+loop 2
+    if round == 0
+        poke scriptBlock+4:4 = 5                # the spell
+    else
+        poke scriptBlock+4:4 = 2                # whose name
+        poke 0x80150CED:1 = 0
+    end
+    poke scriptBlock+12:4 = 1
+    script 0x80150CEB
+    until nameArmed:2 != 0 max 600
+    wait 30
+    if round == 0
+        shot-lower $name-spell-lower.png
+    else
+        shot-lower $name-member-lower.png
+    end
+    shot $name-above$round.png
+    if fingers == 1
+        loop 10
+            finger-lower add 0
+            wait 4
+        end
+        finger-lower yes                        # there is no name
+        wait 30
+        if screens == 0
+            fail an empty name has been taken
+        end
+        finger-lower letter 0
+        wait 6
+        finger-lower letter 16 50               # a slow finger types too
+        wait 6
+        finger-lower letter 32
+        wait 6
+        finger-lower letter 91
+        wait 6
+        finger-lower letter 48
+        wait 6
+        finger-lower add 2
+        wait 6
+        finger-lower letter 89
+        wait 6
+        finger-lower add 1
+        wait 6
+        finger-lower add 0
+        wait 20
+        shot-lower $name-typed$round-lower.png
+        finger-lower yes
+    else
+        loop 10
+            press circle
+            wait 4
+        end
+        press start
+        press cross
+        wait 30
+        press up
+        loop 6
+            press up
+        end
+        loop 15
+            press left
+        end
+        press cross
+        press down
+        press right
+        press cross
+        press down
+        press right
+        press cross
+        press l1
+        press l1
+        press down
+        press right
+        press cross
+        press r1
+        loop 2
+            press down
+        end
+        loop 11
+            press right
+        end
+        press cross
+        press l1
+        press circle
+        wait 20
+        shot-lower $name-typed$round-lower.png
+        press start
+        press cross
+    end
+    until screens == 0 max 120
+    mash cross 30 until running !& 3 max 900
+    wait 30
+    let round = round + 1
+end
+include port/tests/shoppages/end.play

@@ -31,7 +31,7 @@ extern menuPanel_t  figureMark;         // stands for the marks over the figures
 extern menuPanel_t  helpMark;           // and for the line of help (Menu_DrawHelp)
 extern int          windowsInMiddle;    // port/sys/stage.c
 s32 *const      windowFrames = &panelPrimCount;     // for port/sys/before.S, which knows no names of the console's memory
-static u8       isOfBox[2][12];         // of panelPrims: the frame is that of a text box, which the game draws without a mark of its own
+static const menuPanel_t *frameOf[2][12];       // whose each frame of panelPrims is: the game draws some of them only after it has begun another window
 static int      current = -1;           // the mark the packets that come now belong to; -1: none
 
 static s32 IsIn( const void *p, const void *from, u32 size )
@@ -123,29 +123,31 @@ const menuPanel_t *Windows_PanelOf( const unsigned long *word )
 
 void __wrap_Menu_DrawPanel( menuPanel_t *panel, u_long *ot, s32 buf, s32 depth )
 {
-    s32 i, number = panelPrimCount;
-
-    if ( number < 12 ) {
-        isOfBox[buf][number] = 0;
-        for ( i = 0; i < textBoxCount; i++ ) {
-            isOfBox[buf][number] |= panel == &textBoxList[i]->panel;
-        }
+    if ( panelPrimCount < 12 ) {
+        frameOf[buf][panelPrimCount] = panel;
     }
     __real_Menu_DrawPanel( panel, ot, buf, depth );
 }
 
-s32 Windows_IsOfBox( const unsigned long *word )
+const menuPanel_t *Windows_FrameOf( const unsigned long *word )
 {
-    s32 buf, i;
+    s32 buf;
 
-    for ( i = 0; i < textBoxCount; i++ ) {      // its letters
-        if ( IsIn( word, textBoxList[i]->lines[0].prims[0], 2 * textBoxList[i]->lineCount * sizeof( menuGlyphPrim_t ) ) ) {
-            return 1;
-        }
-    }
     for ( buf = 0; buf < 2; buf++ ) {
         if ( IsIn( word, panelPrims[buf], sizeof( panelPrims[buf] ) ) ) {
-            return isOfBox[buf][( (u32)word - (u32)panelPrims[buf] ) / sizeof( menuPanelPrims_t )];
+            return frameOf[buf][( (u32)word - (u32)panelPrims[buf] ) / sizeof( menuPanelPrims_t )];
+        }
+    }
+    return NULL;
+}
+
+s32 Windows_IsOfBox( const unsigned long *word )
+{
+    s32 i;
+
+    for ( i = 0; i < textBoxCount; i++ ) {
+        if ( IsIn( word, textBoxList[i]->lines[0].prims[0], 2 * textBoxList[i]->lineCount * sizeof( menuGlyphPrim_t ) ) ) {
+            return 1;
         }
     }
     return 0;

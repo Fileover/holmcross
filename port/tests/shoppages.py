@@ -21,7 +21,7 @@ from lower import ON, POOL                          # noqa: E402
 
 OUT = Path('build/port/shoppages')
 PLACES = {name: int(at, 16) & 0x1FFFFF for at, name in re.findall(r'^V (\w+) \w+ (\w+)$', Path('port/names.txt').read_text(), re.M)}
-SHOPS = 'buy', 'refuse', 'sell', 'smith', 'guild', 'known', 'inn'
+SHOPS = 'buy', 'refuse', 'sell', 'smith', 'guild', 'known', 'inn', 'name'
 WAYS = dict(finger=((), 1), buttons=((), 0), windows=(('--main-menu=ingame',), 0))
 SIZES = '320x320', '640x480', '480x854', '1920x1080', '2160x1920'
 
@@ -31,9 +31,10 @@ def run(title, play, *options, **names):
 
 
 def goods(memory):
-    """of gameState: the three of the party, and the items, ARMs, Fast Draws, spells and money"""
-    at = PLACES['gameState']
-    return memory[at + 8:at + 0xB0], memory[at + 0x174:at + 0x408]
+    """of gameState: the three of the party, and the items, ARMs, Fast Draws, spells and money; then the names of the three and of the spell of name.play"""
+    at, names, spell = (PLACES[name] for name in ('gameState', 'charNames', 'spellNames'))
+    spell = int.from_bytes(memory[spell + 20:spell + 24], 'little') & 0x1FFFFF
+    return memory[at + 8:at + 0xB0], memory[at + 0x174:at + 0x408], memory[names:names + 0x33] + memory[spell:spell + 12]
 
 
 def same():
@@ -51,11 +52,11 @@ def same():
     for shop in SHOPS:
         memory = {way: found[shop, way] for way in WAYS}
         for way in 'finger', 'buttons':
-            other = [hex((0x174 if k else 8) + at) for k in (0, 1) for at, (a, b) in enumerate(zip(goods(memory[way])[k], goods(memory['windows'])[k])) if a != b]
-            assert not other, '%s: with the %s it ends in another way: gameState+%s' % (shop, way, ' '.join(other[:9]))
+            other = ['%d+%x' % (k, at) for k in (0, 1, 2) for at, (a, b) in enumerate(zip(goods(memory[way])[k], goods(memory['windows'])[k])) if a != b]
+            assert not other, '%s: with the %s it ends in another way: %s' % (shop, way, ' '.join(other[:9]))
         differ = [hex(at) for at in range(0x10000, len(memory['windows'])) if memory['buttons'][at] != memory['windows'][at]]
         assert not differ, '%s: %d bytes of the memory are other ones with the page, from %s on' % (shop, len(differ), differ[0])
-    for shop, other, part in ('buy', 'smith', 1), ('sell', 'known', 1), ('guild', 'known', 1), ('buy', 'smith', 0):
+    for shop, other, part in ('buy', 'smith', 1), ('sell', 'known', 1), ('guild', 'known', 1), ('buy', 'smith', 0), ('name', 'buy', 2):
         assert goods(found[shop, 'windows'])[part] != goods(found[other, 'windows'])[part], '%s: nothing has been done' % shop
     return '%d visits; the same with a finger, with the buttons and in the game\'s own windows' % len(SHOPS)
 

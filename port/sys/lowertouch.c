@@ -15,6 +15,7 @@
 //   the card beside them    that one leads, with the tool they have
 //   an answer               to a question of the game (lowerask.c): a tap takes it. Whoever stays on it puts the cursor there. Of two crests the first tap tells what they do
 //   "-10" to "+10"          how many. Whoever stays on it goes on
+//   a letter                of a name: it is typed when the finger is lifted, however long it was there
 //   the pad                 while a page is open above that has no other below (lowerpad.c): each of its buttons is that of the controller for as long as a finger is on it
 //   a page of the port's own    a tap on a thing does what a press does there; on a value, takes that; on a save state, puts the cursor there (lowerport.c)
 //   "Menu", "Tools"         on the map: they open the main menu and the game's menu with the tools
@@ -108,7 +109,7 @@ static unsigned pressedKeys;                     // of the pad, since somebody l
 
 static int IsMenus( lowerOn_t what )
 {
-    return ( what >= ON_ICON && what <= ON_YES ) || ( what >= ON_PREVIOUS && what <= ON_ADD );
+    return ( what >= ON_ICON && what <= ON_YES ) || ( what >= ON_PREVIOUS && what <= ON_LETTER );
 }
 
 static int IsPorts( lowerOn_t what )
@@ -200,6 +201,10 @@ static void LetGo( int held )
 
     if ( finger.isScrolling ) {
         ( finger.on.what == ON_LINE ? LowerList_LetGo : LowerPort_LetGo )( Clock_HostVBlanks() - finger.movedAt < RESTED ? finger.speed : 0 );
+    }
+    if ( finger.on.what == ON_LETTER ) {        // as on any keyboard, however long it was there
+        LowerMenu_Do( DEED_TYPE, n, which );
+        return;
     }
     if ( held >= TAP_AT_MOST || finger.isScrolling || finger.hasStopped ) {
         return;

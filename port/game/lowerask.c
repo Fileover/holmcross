@@ -16,6 +16,7 @@
 #include "main/main.h"
 #include "main/fld_script.h"
 #include "main/game_item.h"
+#include "main/menu_name.h"
 #include "main/menu_screen.h"
 #include "main/menu_shop.h"
 #include "main/sys_pad.h"
@@ -31,6 +32,8 @@
 #define WANTS_RIGHT         0x20000
 #define WANTS_BACK          0x80000
 #define WANTS_YES           0x200000
+#define WANTS_PREVIOUS      0x400000            // in a name: one place back, and on
+#define WANTS_NEXT          0x1000000
 
 #define PICKS               0                   // shopMode: the list, or the menu of the Guild,
 #define COUNTS              1                   // and how many
@@ -83,7 +86,7 @@ static s32 Screen( void )
 {
     s32 id = ( runFlags & RUNF_SCREEN ) && !( runFlags & RUNF_BATTLE ) && screenDepth > 0 ? screenStack[screenDepth] : 0;
 
-    return id == MSCREEN_SHOP_BUY || id == MSCREEN_SHOP_SELL || id == MSCREEN_ARM_UPGRADE || id == MSCREEN_MAGIC_GUILD || id == MSCREEN_RELOAD ? id : 0;
+    return id == MSCREEN_SHOP_BUY || id == MSCREEN_SHOP_SELL || id == MSCREEN_ARM_UPGRADE || id == MSCREEN_MAGIC_GUILD || id == MSCREEN_RELOAD || id == MSCREEN_NAME ? id : 0;
 }
 
 // A talk that waits for one of two answers (Fld_ScrText).
@@ -108,6 +111,8 @@ static lowerAskKind_t KindOf( s32 screen )
         return shopMode == PICKS || shopMode > GUILD_ASKS ? ASK_CHOICES : shopChoice != GUILD_BIND ? ASK_LIST : shopMode == GUILD_CRESTS ? ASK_CRESTS : ASK_CHOICES;
     case MSCREEN_RELOAD:
         return ASK_CHOICES;
+    case MSCREEN_NAME:
+        return ASK_NAME;
     default:
         return IsQuestion() ? ASK_CHOICES : ASK_NONE;
     }
@@ -154,6 +159,8 @@ static s32 IsAsking( s32 screen )
         return shopMode < GUILD_SAYS;
     case MSCREEN_RELOAD:
         return 0;
+    case MSCREEN_NAME:
+        return nameArmed;
     default:
         return 1;
     }
@@ -171,6 +178,9 @@ static s32 Which( s32 screen )
 
     if ( screen == 0 ) {
         return 0x50000000 | ( (u32)said & 0xFFFFFF );
+    }
+    if ( screen == MSCREEN_NAME ) {
+        step = 0;
     }
     if ( screen == MSCREEN_MAGIC_GUILD && shopMode != PICKS ) {
         step |= ( shopChoice + 1 ) << 7;
@@ -258,6 +268,34 @@ static s32 PickCrests( void )
     return isThere && wish.deed == DEED_TAKE ? WANTS_YES : 0;
 }
 
+// The cursor goes to the letter, and yes types it, as with the buttons; and to "End" from everywhere.
+static s32 TypeName( void )
+{
+    static const s32 moves[] = { WANTS_BACK, WANTS_PREVIOUS, WANTS_NEXT };
+
+    if ( wish.deed == DEED_ADD ) {
+        return wish.number >= 0 && wish.number < 3 ? moves[wish.number] : 0;
+    }
+    if ( wish.deed == DEED_CONFIRM ) {
+        nameRow = NAME_BUTTON_ROW;
+        nameCol = NAMEBTN_END;
+        return WANTS_YES;
+    }
+    if ( wish.deed != DEED_TYPE || wish.number < 0 || wish.number > LOWER_KEYS + nameMax ) {
+        return 0;
+    }
+    if ( wish.number >= LOWER_KEYS ) {
+        if ( nameCursor != wish.number - LOWER_KEYS ) {
+            Snd_Play( 0 );
+        }
+        nameCursor = wish.number - LOWER_KEYS;
+        return 0;
+    }
+    nameRow = wish.number / NAME_COLS;
+    nameCol = wish.number % NAME_COLS;
+    return WANTS_YES;
+}
+
 // The buttons for what a finger wants, now that the game is about to listen.
 static s32 Carry( void )
 {
@@ -277,6 +315,9 @@ static s32 Carry( void )
         return 0;
     }
     wish.isThere = 0;
+    if ( kind == ASK_NAME ) {
+        return TypeName();
+    }
     if ( wish.deed == DEED_BACK ) {
         return WANTS_BACK;
     }
@@ -372,6 +413,9 @@ s32 LowerAsk_Takes( const menuPanel_t *panel )
 {
     if ( panel == &textBox.choicePanel ) {
         return 1;
+    }
+    if ( panel == &nameLetterPanel ) {          // the name itself stays: there is nothing else
+        return Screen() == MSCREEN_NAME;
     }
     return Screen() != 0 && ( panel == &shopListWin.panel || panel == &shopMoneyPanel || panel == &shopEntryPanel || panel == &shopHelpPanel || panel == &shopAskPanel || panel == &guildAskPanel
                               || panel == &screenPanel );
@@ -819,6 +863,28 @@ static void PutCrests( lowerAsk_t *to )
     }
 }
 
+static char Letter( char of )
+{
+    return of == '~' ? '^' : of == '^' ? '~' : of;          // as PutLetter has it
+}
+
+static void PutName( lowerAsk_t *to )
+{
+    s32 i;
+
+    for ( i = 0; i < LOWER_KEYS && nameLetters[i]; i++ ) {
+        to->keys[i] = Letter( nameLetters[i] );
+    }
+    to->most = nameMax;
+    for ( i = 0; i < nameMax; i++ ) {
+        to->typed[i] = nameText[i] ? Letter( nameText[i] ) : ' ';
+    }
+    to->at = nameCursor;
+    to->row = nameRow;
+    to->col = nameCol;
+    to->look = nameKind == NAME_CHAR || nameKind == NAME_RUNNER ? Game_GetCharLook( nameId ) : -1;
+}
+
 static void PutChoices( s32 screen, lowerAsk_t *to )
 {
     s32 first;
@@ -870,6 +936,10 @@ void LowerAsk_Read( lowerAsk_t *to )
     to->isReady = IsAsking( screen );
     to->canGoBack = to->isReady;
     to->canGoOn = WaitsForButton( screen );
+    if ( to->kind == ASK_NAME ) {
+        PutName( to );
+        return;
+    }
     PutSaid( to->text, LOWER_TEXT );
     switch ( to->kind ) {
     case ASK_COUNT:

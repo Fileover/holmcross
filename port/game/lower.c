@@ -405,7 +405,8 @@ static s32 IsOfField( const unsigned long *word )
     if ( IsIn( word, mainMenuSpritePrims, 6 * sizeof( menuSpritePrims_t ) ) || MainMenu_HasDrawn( word ) ) {
         return 1;
     }
-    panel = Windows_PanelOf( word );
+    panel = Windows_FrameOf( word );
+    panel = panel != NULL ? panel : Windows_PanelOf( word );
     if ( panel == NULL ) {
         return 0;
     }

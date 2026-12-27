@@ -27,7 +27,16 @@
 #define WEARER_HEAD     37                      // the face, and beside it the name
 #define STAT_MOST       12
 #define CREST_MOST      38
+#define NAME_H          36
+#define PLACE_W         17                      // of a letter of the name
+#define KEY_MOST        40
+#define GROUP           5                       // columns, and then a small gap, as the game has them
+#define GROUP_GAP       4
+#define DELETE_W        64
+#define MOVE_W          44
 #define CHOSEN          PART_CHOSEN
+#define SPACE           0xC8C0B0
+#define UNDER           0x6A5A48                // the line under a letter of a name
 #define BETTER          3                       // colours of letters, as in the game's own windows
 #define WORSE           7
 #define ASK_OF_IT       0x200                   // and the kind: the pages here, for lowerparts.c
@@ -197,6 +206,46 @@ static void DrawPicked( const lowerSheet_t *to, const pagePart_t *part, int x, i
     Lower_Write( to, x + 24 * by, top, LETTERS_WHITE, text );
 }
 
+// A letter by so much larger than the others, in halves.
+static void WriteLarge( const lowerSheet_t *to, int x, int y, int halves, char letter )
+{
+    lowerSheet_t    large = *to;
+    char            text[] = { letter, 0 };
+
+    large.by = to->by * halves / 2;
+    Lower_Write( &large, x, y, LETTERS_WHITE, text );
+}
+
+static void DrawLetter( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    int     by = to->by, letterBy = by * 3 / 2;
+    char    letter = ask.keys[part->number];
+
+    Parts_Window( to, part, x, y );
+    if ( letter == ' ' ) {                      // as on other keyboards
+        Lower_Fill( to, x + part->w * by / 2 - 4 * by, y + ( part->h - 10 ) * by, 8 * by, by, SPACE );
+        return;
+    }
+    WriteLarge( to, x + ( part->w * by - MENU_LETTER_STEP * letterBy ) / 2, y + ( part->h * by - MENU_LETTER_H * letterBy ) / 2, 3, letter );
+}
+
+static void DrawFace( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    SetMenu_WriteFace( to->dots, to->w, to->h, x + ( part->w - 24 ) * to->by / 2, y + ( part->h - 32 ) * to->by / 2, to->by, ask.look );
+}
+
+// A place of the name, with a line under it; the light one is where the next letter goes.
+static void DrawPlace( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    int by = to->by, isNext = part->number == ask.at;
+
+    Lower_Fill( to, x, y, part->w * by, part->h * by, LOWER_BACK );
+    if ( part->number < ask.most ) {
+        WriteLarge( to, x + ( part->w - 2 * MENU_LETTER_STEP ) * by / 2, y + ( part->h - 2 * MENU_LETTER_H ) * by / 2, 4, ask.typed[part->number] );
+        Lower_Fill( to, x + by, y + ( part->h - 4 ) * by, ( part->w - 2 ) * by, 2 * by, isNext ? CHOSEN : UNDER );
+    }
+}
+
 /* ===== Where it is ===== */
 
 static pagePart_t *PutKey( lowerOn_t what, int number, int x, int y, int w, int h, const char *name )
@@ -284,6 +333,41 @@ static void PutCrests( int w, int y, int foot )
     PutKey( ON_YES, 0, w - GO_W - GAP, foot, GO_W, FOOT_H, "OK" );
 }
 
+// The name at the top, below it the game's letters, and its buttons at the foot. It takes a finger anywhere on the name too: that is where the next letter goes.
+static void PutName( int w, int y, int foot )
+{
+    int         keyW = ( w - GAP - 2 * GROUP_GAP ) / LOWER_KEY_COLS, rows = LOWER_KEYS / LOWER_KEY_COLS;
+    int         keyH = ( foot - y - NAME_H - GAP ) / rows, left = ( w - ( ask.look >= 0 ? 32 : 0 ) - ask.most * PLACE_W ) / 2, i;
+    pagePart_t  *part;
+
+    keyH = keyH > KEY_MOST ? KEY_MOST : keyH;
+    y = foot - rows * keyH - NAME_H - GAP;
+    if ( ask.look >= 0 ) {
+        Parts_Add( DrawFace, 0, left, y, 30, NAME_H, &ask.look, sizeof( ask.look ) );
+        left += 32;
+    }
+    for ( i = 0; i <= ask.most; i++ ) {
+        int seen[] = { ask.typed[i], i == ask.at };
+
+        if ( i < ask.most || ask.at == ask.most ) {
+            Parts_Mean( Parts_Add( DrawPlace, i, left + i * PLACE_W, y, PLACE_W, NAME_H, seen, sizeof( seen ) ), ON_LETTER, LOWER_KEYS + i );
+        }
+    }
+    y += NAME_H + GAP;
+    for ( i = 0; i < LOWER_KEYS; i++ ) {
+        int row = i / LOWER_KEY_COLS, col = i % LOWER_KEY_COLS;
+
+        part = Parts_Mean( Parts_Add( DrawLetter, i, GAP + col * keyW + col / GROUP * GROUP_GAP, y + row * keyH, keyW - 1, keyH - 1, &ask.keys[i], 1 ), ON_LETTER, i );
+        part->edge = ask.isReady && row == ask.row && col == ask.col ? CHOSEN : 0;
+    }
+    PutKey( ON_ADD, 0, GAP, foot, DELETE_W, FOOT_H, "Delete" );
+    for ( i = 0; i < 2; i++ ) {
+        part = PutKey( ON_ADD, i + 1, 2 * GAP + DELETE_W + GAP + i * ( MOVE_W + GAP ), foot, MOVE_W, FOOT_H, i ? ">" : "<" );
+        part->edge = ask.row == rows && ask.col == LOWER_KEY_LEFT + i ? CHOSEN : 0;
+    }
+    PutKey( ON_YES, 0, w - GO_W - GAP, foot, GO_W, FOOT_H, "OK" )->edge = ask.row == rows && ask.col == LOWER_KEY_LEFT + 2 ? CHOSEN : 0;
+}
+
 /* ===== The page ===== */
 
 static unsigned Key( const lowerSheet_t *to )
@@ -307,6 +391,9 @@ static unsigned Key( const lowerSheet_t *to )
     case ASK_CRESTS:
         PutCrests( w, y, foot );
         break;
+    case ASK_NAME:
+        PutName( w, y, foot );
+        return Parts_Key();
     default:
         PutChoices( w, y, foot );
         break;

@@ -100,7 +100,8 @@ typedef enum {
     DEED_LAST,                                  // take what this member has used last; number 1: only the cursor goes there
     DEED_TOOL,                                  // number: the member * LOWER_TOOLS and the tool, or behind the tools: the one they have. That one is to lead
     DEED_TRY,                                   // the same, but nobody is to lead: one reads what the tool is for
-    DEED_ADD,                                   // to how many it is to be: number 0 to 3, ten less, one less, one more, ten more
+    DEED_ADD,                                   // to how many it is to be: number 0 to 3, ten less, one less, one more, ten more. In a name: the last letter away, one place back, one on
+    DEED_TYPE,                                  // a letter of a name; from LOWER_KEYS on: the next one goes to that place of it
     DEED_MENU,                                  // on a map: the main menu, whichever button opens it,
     DEED_PARTY                                  // and the party menu with the tools
 } lowerDeed_t;
@@ -278,13 +279,17 @@ typedef enum {
     ASK_LIST,                                   // a list, which lowerlist.c's page shows
     ASK_COUNT,                                  // how many of something
     ASK_CHOICES,                                // one of up to four answers
-    ASK_CRESTS                                  // the Magic Guild: which two crests make the spell
+    ASK_CRESTS,                                 // the Magic Guild: which two crests make the spell
+    ASK_NAME                                    // the letters of a name
 } lowerAskKind_t;
 
 #define LOWER_TEXT      200
 #define LOWER_ANSWERS   4
 #define LOWER_CRESTS    4
 #define LOWER_STATS     8
+#define LOWER_KEYS      90                      // of ASK_NAME: the letters,
+#define LOWER_KEY_COLS  15                      // so many in a row,
+#define LOWER_KEY_LEFT  3                       // and the columns of the buttons below them, in the row after the last one
 
 typedef struct {
     char            name[LOWER_NAME];
@@ -315,6 +320,9 @@ typedef struct {
     lowerSprite_t   crests[LOWER_CRESTS];
     char            crestNames[LOWER_CRESTS][8];
     int             isKnown[LOWER_CRESTS][LOWER_CRESTS];
+    // ASK_NAME, with row and col for the cursor; `answers` has nothing
+    char            keys[LOWER_KEYS + 1], typed[LOWER_NAME];
+    int             most, at, look;             // how long the name can be, where the next letter goes, and whose it is; -1: nobody's
 } lowerAsk_t;
 
 lowerAskKind_t LowerAsk_Kind( void );
