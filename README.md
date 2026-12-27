@@ -1,4 +1,4 @@
-# Holmcross
+<h1 align="center"><img src="docs/pictures/logo.png" alt="Holmcross" width="720"></h1>
 
 ![The world of Wild Arms, seen wide](docs/pictures/top.jpg)
 
