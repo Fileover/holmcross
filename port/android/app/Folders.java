@@ -27,6 +27,11 @@ final class Folders {
         return since >= 0 && since < 1800000 ? new File( of( app ), "test" ) : of( app );
     }
 
+    // The games that the app has built lie in its inner folder: Android loads no library from the other one.
+    static Kit kit( Context app ) {
+        return new Kit( app.getFilesDir(), new File( app.getApplicationInfo().nativeLibraryDir ), app.getAssets()::open );
+    }
+
     // How the game ended, from android.c: a text for the player, or nothing when the player has ended it. No file: it is running, or Android has ended it.
     static File ended( Context app ) {
         return new File( app.getFilesDir(), "ended.txt" );

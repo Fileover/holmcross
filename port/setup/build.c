@@ -4,6 +4,8 @@
 // what is replaced waits until the new one is in its place. An older game is not touched before the last stage, and comes back when that one fails.
 //
 // The game finds its disc image beside itself, when it has been copied there, or by a text of ours with the path of it (disc.txt; port/sys/package.c).
+//
+// In the app for Android it is the same but for the folders (build.h): what was built stays for going on, and one library is all that is put in its place.
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,11 +18,13 @@
 
 #define DISC_SUM        "19f6de83eb8b7525d7bf8eb27566ce30"
 #define MARK            "setup-lock.txt"        // in the folder where it is built: whoever has it open builds, and what lies beside it is Setup's own (installed.c knows it too)
+#define UNPACKED        "unpacked.txt"          // there too, in an app: which kit the files are of, once all of them are there
 #define MB              1048576
 #define PIECE           ( 4 * MB )              // read at once
 #define MOST_LOGGED     ( 256 * 1024 )          // of what one program says
 #define MOST_ARCHIVES   4
 #define MOST_FINISHES   4
+#define MOST_LINKS      8
 #define MOST_NAMES      64                      // at the top of the game's folder
 
 // parts.txt, which is beside the archives: "NAME VALUE..." on each line, apart by tabs
@@ -35,6 +39,10 @@ typedef struct {
     const char  *program, *programTo;           // what the steps make, and where it goes in the game's folder
     char        *finishes[MOST_FINISHES];       // programs of the system that do something to the finished game
     int         finishCount;
+    const char  *links[MOST_LINKS], *linksTo[MOST_LINKS];       // in an app: what the steps call a program, and its name among the app's own
+    int         linkCount;
+    const char  *trial;                         // in an app: the program that starts the new game to try it out
+    char        kit[33];                        // the checksum of this text, which has those of all others in it
 } parts_t;
 
 struct build {
@@ -47,6 +55,7 @@ struct build {
     double          begun;
     file_t          *log, *claim;
     int             madeGame;                   // the game's folder was not there before
+    int             goesOn;                     // in an app: what an earlier building has done is still there
     lock_t          *lock;                      // over the next one
     progress_t      progress;
 };
@@ -175,10 +184,32 @@ int Build_Fail( build_t *build, const char *fmt, ... )
     return 0;
 }
 
+int Build_IsInApp( const build_t *build )
+{
+    return build->order.programs != NULL;
+}
+
+int Build_FailDownload( build_t *build, const char *fmt, ... )
+{
+    char    text[sizeof( build->progress.message )];
+    va_list args;
+
+    va_start( args, fmt );
+    vsnprintf( text, sizeof( text ), fmt, args );
+    va_end( args );
+    if ( !Build_IsInApp( build ) ) {
+        return Build_Fail( build, "%s", text );
+    }
+    Build_Log( build, "%s\n", text );
+    return Build_Fail( build, "Something of this app is missing or damaged. Please install the app once more, over this one: your saves stay as they are." );
+}
+
 int Build_FailFile( build_t *build, const char *what, const char *path )
 {
+    why_t kind = System_WhyKind();
+
     Build_Log( build, "%s: %s (%s)\n", path, what, System_Why() );
-    switch ( System_WhyKind() ) {
+    switch ( Build_IsInApp( build ) && kind != WHY_FULL ? WHY_OTHER : kind ) {      // the others are about folders that one can choose
     case WHY_FULL:
         return Build_Fail( build, "The disk is full. Please make some room, about %d MB, and try again.", build->parts.diskMB + build->parts.gameMB );
     case WHY_DENIED:
@@ -218,6 +249,26 @@ char *Build_ReadText( build_t *build, const char *path )
 
 /* ===== The download ===== */
 
+static void Digits( const unsigned char *digest, char *to )
+{
+    int i;
+
+    for ( i = 0; i < 16; i++ ) {
+        sprintf( to + 2 * i, "%02x", digest[i] );
+    }
+}
+
+static void SumOfText( const char *text, char *to )
+{
+    unsigned char   digest[16];
+    md5_state_t     state;
+
+    md5_init( &state );
+    md5_append( &state, (const unsigned char *)text, strlen( text ) );
+    md5_finish( &state, digest );
+    Digits( digest, to );
+}
+
 static int ReadParts( build_t *build )
 {
     parts_t *parts = &build->parts;
@@ -225,9 +276,12 @@ static int ReadParts( build_t *build )
 
     snprintf( path, sizeof( path ), "%s/parts.txt", build->order.download );
     if ( System_Look( path, NULL ) != THERE_FILE ) {
-        return Build_Fail( build, "Files of the download are missing. Please unpack all of it into one folder, and start Setup there.\n(%s)", path );
+        return Build_FailDownload( build, "Files of the download are missing. Please unpack all of it into one folder, and start Setup there.\n(%s)", path );
     }
     parts->text = Build_ReadText( build, path );
+    if ( parts->text ) {
+        SumOfText( parts->text, parts->kit );
+    }
     for ( line = parts->text; line && *line; line = next ) {
         char *words[4] = {}, *p = line;
         int  count;
@@ -261,9 +315,14 @@ static int ReadParts( build_t *build )
         } else if ( !strcmp( line, "program" ) && count == 3 ) {
             parts->program = words[1];
             parts->programTo = words[2];
+        } else if ( !strcmp( line, "link" ) && count == 3 && parts->linkCount < MOST_LINKS ) {
+            parts->links[parts->linkCount] = words[1];
+            parts->linksTo[parts->linkCount++] = words[2];
+        } else if ( !strcmp( line, "trial" ) && count == 2 ) {
+            parts->trial = words[1];
         }
     }
-    return parts->text && ( ( parts->archiveCount && parts->program && parts->version ) || Build_Fail( build, "The download is damaged (parts.txt). Please load it once more." ) );
+    return parts->text && ( ( parts->archiveCount && parts->program && parts->version ) || Build_FailDownload( build, "The download is damaged (parts.txt). Please load it once more." ) );
 }
 
 // The checksum of a file; "to" gets 32 digits. The stage counts MB: "before" of the files that came earlier, of "whole" in all.
@@ -273,7 +332,7 @@ static int SumOf( build_t *build, const char *path, char *to, int before, int wh
     unsigned char   *bytes, digest[16];
     md5_state_t     state;
     long long       done = 0;
-    int             i, n = 0;
+    int             n = 0;
 
     if ( !file ) {
         return Build_FailFile( build, "cannot be read", path );
@@ -286,9 +345,7 @@ static int SumOf( build_t *build, const char *path, char *to, int before, int wh
         Build_Count( build, before + done / MB, whole );
     }
     md5_finish( &state, digest );
-    for ( i = 0; i < 16; i++ ) {
-        sprintf( to + 2 * i, "%02x", digest[i] );
-    }
+    Digits( digest, to );
     free( bytes );
     System_Close( file );
     return n >= 0 ? !Build_IsStopped( build ) : Build_FailFile( build, "cannot be read", path );
@@ -307,13 +364,13 @@ static int CheckArchives( build_t *build )
 
         snprintf( path, sizeof( path ), "%s/%s", build->order.download, build->parts.archives[i] );
         if ( System_Look( path, &size ) != THERE_FILE ) {
-            return Build_Fail( build, "A file of the download is missing. Please unpack all of it into one folder, and start Setup there.\n(%s)", path );
+            return Build_FailDownload( build, "A file of the download is missing. Please unpack all of it into one folder, and start Setup there.\n(%s)", path );
         }
         if ( size == build->parts.sizes[i] && !SumOf( build, path, sum, before, whole ) ) {
             return 0;
         }
         if ( size != build->parts.sizes[i] || strcmp( sum, build->parts.sums[i] ) ) {
-            return Build_Fail( build, "A file of the download is damaged. Please load the download once more.\n(%s)", path );
+            return Build_FailDownload( build, "A file of the download is damaged. Please load the download once more.\n(%s)", path );
         }
         before += size / MB;
     }
@@ -410,6 +467,9 @@ static int CheckDisc( build_t *build )
 
     if ( !SumOf( build, build->order.disc, sum, 0, DISC_BYTES / MB ) ) {
         return 0;
+    }
+    if ( strcmp( sum, DISC_SUM ) && Build_IsInApp( build ) ) {
+        return Build_Fail( build, "The disc image in this app is damaged (checksum %s). Please choose the disc image once more.", sum );
     }
     if ( strcmp( sum, DISC_SUM ) ) {
         return Build_Fail( build, "This disc image has the right size, but something in it is different (checksum %s). It may be damaged, or have been changed. "
@@ -519,6 +579,91 @@ static int CheckGame( build_t *build )
     return 1;
 }
 
+/* ===== In an app ===== */
+
+// Whether an earlier building of the same kit has unpacked everything.
+static int IsUnpacked( build_t *build )
+{
+    char    path[PATH_MOST], text[32];
+    file_t  *file;
+    int     isSame;
+
+    snprintf( path, sizeof( path ), "%s/" UNPACKED, build->order.work );
+    file = System_Open( path, 0, 0 );
+    isSame = file && System_Read( file, text, 32 ) == 32 && !memcmp( text, build->parts.kit, 32 );
+    if ( file ) {
+        System_Close( file );
+    }
+    return isSame;
+}
+
+static int SayUnpacked( build_t *build )
+{
+    char    path[PATH_MOST];
+    file_t  *file;
+    int     good;
+
+    snprintf( path, sizeof( path ), "%s/" UNPACKED, build->order.work );
+    file = System_Open( path, 1, 0 );
+    good = file && System_Write( file, build->parts.kit, 32 );
+    if ( file ) {
+        good &= System_Close( file );
+    }
+    return good || Build_FailFile( build, "cannot be written", path );
+}
+
+// The app's own programs, under the names that the steps have for them. Each time anew: after an update of the app they lie in another folder.
+static int LinkPrograms( build_t *build )
+{
+    int i;
+
+    for ( i = 0; i < build->parts.linkCount; i++ ) {
+        char path[PATH_MOST], to[PATH_MOST], *end;
+
+        snprintf( to, sizeof( to ), "%s/%s", build->order.programs, build->parts.linksTo[i] );
+        if ( System_Look( to, NULL ) != THERE_FILE ) {
+            return Build_FailDownload( build, "%s is missing", to );
+        }
+        snprintf( path, sizeof( path ), "%s/%s", build->order.work, build->parts.links[i] );
+        end = strrchr( path, '/' );
+        *end = 0;
+        if ( !System_MakeFolders( path ) ) {
+            return Build_FailFile( build, "folder cannot be made", path );
+        }
+        *end = '/';
+        if ( !System_RemoveFile( path ) || !System_MakeLink( path, to ) ) {
+            return Build_FailFile( build, "cannot be made", path );
+        }
+    }
+    return 1;
+}
+
+static int CopyFile( build_t *build, const char *from, const char *to, int program, int counted );
+
+// The new game gets its name when all of it is on the disk; until then there is only the older one, if any.
+static int PlaceInApp( build_t *build )
+{
+    char    from[PATH_MOST], part[PATH_MOST], to[PATH_MOST];
+    file_t  *file;
+    int     good;
+
+    snprintf( from, sizeof( from ), "%s/%s", build->order.work, build->parts.program );
+    snprintf( part, sizeof( part ), "%s/new.part", build->order.game );
+    snprintf( to, sizeof( to ), "%s/libgame-%.10s.so", build->order.game, build->parts.kit );
+    if ( !CopyFile( build, from, part, 0, 0 ) ) {
+        return 0;
+    }
+    file = System_Open( part, 0, 0 );
+    good = file && System_Sync( file );
+    if ( !good ) {
+        Build_FailFile( build, "cannot be written", part );
+    }
+    if ( file ) {
+        System_Close( file );
+    }
+    return good && ( System_Move( part, to ) || Build_FailFile( build, "cannot be written", to ) );
+}
+
 static int MakeWork( build_t *build )
 {
     const char  *work = build->order.work, *game = build->order.game;
@@ -551,9 +696,12 @@ static int MakeWork( build_t *build )
         return System_WhyKind() == WHY_DENIED || System_WhyKind() == WHY_FULL ? Build_FailFile( build, "cannot be written", path )
                                                                               : Build_Fail( build, "Setup is building the game in this folder already:\n%s", work );
     }
-    EmptyWork( build, NULL );
+    build->goesOn = Build_IsInApp( build ) && IsUnpacked( build );
+    if ( !build->goesOn ) {
+        EmptyWork( build, NULL );
+    }
     snprintf( path, sizeof( path ), "%s/log.txt", work );
-    build->log = System_Open( path, 1, 0 );
+    build->log = System_Open( path, build->goesOn ? OPEN_MORE : 1, 0 );
     if ( !build->log ) {
         return Build_FailFile( build, "cannot be written", path );
     }
@@ -580,7 +728,11 @@ static int CheckRoom( build_t *build )
     if ( letters > 0 ) {
         return Build_Fail( build, "The path of this folder is %d letters too long for the programs that build the game. Please choose one with a shorter path:\n%s", letters, work );
     }
-    if ( free >= 0 && free / MB < workMB ) {
+    if ( free >= 0 && free / MB < ( build->goesOn ? workMB / 2 : workMB ) && Build_IsInApp( build ) ) {
+        return Build_Fail( build, "There is too little room on this device: building the game takes %d MB, and %lld MB are free. (Afterwards the game takes only %d MB.) "
+                           "Please make some room, and try again.", workMB, free / MB, gameMB );
+    }
+    if ( free >= 0 && free / MB < workMB && !Build_IsInApp( build ) ) {
         return Build_Fail( build, "There is too little room on the disk: building the game takes %d MB, and %lld MB are free. (Afterwards the game takes only %d MB.) "
                            "Please make some room, or choose a folder on another disk.\n%s", workMB, free / MB, gameMB, work );
     }
@@ -820,8 +972,11 @@ static int RunAll( build_t *build )
     }
     strftime( path, sizeof( path ), "%Y-%m-%d %H:%M", localtime( &now ) );
     Build_Log( build, "Setup, %s, %s\n", path, System_Name() );
-    Build_Log( build, "this is version %s\n", build->parts.version );
-    if ( !CheckGame( build ) || !CheckRoom( build ) || !CheckArchives( build ) ) {
+    Build_Log( build, "this is version %s%s\n", build->parts.version, build->goesOn ? "; it goes on where an earlier one was" : "" );
+    if ( Build_IsInApp( build ) ? !LinkPrograms( build ) : !CheckGame( build ) ) {
+        return 0;
+    }
+    if ( !CheckRoom( build ) || ( !build->goesOn && !CheckArchives( build ) ) ) {
         return 0;
     }
     if ( build->order.disc ) {
@@ -835,7 +990,7 @@ static int RunAll( build_t *build )
     for ( i = 0; i < build->parts.archiveCount; i++ ) {
         whole += build->parts.sizes[i] / MB;
     }
-    for ( i = 0; i < build->parts.archiveCount; i++ ) {
+    for ( i = 0; i < build->parts.archiveCount && !build->goesOn; i++ ) {
         snprintf( path, sizeof( path ), "%s/%s", build->order.download, build->parts.archives[i] );
         if ( !Unpack( build, path, build->order.work, build->fresh, before, whole ) ) {
             return 0;
@@ -843,17 +998,23 @@ static int RunAll( build_t *build )
         before += build->parts.sizes[i] / MB;
     }
 
-    names = calloc( 1, sizeof( *names ) );
-    i = CheckNames( build, names );
-    free( names );
-    if ( !i ) {
-        return 0;
+    if ( Build_IsInApp( build ) ) {
+        if ( !SayUnpacked( build ) ) {
+            return 0;
+        }
+    } else {
+        names = calloc( 1, sizeof( *names ) );
+        i = CheckNames( build, names );
+        free( names );
+        if ( !i ) {
+            return 0;
+        }
     }
 
     SetStage( build, STAGE_BUILD );
     snprintf( path, sizeof( path ), "%s/tmp", build->order.work );
     snprintf( path2, sizeof( path2 ), "%s/steps.txt", build->order.work );
-    if ( !System_MakeFolders( path ) || !Steps_Run( build, path2, build->order.work, build->order.jobs ) ) {
+    if ( !System_MakeFolders( path ) || !Steps_Run( build, path2, build->order.work, build->order.jobs, build->order.halves ) ) {
         return 0;
     }
 
@@ -861,11 +1022,15 @@ static int RunAll( build_t *build )
         SetStage( build, STAGE_TEST );
         snprintf( path, sizeof( path ), "%s/%s", build->order.work, build->parts.program );
         snprintf( path2, sizeof( path2 ), "%s/pictures.txt", build->order.work );
-        if ( !Trial_Run( build, path, build->order.work, build->order.disc, path2 ) ) {
+        snprintf( message, sizeof( message ), "%.900s/%.90s", Build_IsInApp( build ) ? build->order.programs : "", build->parts.trial ? build->parts.trial : "" );
+        if ( !Trial_Run( build, build->parts.trial ? message : NULL, path, build->order.work, build->order.disc, path2 ) ) {
             return 0;
         }
     }
     SetStage( build, STAGE_PLACE );
+    if ( Build_IsInApp( build ) ) {
+        return PlaceInApp( build );
+    }
     return Finish( build ) && Place( build );
 }
 
@@ -881,7 +1046,7 @@ static void Run( void *data )
         System_Close( build->log );
         build->log = NULL;
     }
-    // What stays: after a failure the log, where it was; after a good end the log, beside the game; when the player has stopped it, nothing.
+    // What stays: after a failure the log, where it was; after a good end the log, beside the game; when the player has stopped it, nothing. In an app: build.h
     snprintf( kept, sizeof( kept ), "%s/setup-log.txt", build->order.game );
     if ( build->claim ) {
         System_RemoveTree( build->fresh );
@@ -889,19 +1054,21 @@ static void Run( void *data )
             char path[PATH_MOST];
 
             snprintf( path, sizeof( path ), "%s/log.txt", build->order.work );
-            if ( good && System_Move( path, kept ) ) {
+            if ( ( good || ( Build_IsInApp( build ) && result == BUILD_FAILED ) ) && System_Move( path, kept ) ) {
                 System_Lock( build->lock );
                 strcpy( build->progress.log, kept );
                 System_Unlock( build->lock );
             }
-            EmptyWork( build, result == BUILD_FAILED ? "log.txt" : NULL );
+            if ( !Build_IsInApp( build ) || result != BUILD_STOPPED ) {
+                EmptyWork( build, result == BUILD_FAILED ? "log.txt" : NULL );
+            }
         }
         System_Close( build->claim );
-        if ( !build->order.keep && result != BUILD_FAILED ) {
+        if ( !build->order.keep && result != ( Build_IsInApp( build ) ? BUILD_STOPPED : BUILD_FAILED ) ) {
             System_RemoveTree( build->order.work );
         }
     }
-    if ( result == BUILD_STOPPED && build->madeGame ) {
+    if ( result == BUILD_STOPPED && build->madeGame && !Build_IsInApp( build ) ) {
         System_RemoveFolder( build->order.game );
     }
     System_Lock( build->lock );

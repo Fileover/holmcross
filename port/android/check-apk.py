@@ -4,8 +4,10 @@
     port/android/check-apk.py build/android/holmcross.apk        in the image wildarms-apk (port/docker/Dockerfile.apk)
 
 The package's form, manifest and signature; its libraries (arm64, cut at 16 KB, no name wanted that Android 11 does not have for an app); the Java methods that are in C, on both sides;
-and the Java code by dex2oat of Android 13 itself, which does on a device what it does here: go through every method and look for what is not there.
+and the Java code by dex2oat of Android 13 itself, which does on a device what it does here: go through every method and look for what is not there. Of an app that builds the game itself
+(make-apk.sh kit) also that all of the kit is in it, and no game.
 """
+import hashlib
 import re
 import subprocess
 import sys
@@ -46,15 +48,31 @@ def check_form(package, zipped):
     say(bool(first), 'the manifest is read', ' '.join(first.groups()) if first else badging[:300])
     say("minSdkVersion:'30'" in badging and "targetSdkVersion:'35'" in badging, 'from API 30, for API 35')
     asked = re.findall(r"^uses-permission.*", badging, re.M)
-    wanted = [] if 'zigtest' in APK.name else ["uses-permission: name='android.permission.INTERNET'"]
-    say(asked == wanted, 'asks for %s' % ('the internet and nothing else' if wanted else 'no permission'), ' '.join(asked) if asked != wanted else '')
+    wanted = [] if 'zigtest' in APK.name else ["uses-permission: name='android.permission.%s'" % n for n in ('INTERNET', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_DATA_SYNC')]
+    say(asked == wanted, 'asks for %s' % ('the internet and to go on building, and nothing else' if wanted else 'no permission'), ' '.join(asked) if asked != wanted else '')
     say("native-code: 'arm64-v8a'" in badging, 'arm64 only')
     say(bool(re.search(r"^launchable-activity: name='app\.holmcross", badging, re.M)), 'can be started from the list of apps')
     code, text = run('zipalign', '-c', '-v', '4', APK)
     say(code == 0, 'what is not packed lies at borders of 4 bytes', '' if code == 0 else text[-300:])
+    say(('application-debuggable' in badging) == (APK.name != 'holmcross-kit.apk'), 'adb may look into it' if APK.name != 'holmcross-kit.apk' else 'nobody may look into it')
     say(zipped.testzip() is None, 'every file unpacks: %d' % len(zipped.namelist()))
     code, text = run('apksigner', 'verify', '--verbose', '--min-sdk-version', '30', APK)
     say(code == 0, 'signed', ', '.join(re.findall(r'using (v\S+) scheme[^:]*: true', text)) if code == 0 else text)
+
+
+def check_kit(zipped):
+    """what the app builds the game with (port/setup/make-setup.sh android)"""
+    names = zipped.namelist()
+    parts = [line.split('\t') for line in zipped.read('assets/parts.txt').decode().splitlines()]
+    say('lib/arm64-v8a/libgame.so' not in names, 'the game is not in it')
+    for kind, *words in parts:
+        if kind == 'archive':
+            data, info = zipped.read('assets/' + words[0]), zipped.getinfo('assets/' + words[0])
+            say(len(data) == int(words[1]) and hashlib.md5(data).hexdigest() == words[2] and info.compress_type == zipfile.ZIP_STORED, '%s is whole: %d bytes' % (words[0], len(data)))
+    programs = {'lib/arm64-v8a/' + words[-1] for kind, *words in parts if kind in ('link', 'trial')} | {'lib/arm64-v8a/libsetup.so', 'lib/arm64-v8a/libSDL2.so'}
+    there = {n for n in names if n.startswith('lib/')}
+    say(there == programs, 'its %d programs and libraries are there, and no more' % len(programs), ' '.join(sorted(there ^ programs)))
+    say(sum(n.startswith('assets/licences/') for n in names) > 10, 'the licences are in it')
 
 
 def check_library(path, all_paths):
@@ -80,9 +98,11 @@ def check_java(dex, paths):
     code, text = run('dexdump', '-l', 'plain', dex)
     say(code == 0, 'dexdump reads the Java code', '%d classes' % text.count('Class descriptor') if code == 0 else text[-300:])
     # SDL2 tells Java its functions by name and form when it is loaded, others are found by the name Java_...
-    data = b''.join(p.read_bytes() for p in paths if p.name != 'libzig.so')
-    if paths[0].name == 'libzig.so':
+    data = b''.join(p.read_bytes() for p in paths if p.name in ('libgame.so', 'libSDL2.so'))
+    if 'zigtest' in APK.name:
         data = Path('port/android/zigtest/piece.c').read_bytes()
+    interface = [line.split('\t') for line in Path('port/android/interface.txt').read_text().splitlines() if line and line[0] != '#']
+    ours = []
     count, wrong, name, owner = 0, [], None, ''
     for line in text.splitlines():
         if m := re.match(r"\s+Class descriptor\s+: 'L(.*);'", line):
@@ -94,14 +114,20 @@ def check_java(dex, paths):
         elif re.match(r"\s+access\s+:.*\bNATIVE\b", line):
             count += 1
             long_name = ('Java_' + owner.replace('_', '_1').replace('/', '_') + '_' + name).encode()
+            if owner == 'app/holmcross/Game':
+                ours.append(['library', name, form])
+                if not any(p.name == 'libgame.so' for p in paths):          # the device builds it
+                    continue
             if long_name not in data and not (name.encode() + b'\0' in data and form.encode() + b'\0' in data):
                 wrong.append(owner + '.' + name + form)
     say(count and not wrong, 'the %d Java methods in C are there in C' % count, ' '.join(wrong))
     if 'zigtest' not in APK.name:                       # the other way round, port/wasm/outside/android.c
         game = text.split("'Lapp/holmcross/Game;'", 1)[-1].split('Class descriptor', 1)[0]
         asked = re.findall(r'Method\( &?app, "(\w+)", "(\S+)" \)', Path('port/wasm/outside/android.c').read_text())
-        lost = [name for name, form in asked if not re.search(r"name\s+: '%s'\s+type\s+: '%s'\s+access\s+: 0x\w+ \(PUBLIC" % (name, re.escape(form)), game)]
-        say(asked and not lost, 'the %d Java methods that our C calls are there in Java' % len(asked), ' '.join(lost))
+        lost = [name for _, name, form in interface if _ == 'game' and not re.search(r"name\s+: '%s'\s+type\s+: '%s'\s+access\s+: 0x\w+ \(PUBLIC" % (name, re.escape(form)), game)]
+        say(interface and not lost, 'the %d Java methods that the C of any version calls are there in Java' % sum(i[0] == 'game' for i in interface), ' '.join(lost))
+        new = [i for i in [['game', *a] for a in asked] + ours if i not in interface] + [i for i in interface if i[0] == 'library' and i not in ours]
+        say(asked and not new, 'Java and C are as port/android/interface.txt has it', ' '.join(i[1] + i[2] for i in new))
 
 
 def check_verify(dex, folder):
@@ -125,6 +151,8 @@ def check_verify(dex, folder):
 with tempfile.TemporaryDirectory() as temporary, zipfile.ZipFile(APK) as zipped:
     folder = Path(temporary)
     check_form(APK, zipped)
+    if 'assets/parts.txt' in zipped.namelist():
+        check_kit(zipped)
     paths = []
     for name in zipped.namelist():
         if re.fullmatch(r'lib/arm64-v8a/lib\w+\.so', name) or name == 'classes.dex':

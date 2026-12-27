@@ -285,13 +285,22 @@ controllers, settings, save states, mods, maps, achievements. A package for Linu
 
 ### The app for Android
 
-For a device of one's own: the game is compiled in it, so **it is never passed on**. The plan, with what others would get in its place, and what the user's Thor has shown: `STUDY-ANDROID.md`.
+There are two, of the same Java. The one **for a device of one's own** has the game compiled in it, so **it is never passed on**. The one with a **kit** has not one byte of the game: it builds it on the device, from the player's own disc image, as Setup does on a computer
+("It builds the game" below). The plan, and what the user's Thor has shown: `STUDY-ANDROID.md`.
 
     IMAGE=wildarms-wasm    make -C port WASM=1
     IMAGE=wildarms-android make -f port/wasm/host.mk HOST=android WASMTOOL=build/port/wasm/tools/wasmtool -j6
     IMAGE=wildarms-apk     port/android/make-apk.sh           # build/android/holmcross.apk, looked through by check-apk.py; with "zigtest" the small app that tries zig on the device
+
+    docker build -t wildarms-kit -f port/docker/Dockerfile.kit port                       # after wildarms-setup and wildarms-android
+    IMAGE=wildarms-kit     port/setup/make-setup.sh android   # build/port/setup/android: the kit, and the programs that work with it; a minute
+    IMAGE=wildarms-apk     port/android/make-apk.sh kit       # build/android/holmcross-kit.apk; with "kittest" the same under another name, for port/tests/android_build.py
+    IMAGE=wildarms-setup   port/tests/setup.py contents       # that nothing of the game, of Sony or of this machine is in it, nor in Setup's downloads
+
     IMAGE=wildarms-apk     port/android/thor.sh               # says its commands: pair, connect, busy, install, disc, start, pictures, log, speed, zigtest ...
     IMAGE=wildarms-apk     port/tests/android_app.py disc     # the app's files and network, with Java on a computer
+    IMAGE=wildarms-apk     port/tests/android_kit.py          # the building, with Java and the app's own programs under qemu; some 20 minutes for a new kit, else some minutes
+    IMAGE=wildarms-apk     port/tests/android_build.py        # the building on the device, in an app beside the player's own; says PASS or FAIL, and time, memory, disk and warmth
     IMAGE=wildarms-apk     port/tests/android_device.py       # the app on the device: away and back, ended meanwhile, the page, the picker, the network. The player's saves are not touched
 
 | `port/android/app/` | |
@@ -299,6 +308,7 @@ For a device of one's own: the game is compiled in it, so **it is never passed o
 | `Holmcross.java` | what the app begins with, and its one page: choose the disc image, saves out and in, share the log, and what the game said when it stopped. With a disc image it goes straight to the game. Plain buttons for a finger or a controller |
 | `Game.java` | the game: SDL2's own activity, unchanged, in a process of its own (`:game`), above the page. It takes the whole display |
 | `Disc.java`, `Saves.java`, `Web.java` | the copy of the disc image, cards and ZIP files, https. Nothing of Android's in them, so they are tried on a computer |
+| `Kit.java`, `Builder.java` | the building: which game there is, which is wanted, what `libsetup.so` says; and the service that keeps it going |
 | `Second.java` | the display below the game, if there is one: a window there that never takes the focus, see "A second screen" |
 | `Folders.java` | the app's folder, `Android/data/app.holmcross/files`: `disc/`, and `wildarms/` for saves, settings and log |
 
@@ -308,7 +318,20 @@ For a device of one's own: the game is compiled in it, so **it is never passed o
 - **"Files and saves"** in the settings menu opens the page over the game. After a new disc image or other settings the game's process is ended there and comes back with the state.
 - **The ZIP** holds the cards, the maps walked on (`card*.mcd.maps`) and the save states, never the login for the achievements.
 - **Tests on a device** (`android_device.py`) play in a folder of their own, `files/test/`, for half an hour after they have touched `files/test-now`; the player's saves are not opened. `thor.sh busy` says whether somebody is using the device, and nothing is started or installed then; `MINE=1` for whoever holds it.
+- **`port/android/interface.txt`**: what Java and the game's library want of each other. After an update the player may play an older library with the newer Java, so nothing is taken out of it; `check-apk.py` looks.
 - The picture is made anew if Android has thrown it away (`window.c`). The Back button opens the settings, as F1. "Screen" is not among them: there is no window.
+
+#### It builds the game
+
+- **The same steps as Setup's** (below), for one system more: `make-setup.sh android`. `port/setup/app.c` is Setup without a window, `libsetup.so` in the app, and tells `Kit.java` on a line each how far it is.
+- **What Android wants different.** An app may start only programs that came in it, by names like `lib*.so`: zig, WABT's three, `wasmtool`, ours. At each start links are laid to where Android has unpacked them (`link` in `parts.txt`). It may load a library that it has written itself, from
+  its inner folder: `files/games/libgame-KIT.so`, KIT being the first ten figures of the checksum of `parts.txt`. The trial is a program too, `libtrial.so`, which loads the library and calls its `main` in a thread with the small stack of Java's (`trial_load.c`).
+- **Ended by Android, or stopped.** Every step that is done is written into `building/done.txt`, with the sizes of what it made; the next start goes on there. If only the building was ended, for want of memory most likely, `Kit.java` starts it again by itself with half as many steps at a time, and
+  says so to the player after three times without one step more. When the whole app was ended for memory, the next start begins with half. Leaving the app is no end, Back on that page neither: a foreground service keeps it going, with a line among the notifications. While the device sleeps it stands still.
+- **An update with a newer kit.** The older game stays, and the page asks: build now, or play the older one. The new one is taken only after the trial. Until it has once been played and ended well the older one is kept, and after a message or a fault the page offers the way back; "Files and saves" leads
+  to the newer one again. An update without a change in the kit builds nothing. Saves, states, settings and mods lie elsewhere and are not touched.
+- **What it takes**: `room.txt` has the room on the disk, which is looked at before the disc image is copied. The app is 69 MB; zig alone takes 172 MB where Android unpacks it.
+- **The log** of the last building is `building-log.txt` in the app's folder, and in what "Share the log" gives.
 
 ### The program for Windows
 
@@ -496,6 +519,7 @@ has what it reads and writes, and waits for the steps that make what it reads, a
 | `ui.h`, `ui.c` | buttons, a list, and which of them has the focus |
 | `draw.h`, `draw.c`, `letters.py` | letters and boxes into plain memory: Noto Sans by stb_truetype, and GNU Unifont for file names in other scripts |
 | `find.h`, `find.c` | looks for the disc image |
+| `app.c`, `trial_load.c` | only in the app for Android: Setup without a window, and what starts the game's library for the trial ("It builds the game") |
 | `installed.h`, `installed.c` | the game that is there already: its version, the list of its files, removing it, and where the last one went |
 | `desktop.h`, `desktop_unix.c`, `desktop_windows.c` | the player's folders and drives, starting the game, Steam, the start menu |
 | `rehearse.c` | the pages without a window, by a script, for the tests |
@@ -2651,7 +2675,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
 
 - `port/docker/`: the build image `wildarms-port` (GCC 12, 32-bit SDL2, and for `achieve.py` curl and openssl); `port/pk` runs a command in it. `Dockerfile.test` adds a
   desktop for `deck.py`, `Dockerfile.windows` the compiler for Windows, `Dockerfile.wine` Wine for `windows.py`, `Dockerfile.wasm` what the 64-bit program needs,
-  `Dockerfile.zig` zig, for the one for Windows, `Dockerfile.test64` its desktop, `Dockerfile.mac` a compiler that knows a Mac, `Dockerfile.android` one that knows Android, `Dockerfile.apk` what makes and looks at an app, without Google's SDK.
+  `Dockerfile.zig` zig, for the one for Windows, `Dockerfile.test64` its desktop, `Dockerfile.mac` a compiler that knows a Mac, `Dockerfile.android` one that knows Android, `Dockerfile.kit` what the app builds the game with, `Dockerfile.apk` what makes and looks at an app, without Google's SDK.
 - `port/android/`: what zig lacks for Android, made of Android's open source, SDL2 for it, the app (`app/`), the test of zig in an app (`zigtest/`), and what makes, checks and sends them; see "The app for Android".
 - `port/names.txt`: where everything of the game lies in the console's memory ("Build and run").
 - `port/layout.ld`: where the variables lie (decision 3).

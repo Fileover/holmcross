@@ -22,15 +22,19 @@ final class Disc {
         boolean isWanted( long done );                                          // whether to go on
     }
 
-    static boolean isThere( File folder ) {
+    static File find( File folder ) {                                           // null: there is none
         File[] files = folder.listFiles();
 
         for ( int i = 0; files != null && i < files.length; i++ ) {
             if ( files[i].getName().toLowerCase( Locale.ROOT ).endsWith( ".bin" ) && files[i].length() == BYTES ) {
-                return true;
+                return files[i];
             }
         }
-        return false;
+        return null;
+    }
+
+    static boolean isThere( File folder ) {
+        return find( folder ) != null;
     }
 
     // By its name and size: null, or what is wrong. bytes: -1 when nobody knows.

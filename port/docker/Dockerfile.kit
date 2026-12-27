@@ -1,0 +1,17 @@
+# The image that makes what the app for Android builds the game with (port/setup/make-setup.sh android): Setup's own image, and what is Android's: zig for arm64, WABT's programs
+# for it, and the headers and names of Android's C library, which the image wildarms-android has made of its open source. Nothing of it wants terms accepted.
+#     docker build -t wildarms-kit -f port/docker/Dockerfile.kit port            (after wildarms-setup and wildarms-android)
+FROM wildarms-android AS android
+
+FROM wildarms-setup
+ADD --checksum=sha256:a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795 https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz /opt/setup/zig-android.tar.xz
+# programs that want no library of the system, cut at 16 KB, as a device with such pages wants it
+COPY package/make-wabt.sh /opt/setup/make-wabt-android.sh
+RUN LINK=-Wl,-z,max-page-size=16384 sh /opt/setup/make-wabt-android.sh android=aarch64-linux-musl && chmod -R a+rX /opt/setup
+COPY --from=android /opt/android/include /opt/android/include
+COPY --from=android /opt/android/lib /opt/android/lib
+COPY --from=android /opt/android/libc.txt /opt/android/
+# the licences of what is Android's: its C library's own list, and Apache's
+RUN mkdir /opt/android/licences && cp /usr/share/common-licenses/Apache-2.0 /opt/android/licences/apache.txt \
+    && curl -sSfL --retry 3 -m 60 "https://android.googlesource.com/platform/bionic/+/refs/tags/android-17.0.0_r2/libc/NOTICE?format=TEXT" | base64 -d > /opt/android/licences/bionic.txt \
+    && echo 'edce82bf1282266ee37497b4b74663afc8b05427a225ba2aa93d37c501608495  /opt/android/licences/bionic.txt' | sha256sum -c -

@@ -1,6 +1,7 @@
 // Holmcross.java -- what the app begins with, and its one page: the disc image, the saves, the log, and what the game had to say when it stopped
 //
-// With a disc image there is nothing to see here: the game (Game.java) comes at once, above this one. Without one the page asks for it. When the game's process is gone, Android shows this
+// With a disc image and a game there is nothing to see here: the game (Game.java) comes at once, above this one. Without a disc image the page asks for it, and then the app builds the game
+// (Kit.java, Builder.java) and the page shows how far it is. After an update of the app it asks whether to build the newer game now. When the game's process is gone, Android shows this
 // one again: then the player has ended the game, and this ends too, or it says why the game has stopped, with a way to go on. The game's settings menu opens the page a second time, over the
 // game ("Files and saves"), which stands still meanwhile.
 //
@@ -19,6 +20,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Process;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
@@ -50,7 +52,9 @@ public class Holmcross extends Activity {
     private static final int    PICK_DISC = 1, PICK_SAVES = 2, PUT_ALL = 3, PUT_CARD_1 = 4, PUT_CARD_2 = 5;
 
     private boolean             hasStarted;                                     // the game, from here; it has not come back yet
-    private boolean             hasPage, isOverGame;
+    private boolean             hasPage, isOverGame, isInFront;
+    private Kit                 kit;
+    private int                 shown;                                          // which page it is, for what comes later for one that is gone
     private boolean             toRestart;                                      // what has been taken in is read at the game's start only
     private Runnable            back;                                           // what the Back button does on this page; null: nothing now
     private volatile boolean    stop;                                           // of the copying
@@ -65,6 +69,7 @@ public class Holmcross extends Activity {
             return;
         }
         hasStarted = saved != null && saved.getBoolean( "hasStarted" );
+        kit = Folders.kit( this );
         Folders.disc( this ).mkdirs();
         getWindow().getDecorView().setBackgroundColor( GROUND );
     }
@@ -78,6 +83,7 @@ public class Holmcross extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        isInFront = true;
         if ( isFinishing() || ( hasPage && !hasStarted ) ) {
             return;
         }
@@ -88,14 +94,34 @@ public class Holmcross extends Activity {
         String said = readEnded();
 
         if ( hasStarted && said != null && said.isEmpty() ) {
+            kit.wasFine();
             finishAndRemoveTask();          // the player has ended the game
         } else if ( ( said != null && !said.isEmpty() ) || hasStarted ) {
             hasStarted = false;
             showEnded( said != null ? said : "The game was ended from outside, without a word of its own" + why() + "." );
-        } else if ( Disc.isThere( Folders.disc( this ) ) ) {
-            startGame();
         } else {
+            goOn();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        isInFront = false;
+        super.onPause();
+    }
+
+    // What there is to do: ask for the disc image, build the game, or play it.
+    private void goOn() {
+        if ( Builder.isRunning() ) {
+            showBuilding();
+        } else if ( !Disc.isThere( Folders.disc( this ) ) ) {
             showStart( null );
+        } else if ( !kit.isWanted() ) {
+            startGame();
+        } else if ( kit.toPlay() == null ) {
+            build();
+        } else {
+            showUpdate();
         }
     }
 
@@ -159,12 +185,107 @@ public class Holmcross extends Activity {
                 endGame();
             }
             finish();
-        } else if ( Disc.isThere( Folders.disc( this ) ) ) {
-            hasPage = false;
-            startGame();
         } else {
-            showStart( null );
+            goOn();
         }
+    }
+
+    /* ===== The building of the game ===== */
+
+    private void build() {
+        Builder.begin( this, kit.hasBegun() && wasShortOfMemory() );
+        showBuilding();
+    }
+
+    // Whether Android has ended this app the last time to have its memory.
+    private boolean wasShortOfMemory() {
+        for ( ApplicationExitInfo end : ( (ActivityManager)getSystemService( ACTIVITY_SERVICE ) ).getHistoricalProcessExitReasons( null, 0, 8 ) ) {
+            if ( end.getProcessName().equals( getPackageName() ) ) {
+                return end.getReason() == ApplicationExitInfo.REASON_LOW_MEMORY;
+            }
+        }
+        return false;
+    }
+
+    private void showBuilding() {
+        ProgressBar bar = new ProgressBar( this, null, android.R.attr.progressBarStyleHorizontal );
+        TextView    stage, part;
+
+        beginPage( "The game is being built", "This device makes the game out of its source now. That takes some minutes, and only once for each version. You may do something else meanwhile; "
+                   + "if it is ended, it goes on later where it was.", () -> moveTaskToBack( true ) );
+        stage = addText( "", 17, WHITE );
+        column.addView( bar );
+        part = addText( "", 16, QUIET );
+        addButton( "Stop", Builder::stop );
+        getWindow().addFlags( WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON );
+        followBuilding( shown, stage, bar, part );
+    }
+
+    private void followBuilding( int page, TextView stage, ProgressBar bar, TextView part ) {
+        Kit.State   now = Builder.state();
+        String      result;
+
+        if ( isDestroyed() || page != shown ) {
+            return;
+        }
+        if ( Builder.isRunning() ) {
+            stage.setText( Kit.STAGES[now.stage] );
+            bar.setIndeterminate( now.total == 0 );
+            bar.setMax( now.total );
+            bar.setProgress( now.done );
+            part.setText( String.format( Locale.US, "%s%d:%02d", now.total == 0 ? "" : now.done + " of " + now.total + ( now.stage == Kit.STAGE_BUILD ? " files, " : now.stage == Kit.STAGE_TEST ? " pictures, " : " MB, " ),
+                                         (int)now.seconds / 60, (int)now.seconds % 60 ) );
+            new Handler( getMainLooper() ).postDelayed( () -> followBuilding( page, stage, bar, part ), 300 );
+            return;
+        }
+        getWindow().clearFlags( WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON );
+        result = Builder.result();
+        if ( result != null ) {
+            showNotBuilt( result );
+        } else if ( isInFront ) {
+            goOn();
+        } else {
+            hasPage = false;                // the player comes back to the game
+        }
+    }
+
+    private void showNotBuilt( String why ) {
+        boolean hasOlder = kit.toPlay() != null;
+
+        beginPage( why.isEmpty() ? "The building has been stopped" : "The game has not been built", why.isEmpty() ? "It goes on where it was." : why, this::close );
+        addButton( kit.hasBegun() ? "Go on with the building" : "Try again", this::build );
+        if ( hasOlder ) {
+            addButton( "Play the older version", this::startGame );
+        }
+        if ( why.contains( "disc image" ) ) {
+            addButton( "Choose the disc image again", this::pickDisc );
+        }
+        addButton( "Files and saves", () -> showFiles( null ) );
+        addButton( "Share the log", this::shareLog );
+        addButton( "Close", this::close );
+    }
+
+    private void showUpdate() {
+        beginPage( "There is a newer version of the game", "This version of the app brings it, and has to build it first, which takes some minutes. Your saves, save states, settings and mods stay as they are. "
+                   + "The older version stays until the new one has been tried out.", this::close );
+        addButton( kit.hasBegun() ? "Go on with the building" : "Build it now", this::build );
+        addButton( "Play the older version", this::startGame );
+        addButton( "Files and saves", () -> showFiles( null ) );
+        addButton( "Close", this::close );
+    }
+
+    private void goBack() {
+        try {
+            kit.goBack();
+            startGame();
+        } catch ( IOException e ) {
+            showResult( "That did not work: " + e.getMessage() );
+        }
+    }
+
+    private void goForward() {
+        kit.goForward();
+        goOn();
     }
 
     /* ===== How a page looks ===== */
@@ -182,6 +303,7 @@ public class Holmcross extends Activity {
         ScrollView all = new ScrollView( this );
 
         hasPage = true;
+        shown++;
         back = onBack;
         first = null;
         column = new LinearLayout( this );
@@ -283,7 +405,7 @@ public class Holmcross extends Activity {
 
     private void showStart( String text ) {
         beginPage( "Holmcross", ( text != null ? text + "\n\n" : "" ) + "The game needs the disc image of your own disc: the .bin file of Wild Arms, American release, 637 MB. It is copied into this app once; "
-                   + "after that you may delete the one that you have chosen.", this::close );
+                   + "after that you may delete the one that you have chosen." + ( kit.isWanted() ? " Then this device builds the game, which takes some minutes." : "" ), this::close );
         addButton( "Choose the disc image", this::pickDisc );
         addButton( "Files and saves", () -> showFiles( null ) );
         addButton( "Close", this::close );
@@ -293,6 +415,9 @@ public class Holmcross extends Activity {
         beginPage( "The game has stopped", text, this::close );
         if ( Disc.isThere( Folders.disc( this ) ) ) {
             addButton( "Start again", this::startGame );
+            if ( kit.canGoBack() ) {
+                addButton( "Go back to the older version of the game", this::goBack );
+            }
         }
         addButton( "Choose the disc image", this::pickDisc );
         addButton( "Files and saves", () -> showFiles( null ) );
@@ -305,7 +430,10 @@ public class Holmcross extends Activity {
         boolean hasDisc = Disc.isThere( Folders.disc( this ) );
 
         beginPage( "Files and saves", text, this::leaveFiles );
-        addButton( isOverGame ? ( toRestart ? "Back to the game (it starts anew, where you were)" : "Back to the game" ) : hasDisc ? "Start the game" : "Back", this::leaveFiles );
+        addButton( isOverGame ? ( toRestart ? "Back to the game (it starts anew, where you were)" : "Back to the game" ) : hasDisc && !kit.isWanted() ? "Start the game" : "Back", this::leaveFiles );
+        if ( !isOverGame && hasDisc && kit.isRefused() ) {
+            addButton( "Use the newer version of the game again", this::goForward );
+        }
         if ( !Saves.all( data ).isEmpty() ) {
             addButton( "Copy all saves out of this app (one ZIP file)", () -> put( PUT_ALL, "holmcross-saves-" + today() + ".zip", "application/zip" ) );
         }
@@ -319,6 +447,41 @@ public class Holmcross extends Activity {
         addButton( "Take saves in (a ZIP file or a memory card)", () -> pick( PICK_SAVES ) );
         addButton( hasDisc ? "Choose the disc image again" : "Choose the disc image", this::pickDisc );
         addButton( "Share the log", this::shareLog );
+        addButton( "Licences", this::showLicences );
+    }
+
+    /* ===== What others have made ===== */
+
+    private String licence( String name ) {
+        try ( InputStream in = getAssets().open( "licences/" + name ) ) {
+            return new String( Kit.readAll( in ), StandardCharsets.UTF_8 );
+        } catch ( IOException e ) {
+            return "(" + e.getMessage() + ")";
+        }
+    }
+
+    private void showLicences() {
+        String[] names;
+
+        try {
+            names = getAssets().list( "licences" );
+        } catch ( IOException e ) {
+            names = new String[0];
+        }
+        beginPage( "Licences", null, () -> showFiles( null ) );
+        addButton( "Back", () -> showFiles( null ) );
+        for ( String name : names ) {
+            if ( !name.equals( "README.txt" ) ) {
+                addButton( name, () -> showLicence( name ) );
+            }
+        }
+        addText( licence( "README.txt" ), 14, QUIET );
+    }
+
+    private void showLicence( String name ) {
+        beginPage( name, null, this::showLicences );
+        addButton( "Back", this::showLicences );
+        addText( licence( name ), 14, QUIET );
     }
 
     // After something has gone well or not.
@@ -441,8 +604,11 @@ public class Holmcross extends Activity {
         File folder = Folders.disc( this );
 
         folder.mkdirs();
-        if ( folder.getUsableSpace() < Disc.BYTES + 50000000L ) {
-            showResult( String.format( Locale.US, "There is not enough room on this device: 690 MB are needed, and %,d are free.", folder.getUsableSpace() / 1000000 ) );
+        long needed = Disc.BYTES + 50000000L + kit.roomMB() * 1048576L;
+
+        if ( folder.getUsableSpace() < needed ) {
+            showResult( String.format( Locale.US, "There is not enough room on this device: %,d MB are needed, and %,d are free.%s", needed / 1000000, folder.getUsableSpace() / 1000000,
+                                       kit.roomMB() > 0 ? " Of that, 650 MB stay in use afterwards; the rest is for building the game." : "" ) );
             return;
         }
         beginPage( "The disc image is copied and checked", "Please leave this page open meanwhile.", () -> stop = true );
@@ -471,7 +637,9 @@ public class Holmcross extends Activity {
                 }, Disc.BYTES, Disc.SUM );
             }
             return () -> {
-                if ( result[0] == null ) {
+                if ( result[0] == null && !isOverGame && kit.isWanted() && kit.toPlay() == null ) {
+                    build();
+                } else if ( result[0] == null ) {
                     toRestart = isOverGame;
                     showFiles( "The disc image is here, and it is the right one. The file that you have chosen is not needed any more." );
                 } else {
@@ -628,8 +796,11 @@ public class Holmcross extends Activity {
     // As a text, to whatever app the player chooses. It has no names, passwords or saves in it (port/sys/log.c, achieve.c).
     private void shareLog() {
         StringBuilder   text = new StringBuilder( NAME + " on " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + "\n" );
-        File[]          files = { new File( Folders.data( this ), "log.txt" ), new File( Folders.data( this ), "log-previous.txt" ), new File( Folders.of( this ), "start.txt" ) };
+        List<File>      files = kit.logs();
 
+        files.add( new File( Folders.data( this ), "log.txt" ) );
+        files.add( new File( Folders.data( this ), "log-previous.txt" ) );
+        files.add( new File( Folders.of( this ), "start.txt" ) );
         for ( File file : files ) {
             if ( file.length() > 0 ) {
                 text.append( "\n== " + file.getName() + "\n" + readEnd( file, 60000 ) );

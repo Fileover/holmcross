@@ -175,7 +175,7 @@ file_t *System_Open( const char *path, int write, int program )
 {
     file_t *file = malloc( sizeof( *file ) );
 
-    file->fd = write ? open( path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, program ? 0755 : 0644 ) : open( path, O_RDONLY | O_CLOEXEC );
+    file->fd = write ? open( path, O_WRONLY | O_CREAT | ( write == OPEN_MORE ? O_APPEND : O_TRUNC ) | O_CLOEXEC, program ? 0755 : 0644 ) : open( path, O_RDONLY | O_CLOEXEC );
     if ( file->fd < 0 ) {
         Failed();
         free( file );
@@ -227,6 +227,11 @@ int System_Write( file_t *file, const void *from, int size )
 int System_Seek( file_t *file, long long to )
 {
     return lseek( file->fd, to, SEEK_SET ) >= 0 || Failed();
+}
+
+int System_Sync( file_t *file )
+{
+    return !fsync( file->fd ) || Failed();
 }
 
 int System_Close( file_t *file )

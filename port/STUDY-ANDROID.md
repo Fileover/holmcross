@@ -45,6 +45,18 @@ So the riskiest part, the game itself, is not one. **Nothing here has shown a pi
 | Drawing, ms a picture, usual / most, of 16.7 | in the table of chapter 5 |
 | Away for 8 s and back | the same process goes on; but Android's bars stayed in the picture: mended since then, see chapter 3 |
 
+**The app builds the game (lane 5, 2026-12-27), as far as it goes without a device**: `README.md`, "It builds the game". Setup's steps with one system more, its own C with another `main`, and the page.
+
+| | |
+|---|---|
+| The whole of it with the very programs of the app, under `qemu` with Android 13's C library: the disc looked at, 639 files made, the game linked, tried out by a second program | works; 15 to 27 minutes that way on 4 processors, which says nothing of a device. All 300 pictures of the trial are right, and 5 of 5 runs of `wasm.py` with that library are the same as the 32-bit program's |
+| What it takes | the app 69 MB (zig 63 of it), 180 MB where Android unpacks its programs; while it builds 520 MB of disk, afterwards 8; one step of it at most some 330 MB of memory, the linking 570 |
+| Killed on its way, stopped, a file that is half there, a game that does not run, a damaged app, no room, an update, the way back | each does what it should (`android_kit.py`) |
+| The calls to the system of WABT's programs, which bring a C library of their own | all on the lists of what an app may call, of Android 11, 13 and 17 |
+| The Java | looked through by `dex2oat` of Android 13; the pages themselves have not been seen yet |
+
+**On a device: not yet.** `port/tests/android_build.py` does it in an app beside the player's own, and measures time, memory, disk and warmth.
+
 ## 1. How the player gets it
 
 | | the app builds the game | Setup on a PC makes an app | our app, a library from the PC |
@@ -194,7 +206,7 @@ A lane of the port took an agent like me one to three hours so far, and these sh
 2. **An app and not a program.** *(Done; `port/tests/android_device.py` tries it on the Thor.)* Background and return, a state when it is ended, Back, message boxes, log, achievements, the picker for the disc image, saves out and in. *Can go wrong:* the picture after a return; the picker on a card.
 3. **The second screen.** First a picture that stands still, on the real one; then the maps parted from their pages; then the party; the setting. *Can go wrong:* the focus; sleep and waking up; the firmware's own ideas about the lower screen.
 4. **Touch on it**, and what playing has shown. *(Built; the real finger is still to come.)*
-5. **The app builds the game.** zig and the rest in the app, Setup's list with a target more, the bar, the test in a second process, the update of the app with a new building. *Can go wrong:* most of all this one: zig in an app's sandbox, memory. So **one hour of it comes with lane 1**: starting `libzig.so` in the app and compiling one file (`port/android/zigtest/`, `thor.sh zigtest`).
+5. **The app builds the game.** *(Built and tried without a device; on one: to come.)* zig and the rest in the app, Setup's list with a target more, the bar, the test in a second process, the update of the app with a new building. *Can go wrong:* most of all this one: zig in an app's sandbox, memory. So **one hour of it comes with lane 1**: starting `libzig.so` in the app and compiling one file (`port/android/zigtest/`, `thor.sh zigtest`).
 6. **For others.** The key and where it is kept, the registration, the page, other devices: one screen, a phone with a controller.
 
 Since then, asked for by the user (2026-12-26) and **built**: buttons on the screen for playing without a controller, `README.md`, "Buttons on the screen". Not tried on a phone. Not in it: Android TV; x86.
@@ -211,7 +223,7 @@ Since then, asked for by the user (2026-12-26) and **built**: buttons on the scr
 
 ## Not known
 
-- Delay of the sound and the buttons, heat, battery, both screens at once; whether zig in the app also gets through the whole game, with the memory that it wants.
+- Delay of the sound and the buttons, heat, battery, both screens at once; whether the app also gets through the whole building on a device, how long it takes there, and whether Android lets it have the memory (`android_build.py`).
 - The buttons on the screen under real thumbs: whether they are large enough and well placed, on a phone with a camera in its corner and on a tablet; whether Android's gestures at the sides stay away from them as asked; how a quick double tap feels.
 - The app on Android 11, 12, 14 and later, on a display with a camera in it, and with the disc image on a memory card or in a cloud: only the copy that goes away in the middle was tried, on a computer.
 - The page by the buttons of the real controller: the test sends their key codes, not from a controller. Android's own picker opens its keyboard over everything when a name is asked for; the controller's B takes it away.
