@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lists.py -- the lists of items, equipment, ARMs, Fast Draws and spells in another order, and what was used last; about ten minutes with JOBS=4
+"""lists.py -- the lists of items, equipment, ARMs, Fast Draws and spells in another order, and what was used last; less than ten minutes with JOBS=4
 
     port/pk port/tests/lists.py [NAME...]
 
