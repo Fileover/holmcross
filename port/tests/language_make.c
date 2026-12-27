@@ -1,6 +1,6 @@
 // language_make.c -- maps as a translation would have them, made of those of the English European disc (port/tests/language.py)
 //
-//     language_make DISC TO SEED [words]
+//     language_make DISC TO SEED [words|turned]
 //
 // DISC is that disc's image, TO becomes its CDSTG.BIN with other texts: every one gets letters of ours in place of its own, with its number in front and mostly
 // longer, and what a translator might do is done to the maps in turn: nothing more; a text less here and there; one more; both, so that there are as many as before
@@ -8,7 +8,8 @@
 // anew. The map's program behind them moves too and is not mended, for nobody runs it here.
 //
 // With "words" the texts stay readable, to be looked at while the game shows them (translation.py): their vowels get accents, letters above 7F, and every line
-// has a word more. Then nothing else is done to any map.
+// has a word more. Then nothing else is done to any map. "turned" instead of "words": each vowel becomes another one of ours, so that the American program
+// can be made to say the same.
 //
 // For each map it prints what a reader has to find: "MAP texts others paired byOrder added removed", and at the end how many letters above 7F there are and how
 // many texts end with one that the American program would take for half of one. The reader of scripts is the port's own (language.c is a part of this file),
@@ -52,14 +53,22 @@ static int Accent( int c )
     static const int  letters[] = { 0x85, 0x82, 0xA1, 0x93, 0x81, 0x8E, 0x90, 0x99, 0x9A };         // as in the picture of the European menus' letters
     const char        *at = c ? strchr( vowels, c ) : NULL;
 
-    return at ? letters[at - vowels] : c;
+    return !at ? c : isReadable == 1 ? letters[at - vowels] : "eiouaEOUA"[at - vowels];
 }
 
 static void PutWord( made_t *to )
 {
-    const char *word;
+    const char  *word;
+    int         i, letters = 0;
 
-    for ( word = " z\x94lf"; *word; word++ ) {
+    for ( i = to->size - 1; i >= 0 && to->bytes[i] && to->bytes[i] != '\r' && to->bytes[i] != OP_TEXT; i-- ) {
+        letters += to->bytes[i] >= 0x20 ? 1 : 8;                // a code can put a name in
+    }
+    if ( isReadable == 2 && letters > 21 ) {
+        return;                                 // no line is to be broken for its length
+    }
+
+    for ( word = isReadable == 1 ? " z\x94lf" : " wolf"; *word; word++ ) {
         Put( to, (unsigned char)*word );
     }
 }
@@ -325,7 +334,7 @@ int main( int argc, char **argv )
         return 2;
     }
     state = atoi( argv[3] );
-    isReadable = argc > 4;
+    isReadable = argc > 4 ? 1 + !strcmp( argv[4], "turned" ) : 0;
     for ( map = 0; map < MAPS; map++ ) {
         block_t in = { calloc( 1, MAP_DATA + 4 ), MAP_DATA, MAP_AT, 1 };
         int     found[6] = { 0 };

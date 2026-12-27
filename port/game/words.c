@@ -30,8 +30,7 @@
 #define ARGUMENTS       10                      // of a text, by one digit
 #define NAME_ARGS       8                       // of one Menu_Printf
 #define PRINT_ROOM      0x140                   // printfText
-#define SPRITES         500                     // letters of one picture (textSprtPool), and how many of them stay for the game's own texts
-#define SPRITES_LEFT    100
+#define SPRITES_LEFT    8                       // letters of one picture that stay free in textSprtPool
 #define PROGRAM         "\\EXE\\WILDARMS.EXE;1"
 #define TABLES          0x80011420              // the game's names and tables: from the program's first byte in memory,
 #define TABLES_BYTES    0xD100
@@ -51,6 +50,11 @@ static char         arguments[ARGUMENTS][100];  // changed strings that code 1 p
 static u8           answers[2][200];            // the two to a question
 static u8           isOtherArgument[ARGUMENTS], isOtherAnswer[2];
 STATE_OUT( "used within one call", copies, line, arguments, answers, isOtherArgument, isOtherAnswer );
+
+// The text that is drawn or typed now is of the other disc. What is put into it from elsewhere, such as a name that the player has given, gets that disc's letters
+// too, as far as both have them: they stand a dot lower in its lines.
+static int  isInOther;
+STATE_OUT( "used within one call", isInOther );
 
 static const char *const    party[] = { charNames[0], charNames[1], charNames[2], charNames[3], NULL };
 
@@ -171,11 +175,26 @@ static s32 LengthOf( const char *text )
     return one != NULL && !StaysOurs( one, (u8 *)text ) ? one->text + one->textSize - other : strlen( text );
 }
 
+static int Begins( const char *text, const char *with, s32 size )
+{
+    while ( size > 0 && *text && *text == *with ) {
+        text++;
+        with++;
+        size--;
+    }
+    return size == 0;
+}
+
+static int IsSame( const char *one, const char *other )
+{
+    return Begins( one, other, strlen( other ) ) && !one[strlen( other )];
+}
+
 static int IsEnd( const char *text, const char *end )
 {
     s32 length = strlen( text ), size = strlen( end );
 
-    return size > 0 && length > size && !strcmp( text + length - size, end );
+    return size > 0 && length > size && IsSame( text + length - size, end );
 }
 
 static void Add( char to[], s32 room, const char *text, s32 size )
@@ -207,7 +226,7 @@ static s32 AddElement( char to[], s32 room, const char *text )
 
         for ( n = ELEMENT_NAME; n > 0 && is[n - 1] == ' '; n-- ) {
         }
-        if ( n > 0 && !strncmp( text, is, n ) ) {
+        if ( n > 0 && Begins( text, is, n ) ) {
             for ( k = size; k > 0 && other[k - 1] == ' '; k-- ) {
             }
             Add( to, room, other, k );
@@ -232,7 +251,7 @@ static s32 BattleMessage( char to[], s32 room )
         if ( id == ELEMENTS_AT ) {
             continue;
         }
-        if ( !strcmp( text, btlMessages[id] ) ) {
+        if ( IsSame( text, btlMessages[id] ) ) {
             one = Translation_OfTable( LANGUAGE_BATTLE_MESSAGES, id );
             AddOther( to, room, one, "" );
             return one != NULL;
@@ -240,11 +259,11 @@ static s32 BattleMessage( char to[], s32 room )
         if ( btlMessageKinds[id] == 8 || btlMessageKinds[id] == 16 ) {          // "... <element>", and what comes behind it
             length = strlen( btlMessages[id] );
             one = Translation_OfTable( LANGUAGE_BATTLE_MESSAGES, id );
-            if ( one != NULL && length > 0 && !strncmp( text, btlMessages[id], length ) ) {
+            if ( one != NULL && length > 0 && Begins( text, btlMessages[id], length ) ) {
                 AddOther( to, room, one, "" );
                 i = AddElement( to, room, text + length );
                 one = Translation_OfTable( LANGUAGE_BATTLE_MESSAGES, id + 1 );
-                if ( i > 0 && btlMessageKinds[id] == 8 && one != NULL && !strcmp( text + length + i, btlMessages[id + 1] ) ) {
+                if ( i > 0 && btlMessageKinds[id] == 8 && one != NULL && IsSame( text + length + i, btlMessages[id + 1] ) ) {
                     AddOther( to, room, one, "" );
                     return 1;
                 }
@@ -469,7 +488,7 @@ static void TakeOut( s32 number, const swap_t *of )
             char *begins = is == of->line && is->text == (char *)copy->text ? of->had : (char *)Home( of, copy, is->text );
             char *at = is->text + is->pos;
 
-            if ( is->endW == 0 ) {
+            if ( is == TypedLine( box ) ) {        // a line that was cleared can have no end either
                 Remember( number, of, copy, at );
             }
             is->pos = (char *)Home( of, copy, at ) - begins;
@@ -499,7 +518,11 @@ void Words_TypeText( void )
     for ( i = 0; i < count; i++ ) {
         PutIn( i, &swaps[i] );
     }
+    for ( i = 0; i < count; i++ ) {
+        isInOther |= swaps[i].line != NULL && copies[i].isOther;
+    }
     __real_Menu_TypeText();
+    isInOther = 0;
     for ( i = 0; i < count; i++ ) {
         if ( swaps[i].line != NULL ) {
             TakeOut( i, &swaps[i] );
@@ -678,7 +701,9 @@ s32 Words_DrawText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags )
     u8      *changed = Instead( str, max, had ), *returns[4];
 
     memcpy( returns, loadReturns, sizeof( returns ) );
+    isInOther = changed != NULL && line.isOther;
     width = __real_Menu_DrawText( changed ? changed : str, x, y, max, stop, flags );
+    isInOther = 0;
     if ( changed && vramQueueCount > before ) {
         vramQueueData[before] = str;            // it is changed again when the queue is run
     }
@@ -694,7 +719,9 @@ s32 Words_LoadText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags )
     u8      *changed = Instead( str, max, had ), *returns[4];
 
     memcpy( returns, loadReturns, sizeof( returns ) );
+    isInOther = changed != NULL && line.isOther;
     width = __real_Menu_LoadText( changed ? changed : str, x, y, max, stop, flags );
+    isInOther = 0;
     TakeArguments( had );
     memcpy( loadReturns, returns, sizeof( returns ) );      // nothing reads them, but no address of ours is to stay in the game's memory
     return width;
@@ -710,6 +737,7 @@ s32 Words_DrawTextLines( s32 flags )
     memcpy( returns, loadReturns, sizeof( returns ) );
     for ( i = 0; i < 2; i++ ) {
         had[i] = scriptBlock.vars[10 + i].text;
+        isOtherAnswer[i] = 0;
         changed = Instead( had[i], WORDS_ROOM, hadThere[i] );
         if ( changed && line.length < sizeof( answers[0] ) ) {
             memcpy( answers[i], changed, line.length + 1 );
@@ -717,7 +745,9 @@ s32 Words_DrawTextLines( s32 flags )
             scriptBlock.vars[10 + i].text = answers[i];
         }
     }
+    isInOther = isOtherAnswer[0] || isOtherAnswer[1];
     width = __real_Menu_DrawTextLines( flags );
+    isInOther = 0;
     for ( i = 0; i < 2; i++ ) {
         scriptBlock.vars[10 + i].text = had[i];
         TakeArguments( hadThere[1 - i] );      // the last one that has changed them comes first
@@ -731,6 +761,10 @@ s32 Words_DrawTextLines( s32 flags )
 static int IsOther( const u8 *at )
 {
     s32 i;
+
+    if ( isInOther && *at < 0x80 ) {
+        return 1;
+    }
 
     if ( at >= line.text && at < line.text + sizeof( line.text ) ) {
         return line.isOther;
@@ -791,11 +825,28 @@ static s32 NamesIn( const char *fmt, va_list args, const char **to )
     return count;
 }
 
+// The game has 500 letters for each picture (textSprtPool) and does not look whether they last: its own texts never need so many. Longer ones may take what
+// those leave, and how many that will be the picture before tells.
+static s32      ownLetters, ownBefore;          // of the game's own texts in this picture, up to and with this one, and in the last one
+STATE_OUT( "counted anew with each picture", ownLetters, ownBefore );
+
+static void CountLetters( s32 letters )
+{
+    if ( nextTextSprt == textSprtPool[0] || nextTextSprt == textSprtPool[1] ) {
+        ownBefore = ownLetters;
+        ownLetters = 0;
+    }
+    ownLetters += letters;
+}
+
+static s32 Free( void )
+{
+    return ( nextTextSprt < textSprtPool[1] ? textSprtPool[1] : textSprtPool[2] ) - nextTextSprt;
+}
+
 static int HasRoom( s32 letters )
 {
-    SPRT *end = nextTextSprt < textSprtPool[1] ? textSprtPool[1] : textSprtPool[2];
-
-    return letters < PRINT_ROOM && nextTextSprt + letters + SPRITES_LEFT < end;
+    return letters < PRINT_ROOM && Free() - letters > ( ownBefore > ownLetters ? ownBefore - ownLetters : 0 ) + SPRITES_LEFT;
 }
 
 #define SLOTS           24                      // arguments of one Menu_Printf, 4 bytes each
@@ -918,7 +969,7 @@ static int PrintOther( char *dst, char *fmt, va_list args, const char **names )
     if ( wordsOn && Words_ChangeOther( (u8 *)dst, NULL, strlen( dst ), 0, 1, NULL, names, &line ) && line.found && line.length < PRINT_ROOM ) {
         memcpy( dst, line.text, line.length + 1 );
     }
-    return HasRoom( strlen( dst ) ) && ( !HasHighLetters( dst ) || PutLetters() );
+    return ( strlen( dst ) <= strlen( printed ) || HasRoom( strlen( dst ) ) ) && ( !HasHighLetters( dst ) || PutLetters() );
 }
 
 // In a copy of the console's memory: what the game itself would have there.
@@ -946,6 +997,9 @@ char *Words_VSprintf( char *dst, char *fmt, va_list args )
     Words_Forget();
     __builtin_va_copy( again, args );
     done = __real_Sys_VSprintf( dst, fmt, args );
+    if ( dst == (char *)printfText ) {
+        CountLetters( strlen( dst ) );
+    }
     if ( translationOn && dst == (char *)printfText && strlen( dst ) < PRINT_ROOM ) {
         va_list third;
 
@@ -967,6 +1021,9 @@ char *Words_VSprintf( char *dst, char *fmt, va_list args )
         if ( Words_Change( (u8 *)dst, 0, 1, NULL, names, &line ) && HasRoom( line.length ) ) {
             memcpy( dst, line.text, line.length + 1 );
         }
+    }
+    if ( dst == (char *)printfText && ( translationOn || wordsOn ) && strlen( dst ) > Free() ) {
+        dst[Free() > 0 ? Free() : 0] = 0;       // a window that was not there in the picture before, after longer texts
     }
     va_end( again );
     return done;
