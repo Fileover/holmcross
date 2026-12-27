@@ -28,8 +28,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
                 Changed while a list is open, it goes on in the other place
     sizes       from 320 x 240 to 2160 x 1920, upright too: a picture of that size with something on it
     gone        it goes away while the game runs, and comes back with other sizes: when it is gone everything is above
-    title       the logos, the film and the title have the name only. On the title "States" on the bar opens the page of the save states, and the line above that names the
-                button for them is gone, there and in the main menu; without the bar it is there
+    title       the logos, the film and the title have the name only, and the title "Start" and "Settings" too when the menus are below. There "States" on the bar opens the
+                page of the save states, and the line above that names the button for them is gone, there and in the main menu; without the bar it is there
     touch       a finger gives the orders of a turn on the menu below: the commands are the same as with the buttons.
                 The large lists have a test of their own, touchlists.py
     dead        one that lies at the rim, stays too long, slides away or comes where nothing is asked does nothing, and the buttons work beside it. In between the
@@ -608,9 +608,12 @@ def gone():
 
 
 def title():
-    found, lean = POOL.map(lambda job: run(job[0], 'start', *ON, *job[2:], intro=True, bar=job[1]), (('title', 1), ('title-lean', 0, '--no-second-buttons')))
+    found, lean, plain = POOL.map(lambda job: run(job[0], 'start', *ON, *job[2:], intro=True, bar=job[1]),
+                                  (('title', 1), ('title-lean', 0, '--no-second-buttons'), ('title-plain', 1, INGAME)))
+    middle = {name: b''.join(rows[BAR * 4:]) for name, rows in found.items()}
+    assert middle['logos-lower'] == middle['film-lower'] != middle['title-lower'], 'the title has no buttons of its own'
     lower = {name: rows for name, rows in found.items() if name.endswith('lower') and name not in ('states-lower', 'after-lower')}
-    assert len({b''.join(rows[BAR * 4:]) for rows in lower.values()}) == 1, 'the logos, the film and the title are not the same'
+    assert {b''.join(plain[name][BAR * 4:]) for name in lower} == {middle['logos-lower']}, 'with the menus above the logos, the film and the title are not the same'
     dark_ = {name: len(colours(rows[4:BAR * 4 - 4])) for name, rows in lower.items()}
     assert dark_['logos-lower'] == dark_['film-lower'] < dark_['title-lower'], 'the bar on the title: %s' % dark_
     same = {name: found[name] == lean[name] for name in ('logos', 'film', 'title')}
@@ -622,7 +625,7 @@ def title():
     shown = [run('title-' + name, 'maintitle', *ON, INGAME, *options)['icons'] for name, options in (('with', ()), ('without', ('--no-second-buttons',)))]
     changed = [y for y, (a, b) in enumerate(zip(*shown)) if a != b]
     assert changed and len(changed) < 40, 'the main menu above: %s' % changed
-    return 'the name, and nothing of the game; on the title "States" opens its page, and the line above does not name its button, nor in the main menu'
+    return 'the name, and nothing of the game; the title has its buttons only with the menus below; there "States" opens its page, and the line above does not name its button, nor in the main menu'
 
 
 # ===== By the real clock =====

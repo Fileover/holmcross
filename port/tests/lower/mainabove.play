@@ -1,4 +1,4 @@
-# mainabove.play -- what stays above of the main menu, with a finger on the pad below alone: "Screen Svr", the icon editor and "Load"     slot=N name=PATH
+# mainabove.play -- what stays above of the main menu, with a finger on the pad below alone: "Screen Svr", the icon editor and "Memory card" behind "Load"     slot=N name=PATH
 include port/tests/load.play
 wait 60
 let ring : mainMenuRing:s2
@@ -39,10 +39,17 @@ finger-lower at 500 800 500 200 10
 wait 60
 finger-lower line 9                             # Load
 until screens == 1 max 200
+until cardState == 1 max 2000
+wait 30
+finger-lower answer 1                           # "Memory card"
 wait 90
 shot $name-load.png
 shot-lower $name-load-lower.png
-finger-lower key 0x2000
+finger-lower key 0x4000                         # the hand is on "Exit"
+wait 90
+until cardState == 1 max 2000
+wait 30
+finger-lower back
 until screens == 0 max 300
 wait 120
 shot $name-end.png

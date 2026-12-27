@@ -393,11 +393,11 @@ int Lower_IsMenus( const unsigned long *word )
     return Lower_IsBattles( word ) && panel != &btlStatusBox.panel && !( panel != NULL && IsOfBattle( panel ) && IsOwn( panel ) && !IsIn( word, battleMenuSpritePrims, sizeof( battleMenuSpritePrims ) ) );
 }
 
-// The main menu, the party menu and their line of help, and the windows of the shops and of a question. Not in every state of theirs is there something below; but then they have just opened or are about to
-// close, and are not to be above for that one picture either.
+// The main menu, the party menu and their line of help, and the windows of the shops and of a question. Not in every state of theirs is there something below;
+// but then they have just opened or are about to close, and are not to be above for that one picture either.
 static s32 IsOfField( const unsigned long *word )
 {
-    const menuPanel_t *panel;
+    const menuPanel_t *panel, *frame;
 
     if ( runFlags & RUNF_BATTLE ) {
         return 0;
@@ -405,13 +405,13 @@ static s32 IsOfField( const unsigned long *word )
     if ( IsIn( word, mainMenuSpritePrims, 6 * sizeof( menuSpritePrims_t ) ) || MainMenu_HasDrawn( word ) ) {
         return 1;
     }
-    panel = Windows_FrameOf( word );
-    panel = panel != NULL ? panel : Windows_PanelOf( word );
+    panel = Windows_PanelOf( word );
+    frame = Windows_FrameOf( word );
+    if ( LowerAsk_Takes( frame != NULL ? frame : panel ) ) {
+        return !Windows_IsOfBox( word );
+    }
     if ( panel == NULL ) {
         return 0;
-    }
-    if ( LowerAsk_Takes( panel ) ) {
-        return !Windows_IsOfBox( word );
     }
     if ( Windows_IsHelp( panel ) ) {
         return !( runFlags & RUNF_SCREEN ) && LowerMain_Kind() != MAIN_ABOVE;
