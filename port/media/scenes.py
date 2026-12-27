@@ -210,6 +210,12 @@ def settings(job):
         job.picture(job.frame(base, n), '03/settings-' + name, best=name == 'battle')
 
 
+@scene('03/rates', 'Fewer random battles, with three times the Exp and 1.5 times the Gella for each: three rows of the settings', 'trailer_rates', card=CARD2, names=CENTOUR)
+def rates(job):
+    base = job.run(options=in_file(job))
+    job.picture(job.frame(base, 140), '03/rates', best=True)
+
+
 @scene('03/options', 'The settings inside the game\'s own Options window: a page behind each of its entries', 'options', card=CARD2, names=CENTOUR)
 def options(job):
     base = job.run(options=in_file(job, **ON))
