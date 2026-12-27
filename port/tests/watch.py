@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""watch.py -- the black box (port/sys/watch.c, port/game/watch.c): what the log says when the game cannot go on; two minutes with JOBS=6
+"""watch.py -- the black box (port/sys/watch.c, port/game/watch.c): what the log says when the game cannot go on; four minutes with JOBS=6
 
     port/pk port/tests/watch.py [NAME...]
 
@@ -33,6 +33,7 @@ from pathlib import Path
 sys.path[:0] = ['port/tests']
 import deck                                         # noqa: E402
 from deck import CARD, PROGRAM, Game, saving        # noqa: E402
+from forward import UNSET                            # noqa: E402
 from owncard import own_card                        # noqa: E402
 from resolution import read                         # noqa: E402
 from wasm import is_jump                            # noqa: E402   a function of the disc: its number is another in every 64-bit program
@@ -242,6 +243,11 @@ def desk():
     return 'ten seconds behind another window'
 
 
+# what differs with every program: attackFrames (the address of a variable on the game's stack), main's jmp_buf, and the entries of the effects that the
+# game leaves as they were (forward.py), which hold what was on the stack: two runs of one program differ there too
+MAY_DIFFER = {*range(0x800D2AA4, 0x800D2AA8), *range(0x8012CBE8, 0x8012CC18), *UNSET}
+
+
 def same():
     before = os.environ.get('BEFORE')
     if not before:
@@ -257,7 +263,7 @@ def same():
         for path in memory:
             path.unlink()
         lines = [line for line in log.splitlines() if 'drawing: ' not in line]
-        return found, [re.sub(r'same-\w+-', '', line) for line in lines], float(re.search(r'drawing: .* ([\d.]+) ms a frame in all', log)[1])
+        return found, [re.sub(r'same-\w+-|^ +0x\w+', '', line) for line in lines], float(re.search(r'drawing: .* ([\d.]+) ms a frame in all', log)[1])
 
     slots = (2, 5, 9)
     old, new = (list(POOL.map(one, [(title, program, slot) for slot in slots])) for title, program in (('before', before), ('after', PROGRAM)))
@@ -265,7 +271,7 @@ def same():
         assert a[1] == b[1], 'save %d: the log' % slot
         for x, y in zip(a[0], b[0]):
             assert len(x) == len(y)
-            other = [at for at in range(0, len(x), 4) if x[at:at + 4] != y[at:at + 4]
+            other = [at for at in range(0, len(x), 4) if x[at:at + 4] != y[at:at + 4] and 0x80000000 + at not in MAY_DIFFER
                      and not any(is_jump(x, start) and is_jump(y, start) for start in (at, at - 4) if 0 <= start < len(x) - 7)]
             assert not other, 'save %d: %d words of the memory: %s' % (slot, len(other), ' '.join('%08X' % (0x80000000 + at) for at in other[:8]))
     return 'three runs, the last frame %s; ms a frame before %s, after %s' % (', '.join(re.search(r'\d+', b[1][-1])[0] for b in new),
