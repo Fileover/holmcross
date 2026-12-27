@@ -482,7 +482,7 @@ def main():
             good, text = True, check()
         except AssertionError as error:
             good, text = False, str(error)
-        print('%-10s%s %s (%.0f s)' % (check.__name__, 'ok:' if good else 'FAILS:', text, time.monotonic() - start), flush=True)
+        print('%-11s%s %s (%.0f s)' % (check.__name__, 'ok:' if good else 'FAILS:', text, time.monotonic() - start), flush=True)
         failed += not good
     print('crt: all is well' if not failed else 'crt: %d wrong' % failed)
     return failed != 0

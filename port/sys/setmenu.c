@@ -74,7 +74,7 @@ static const struct {
     [PAGE_MODS] = { "Mods" },
 };
 
-#define MOST_ROWS       64
+#define MOST_ROWS       96
 
 static struct {
     rowKind_t   kind;
