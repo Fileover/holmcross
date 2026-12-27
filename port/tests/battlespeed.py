@@ -94,7 +94,7 @@ def look(title, battle, moments, *options, program=PROGRAM):
     found = [[path.read_bytes() for path in paths] for paths in (memory, video)]
     for path in *memory, *video, *OUT.glob(title + '.*png'), OUT / title:
         path.unlink(missing_ok=True)
-    lines = [re.sub(r'0x[0-9a-f]{5,}', '', line).replace(title, '') for line in log.splitlines()
+    lines = [re.sub(r'0x[0-9a-fA-F]{5,}', '', line).replace(title, '') for line in log.splitlines()
              if not re.search('speed: |drawing: |picture[: ]|memory |disc/|settings: |rows: |resolution: ', line)]
     return found[0], found[1], lines, log
 

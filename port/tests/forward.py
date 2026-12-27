@@ -132,7 +132,7 @@ def look(title, scene, *options, clock=('--fast',)):
     found = [path.read_bytes() for path in memory], [path.read_bytes() for path in video]
     for path in *memory, *video, *OUT.glob(title + '-turn*'), *OUT.glob(title + '*.png'):
         path.unlink(missing_ok=True)
-    lines = [re.sub(r'0x[0-9a-f]{5,}', '', line) for line in log.splitlines()
+    lines = [re.sub(r'0x[0-9a-fA-F]{5,}', '', line) for line in log.splitlines()
              if not re.search('speed: |drawing: |picture[: ]|memory |port battle: |disc/|settings: ', line)]
     return found[0], found[1], lines, log
 
@@ -320,7 +320,7 @@ def title():
                   log='sys,cd,snd')
         sound = wav.read_bytes()
         wav.unlink()
-        return [re.sub(r'0x[0-9a-f]{5,}', '', line) for line in log.splitlines() if not re.search('drawing: |settings: ', line)], sound, log
+        return [re.sub(r'0x[0-9a-fA-F]{5,}', '', line) for line in log.splitlines() if not re.search('drawing: |settings: ', line)], sound, log
 
     Path('build/port/start').mkdir(exist_ok=True)       # cycle.play's pictures
     (usual, music, _), (held, other, log) = POOL.map(one, (0, 1))

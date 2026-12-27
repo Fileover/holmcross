@@ -567,7 +567,7 @@ void Seen_BeforeCard( int slot, const unsigned char *image )
         }
         PutBytes( &whole, &(unsigned){ Sum( whole.data, whole.size ) }, 4 );
         if ( File_Replace( target, folder, whole.data, whole.size ) ) {
-            Log_Print( LOG_SYS, "maps: %s, %u bytes for %d saves, %d of them new, %d dropped", target, whole.size, keptCount + addedCount,
+            Log_Print( LOG_SYS, "maps: %u bytes for %d saves, %d of them new, %d dropped", whole.size, keptCount + addedCount,
                        addedCount, dropped );
         } else {
             Log_Always( "maps: %s cannot be written: %s", target, strerror( errno ) );
