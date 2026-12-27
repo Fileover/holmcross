@@ -13,14 +13,15 @@ press up                                            # "Quick save"
 press right
 press cross
 press back1                                         # in place of F5
-press up
-press up                                            # "Speed"
+loop 3                                              # "Speed"
+    press up
+end
 press left
 press cross
 press rctrl
 wait 10
 shot $name-3.png
-loop 5
+loop 6
     press down
 end
 press cross                                         # "Exit"

@@ -33,7 +33,7 @@ typedef struct {
 // What a finger can be on (lowertouch.c); number: of the icon, the line, the place of a target, the tool as Lower_Do has it, or the button of the pad.
 typedef enum {
     ON_NOTHING, ON_ICON, ON_LINE, ON_CARD, ON_BACK, ON_YES,
-    ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)
+    ON_SPEED, ON_ENCOUNTERS, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)
     ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_ORDER, ON_LAST, ON_TOOL,
     ON_ANSWER, ON_ADD, ON_LETTER,                          // to what the game asks elsewhere (lowerask.c): an answer, and to how many, as DEED_ADD has it
     ON_MENU, ON_PARTY,                          // on the map: they open the main menu, and the tools

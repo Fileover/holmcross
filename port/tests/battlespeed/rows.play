@@ -1,6 +1,6 @@
 # rows.play -- the row "Speed" in "Controller Config.":  slot=N,name=PATH.
 include port/tests/buttons/open.play
-loop 5                                              # from "Exit" to "Speed"
+loop 6                                              # from "Exit" to "Speed"
     press up
 end
 wait 10
@@ -13,7 +13,7 @@ press cross
 press back2
 wait 10
 shot $name-2.png
-loop 5
+loop 6
     press down
 end
 press cross

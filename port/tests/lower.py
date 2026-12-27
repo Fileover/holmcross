@@ -35,6 +35,7 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     dead        one that lies at the rim, stays too long, slides away or comes where nothing is asked does nothing, and the buttons work beside it. In between the
                 port's own menu opens and closes
     buttons     the speed, the save states, quick save and quick load below, on a map and in a battle
+    encounters  the bar's button for random battles, on and off, on a map, on the world map and in a battle (sheet-encounters.png)
     bar         the bar at the top is the same, dot for dot, above every page, at every size, but for buttons that are dark there: "Quick load" without a quick save, and all of
                 them while a page of the port is open. Without "Extra buttons" it is a thin one with the battery, and without a battery there is none
     taps        "Quick save" and "Quick load" want two taps: one does nothing, nor do two with three seconds, something else or another page between them
@@ -57,6 +58,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
+import compare                                      # noqa: E402
 import deck                                         # noqa: E402
 import buttons as others                            # noqa: E402
 import resolution                                   # noqa: E402
@@ -70,6 +72,7 @@ POOL = ThreadPoolExecutor(int(os.environ.get('JOBS', 1)))
 THOR = '--second=1240x1080'
 ON = THOR, '--second-screen'
 ONE, FOUR = dict(kind=43, group=5), dict(kind=390, group=5)         # one monster that says little, and four of a kind
+ALL = 'speed encounters states save load'          # its buttons
 BAR = 39                                            # the height of the bar, of the console's dots
 WEAK = dict(kind=350, group=5)                      # four that are soon beaten
 CAVE = dict(toMap=37, toX=2424, toZ=1320, toDir=0, dark=0)
@@ -481,11 +484,30 @@ def buttons():
     folder = OUT / 'buttons-states'
     shutil.rmtree(folder, ignore_errors=True)
     found = run('buttons', 'touchrow', *ON, '--states=%s' % folder, **FOUR)
-    log = [line for line in re.findall(r'(?:sys|play:|port) +(on the map|in a battle|end$|quick: (?:Quick|No|Not|Look).*|battle speed.*|settings: the menu opens.*)', (OUT / 'buttons.log').read_text(), re.M)]
-    assert log == ['on the map', 'quick: Quick saved', 'quick: Quick loaded', 'settings: the menu opens, page Save states', 'in a battle', 'battle speed: 2 x', 'battle speed: 3 x', 'quick: Quick saved',
+    log = [line for line in re.findall(r'(?:sys|play:|port) +(on the map|in a battle|end$|quick: (?:Quick|No|Not|Look).*|battle speed.*|settings: (?:the menu opens|encounters is).*)', (OUT / 'buttons.log').read_text(), re.M)]
+    assert log == ['on the map', 'quick: Quick saved', 'quick: Quick loaded', 'settings: encounters is 0 now', 'settings: encounters is 3 now', 'settings: the menu opens, page Save states',
+                   'in a battle', 'battle speed: 2 x', 'battle speed: 3 x', 'settings: encounters is 0 now', 'quick: Quick saved',
                    'quick: Quick loaded', 'end'], log
     assert part(found['fast-lower'], 0, 14) != part(found['map-lower'], 0, 14), 'the speed is not shown'
-    return 'fast forward although it was "Off", 3 x in a battle, saved, loaded, the page'
+    look = {name: part(found[name + '-lower'], 0, 14) for name in ('saved', 'off', 'on', 'battle', 'battleoff')}
+    assert look['on'] == look['saved'] != look['off'] and look['battle'] != look['battleoff'], 'whether there are encounters is not shown'
+    return 'fast forward although it was "Off", 3 x in a battle, the encounters off and on, saved, loaded, the page'
+
+
+def encounters():
+    """on and off in a town, on the world map and in a battle: nothing of the bar differs but that button. sheet-encounters.png"""
+    def one(size):
+        w, h, by = by_of(size)
+        found = run('encounters-' + size, 'encounters', '--second=' + size, '--second-screen', '--battery=76', '--states=%s' % (OUT / 'encounters-states'), keep=size == '1240x1080', **FOUR)
+        x0, x1 = places(w, by)[1]
+        for where in 'town', 'world', 'battle':
+            on, off = (found['%s-%s-lower' % (where, which)][:BAR * by] for which in ('on', 'off'))
+            assert on != off and [(row[:x0 * 3], row[x1 * 3:]) for row in on] == [(row[:x0 * 3], row[x1 * 3:]) for row in off], '%s, %s: another change than of the button' % (size, where)
+
+    every = '1240x1080', '320x320', '480x854', '1920x1080'
+    list(POOL.map(one, every))
+    compare.sheet(OUT / 'sheet-encounters.png', 2, *(OUT / ('encounters-1240x1080-%s-%s-lower.png' % pair) for pair in ((where, which) for where in ('town', 'world', 'battle') for which in ('on', 'off'))))
+    return 'on and off on a map, on the world map and in a battle, at ' + ', '.join(every)
 
 
 def by_of(size):
@@ -494,9 +516,14 @@ def by_of(size):
 
 
 def places(w, by):
-    """the four buttons, from left to right"""
-    step = min((w // by - 54) // 4, 96)
-    return [((2 + i * step) * by, (i * step + step) * by) for i in range(4)]
+    """the five buttons, from left to right"""
+    least = 43, 78, 50, 43, 43
+    more, found, x = (w // by - 43 - sum(least) - 2 * 5) // 5, [], 2
+    for one in least:
+        wide = min(one + more, 94)
+        found.append((x * by, (x + wide) * by))
+        x += wide + 2
+    return found
 
 
 def dark_in(rows, light, w, by, title):
@@ -513,7 +540,7 @@ def dark_in(rows, light, w, by, title):
         if now != usual:
             frame = [(row[x0 * 3:x1 * 3], like[x0 * 3:x1 * 3]) for row, like in zip(rows[by:(BAR - 1) * by], light[by:(BAR - 1) * by])]
             assert all(a == b >> 2 for one, other in frame for a, b in zip(one, other)), '%s: button %d is neither as it is nor dark' % (title, i)
-            found.append('speed states save load'.split()[i])
+            found.append('speed encounters states save load'.split()[i])
     return ' '.join(found)
 
 
@@ -527,8 +554,8 @@ def bar():
         found = run('bar-' + size, 'bar', '--second=' + size, '--second-screen', '--states=%s' % folder, '--battery=76', **FOUR)
         light = found['map-lower']
         dark_ = {name: dark_in(found[name + '-lower'], light, w, by, '%s, %s' % (size, name)) for name in ('new', 'port', 'settings') + pages}
-        assert dark_ == dict(dict.fromkeys(pages, ''), new='load', port='speed states save load', settings='speed states save load'), '%s: %s' % (size, dark_)
-        (x0, x1), armed = places(w, by)[2], found['armed-lower']
+        assert dark_ == dict(dict.fromkeys(pages, ''), new='load', port=ALL, settings=ALL), '%s: %s' % (size, dark_)
+        (x0, x1), armed = places(w, by)[3], found['armed-lower']
         rest = [(row[:x0 * 3], row[x1 * 3:]) for row in armed[:BAR * by]]
         assert rest == [(row[:x0 * 3], row[x1 * 3:]) for row in found['new-lower'][:BAR * by]] and armed[:BAR * by] != found['new-lower'][:BAR * by], size + ': the first tap does not show'
         shutil.rmtree(folder)
@@ -563,14 +590,14 @@ def taps():
     look = {name[:-6]: rows[:BAR * 4] for name, rows in found.items()}
     assert look['armed'] != look['late'] and look['load'] != look['saved'], 'a first tap does not show'
     assert dark_in(look['late'], look['saved'], 1240, 4, 'late') == 'load' and dark_in(look['page'], look['saved'], 1240, 4, 'page') == '', 'a first tap still shows'
-    assert dark_in(look['dark'], look['saved'], 1240, 4, 'dark') == 'speed states save load', 'not dark on the page of the states'
+    assert dark_in(look['dark'], look['saved'], 1240, 4, 'dark') == ALL, 'not dark on the page of the states'
     shutil.rmtree(folder)
     return 'two taps save and load, also after a pause; nothing in %d other cases' % (len(stages) - 4)
 
 
 def battery():
     found = {name[:-6]: rows for name, rows in run('battery', 'battery', *ON).items()}
-    place = {name: [row[1040 * 3:] for row in rows[:BAR * 4]] for name, rows in found.items()}
+    place = {name: [row[1084 * 3:] for row in rows[:BAR * 4]] for name, rows in found.items()}
 
     def count(name, like):
         return sum(like(*row[x:x + 3]) for row in place[name] for x in range(0, len(row), 3))
@@ -589,7 +616,7 @@ def battery():
         high = [bytes(rows[name + '-lower'][20 * 4][:3 * 1000]) for name in ('on', 'off', 'again')]
         assert rows['on-lower'][:BAR * 4] == rows['again-lower'][:BAR * 4] and high[0] != high[1], where + ': the bar is not as it was'
         light_ = rows['open-lower'][:BAR * 4]
-        assert dark_in(light_, rows['on-lower'], 1240, 4, where) in ('speed states save load', 'speed states'), where + ': not dark while the settings are open'
+        assert dark_in(light_, rows['on-lower'], 1240, 4, where) in (ALL, 'speed encounters states'), where + ': not dark while the settings are open'
         return rows['off-lower'][:15 * 4]
 
     ways = POOL.map(switched, ('second', 'ingame'))
@@ -684,7 +711,7 @@ def desk():
     return 'two windows, the keyboard is the game\'s, the cross of either ends it; the second is %s' % re.findall(r'\d+x\d+', size)[-1]
 
 
-CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, dim, rests, dark, row, choices, sizes, touch, dead, buttons, bar, taps, battery, gone, title, pace, desk]
+CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, dim, rests, dark, row, choices, sizes, touch, dead, buttons, encounters, bar, taps, battery, gone, title, pace, desk]
 
 
 def main():

@@ -46,7 +46,7 @@ loop 4
     finger-lower at 300 650 300 250 10
     wait 20
 end
-finger-lower row 10                             # "Reset"
+finger-lower row 11                             # "Reset"
 wait 12
 loop 4
     finger-lower at 300 250 300 650 10

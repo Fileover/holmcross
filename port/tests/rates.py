@@ -9,6 +9,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=6 
                 before the way that the game asks for
     spells      the same under Curse and with Invisible: they count as ever
     again       off for a long way, then put on again in the settings menu: the next battle is a whole way off
+    button      the button that switches the battles off and on: back to the rate that was there, also after another start and after the menu has
+                put it to "Off"; nothing on a page, in "Controller Config." and on the title; not in a save state; and the way without a battle
     exp         what the message says, what each of the party gets and so many times the usual are the same, for one who has fallen, with the
                 Lucky Card, and for 1 Exp among three; the battle itself comes with the rate off
     gella       the same of the money; what "Gella Eater!" took comes back as it was, and the purse has its limit
@@ -62,7 +64,7 @@ def run(title, play, *options, program=PROGRAM, **names):
 
 def walk(title, rate, place, *options, program=PROGRAM, **names):
     """(the battles as (round, dots before it), the place's own rate, the dots since the last one, where the leader is at the end, the log)"""
-    names = dict(dict(toDir=0, rounds=ROUNDS, curse=0, invisible=0, change=-1, up=0, picture=OUT / title), **place, **names)
+    names = dict(dict(toDir=0, rounds=ROUNDS, curse=0, invisible=0, change=-1, press=-1, up=0, picture=OUT / title), **place, **names)
     log = run(title, 'walk', *(['--encounters=' + rate] if rate else []), *options, program=program, **names)
     battles = [(int(a), int(b)) for a, b in re.findall(r'round = (\d+) .*?dots *= (\d+)', log)]
     end = re.search(r'fights = (\d+) .*?dots *= (\d+) .*?rate *= (\d+) .*?leaderX *= (\d+) .*?leaderZ *= (\d+) .*?running *= 0 ', log[log.rindex('fights'):])
@@ -106,6 +108,52 @@ def again():
     first, dots = battles[0]
     assert dots // 16 * own >= 1000 and first >= change + 5, 'the first battle in round %d after %d dots' % (first, dots)
     return 'none in %d rounds, then the first one after %d more, %d in all' % (change, first - change, len(battles))
+
+
+# ===== The button =====
+
+KEY = '--encounters-button=back1'
+
+
+def kept(file):
+    return {name: word for name, word in re.findall(r'^(encounters\w*) = (\S+)', file.read_text(), re.M)} if file.exists() else {}
+
+
+def stages(log):
+    """what each part of the play has made of the setting, and what the screen has said"""
+    found = {}
+    for said in re.findall(r'play: ([a-zC].*)|(settings: encounters is \d|quick: Encounters \w+)', log):
+        if said[0]:
+            now = found.setdefault(said[0], [])
+        elif found:
+            now.append(said[1].split()[-1])
+    return found
+
+
+def button():
+    def one(title, text, *options, play='button', **names):
+        file = OUT / ('button-%s.txt' % title)
+        if text is not None:
+            file.write_text(text)
+        return run('button-' + title, play, KEY, '--settings=%s' % file, *options, **names), kept(file)
+
+    log, now = one('fast', 'encounters = 2\n', down=5, name=OUT / 'button-fast')
+    wanted = {'field': ['0', 'off', '5', 'on'], 'the menu': ['4', '3', '2', '1', '0'], 'back from it': ['5', 'on'], 'Controller Config.': [],
+              'a state': ['0', 'off'], 'after it': ['5', 'on'], 'a battle': ['0', 'off']}
+    assert stages(log) == wanted, stages(log)
+    assert now == dict(encounters='off', encountersbefore='2'), 'the file: %s' % now
+    log, now = one('fast', None, play='press')                     # another start of the program
+    assert 'encounters is 5 now' in log and now == dict(encounters='2', encountersbefore='2'), 'after another start: %s' % now
+    log, now = one('none', 'encounters = off\n', play='press')
+    assert 'encounters is 3 now' in log and now['encounters'] == 'original', 'with none before: %s' % now
+    log, now = one('usual', '', play='press')
+    assert 'encounters is 0 now' in log and now == dict(encounters='off'), 'from the usual rate: %s' % now
+    done = subprocess.run(['timeout', '110', PROGRAM, '--headless', '--fast', '--intro', '--log=sys', '--card1=none', '--card2=none', KEY,
+                           '--play=port/tests/rates/title.play'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout.decode('latin1')
+    assert 'on the title' in done and 'encounters' not in done and 'Encounters' not in done, 'on the title: ' + done[-300:]
+    battles, _, dots, _, log = walk('button-way', 'original', WORLD, KEY, press=20, rounds=60)
+    assert 'quick: Encounters off' in log and all(number < 20 for number, _ in battles) and dots == 0, 'battles although they are off: %s' % battles
+    return 'there and back, after another start, after the menu; not on a page, the title or in a state'
 
 
 # ===== What a battle gives =====
@@ -186,7 +234,7 @@ def usual():
     return ', '.join(said) + ' and the memory alike' + ('' if old else '; the program before left out: no BEFORE=FILE')
 
 
-CHECKS = [('way', way), ('spells', spells), ('again', again), ('exp', exp), ('gella', gella), ('usual', usual)]
+CHECKS = [('way', way), ('spells', spells), ('again', again), ('button', button), ('exp', exp), ('gella', gella), ('usual', usual)]
 
 
 def main():

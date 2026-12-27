@@ -40,6 +40,11 @@ unsigned Input_ButtonOf( int number )
     return number == 0 ? 0 : 1 << ( number <= 12 ? ( number + 7 ) % 16 : number + 3 );
 }
 
+unsigned Input_ButtonsOf( const int numbers[2] )
+{
+    return Input_ButtonOf( numbers[0] ) | Input_ButtonOf( numbers[1] );
+}
+
 int Input_ParsePresses( const char *list )
 {
     while ( *list ) {
@@ -144,7 +149,7 @@ unsigned Input_Buttons( int port )
     if ( pressedInDark & DIRECTIONS ) {
         pressedInDark |= DIRECTIONS;
     }
-    given = MiniMap_Look( given & ~pressedInDark );
+    given = MiniMap_Look( Encounters_Look( given ) & ~pressedInDark );
     given &= ~quick;
     given = Pause_IsWaiting() ? 0 : setMenuOpen ? given : given & GAME_BUTTONS;       // the port's own screens have a use for the others
     StateTest_Note( given );

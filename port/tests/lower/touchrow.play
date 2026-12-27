@@ -16,6 +16,13 @@ wait 60
 finger-lower load
 finger-lower load
 wait 100
+shot-lower $name-saved-lower.png
+finger-lower encounters
+wait 4
+shot-lower $name-off-lower.png
+finger-lower encounters
+wait 4
+shot-lower $name-on-lower.png
 say states
 finger-lower states
 wait 20
@@ -31,6 +38,9 @@ finger-lower speed
 finger-lower speed
 wait 4
 shot-lower $name-battle-lower.png
+finger-lower encounters
+wait 4
+shot-lower $name-battleoff-lower.png
 finger-lower save
 finger-lower save
 wait 60

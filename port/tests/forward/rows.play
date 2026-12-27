@@ -5,7 +5,7 @@ let menu2 : padActionMasks+0x24:4
 let accept : padActionMasks+0x28:4
 let dash : padActionMasks+0x48:4
 let held : padHeld:4
-loop 5                                              # from "Exit" to "Speed"
+loop 6                                              # from "Exit" to "Speed"
     press up
 end
 press cross
@@ -57,7 +57,7 @@ loop 6
 end
 press cross
 press triangle
-loop 5
+loop 6
     press down
 end
 press cross

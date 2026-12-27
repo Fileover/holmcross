@@ -40,7 +40,7 @@
 //     shot-lower FILE              the picture of the second screen (--second=1240x1080), with all that is new on it
 //     shot-lower-now FILE          the same as it goes to the screen in this frame, which may have the marks of a moment before
 //     finger-lower WHAT [N] [FRAMES]   a tap below on "icon", "line", "card", "back", "yes", "speed", "load", ..., number N of them, or so long a press
-//                                  ("speed", "states", "save" and "load" are in the bar at the top; a dark one is not there)
+//                                  ("speed", "encounters", "states", "save" and "load" are in the bar at the top; a dark one is not there)
 //     finger-lower at X Y [X2 Y2 [FRAMES]]   the same on a place, or from one to another. It fails when WHAT is not there
 //     finger-lower rest WHAT [N]   puts it down there and leaves it, while the script goes on; finger-lower lift
 //     battery N[,charging]         it has so many per cent from now on; battery off: that is not known

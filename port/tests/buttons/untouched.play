@@ -4,7 +4,7 @@ include open.play
 loop 2
     press up
 end
-loop 10                                         # every row, from below
+loop 11                                         # every row, from below
     press cross
     wait 4
     press left

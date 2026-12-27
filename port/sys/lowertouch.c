@@ -259,6 +259,7 @@ static void LetGo( int held )
         Lower_Do( DEED_PARTY, 0, 0 );
         break;
     case ON_SPEED:
+    case ON_ENCOUNTERS:
     case ON_STATES:
     case ON_SAVE:
     case ON_LOAD:

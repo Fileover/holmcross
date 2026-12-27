@@ -1,0 +1,36 @@
+# encounters.play -- the bar with the random battles on and off: in a town, on the world map and in a battle; $name-STEP-lower.png     slot=N name=PATH kind=N group=N
+include port/tests/load.play
+wait 60
+random 3
+let toMap = 14
+let toX = 1016
+let toZ = 900
+let toDir = 0
+include port/tests/goto.play
+wait 120
+shot-lower $name-town-on-lower.png
+finger-lower encounters
+wait 4
+shot-lower $name-town-off-lower.png
+finger-lower encounters
+let toMap = 0
+let toX = 2800
+let toZ = 1500
+include port/tests/goto.play
+wait 120
+shot-lower $name-world-on-lower.png
+finger-lower encounters
+wait 4
+shot-lower $name-world-off-lower.png
+finger-lower encounters
+battle kind group
+menu
+wait 8
+shot-lower $name-battle-on-lower.png
+finger-lower encounters
+wait 4
+shot-lower $name-battle-off-lower.png
+finger-lower save
+wait 4
+shot-lower $name-armed-lower.png
+stop
