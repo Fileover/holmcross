@@ -399,7 +399,7 @@ All files are named from the folder where `mod.txt` is, with `/` between folder 
 | `author Somebody` | |
 | `version 1.2` | whatever you call it |
 | `about A line or two.` | more than once: they become one text. Up to 300 letters |
-| `needs 0.1.0` | the oldest Holmcross that it works with. An older one says so and does not use the mod |
+| `needs 1.0.0` | the oldest Holmcross that it works with. An older one says so and does not use the mod |
 
 ### What is in it
 

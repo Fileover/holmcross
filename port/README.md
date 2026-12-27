@@ -579,7 +579,7 @@ a newer version. While the game runs, nothing of it is replaced or removed.
 
 **The list.** A building ends with `setup-files.txt` in the game's folder:
 
-    version  0.1.0                  what the game is
+    version  1.0.0                  what the game is
     folder   licences               made by Setup
     file     SIZE MD5 README.txt    put there by Setup
     link     PATH                   (a Mac's app has some)
