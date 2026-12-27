@@ -237,34 +237,6 @@ void Lower_States( const lowerSheet_t *to, int x, int y, int states, int most )
     }
 }
 
-/* ===== The title: only the name ===== */
-
-#define NAME            "Wild Arms"
-
-static unsigned TitleKey( const lowerSheet_t *to )
-{
-    (void)to;
-    return 1;
-}
-
-static void TitleBegin( const lowerSheet_t *to )
-{
-    (void)to;
-}
-
-static lowerStep_t TitleStep( const lowerSheet_t *to )
-{
-    lowerSheet_t large = *to;
-
-    large.by *= 2;
-    Lower_Fill( to, 0, 0, to->w, to->h, LOWER_BACK );
-    Lower_Write( &large, ( to->w - (int)strlen( NAME ) * MENU_LETTER_STEP * large.by ) / 2, ( to->h - MENU_LETTER_H * large.by ) / 2,
-                 LETTERS_WHITE, NAME );
-    return STEP_DONE;
-}
-
-const lowerPage_t lowerTitlePage = { TitleKey, NULL, TitleBegin, TitleStep, 100000, NULL, NULL, NULL };
-
 /* ===== From the game's thread to the one that shows it ===== */
 
 typedef struct {

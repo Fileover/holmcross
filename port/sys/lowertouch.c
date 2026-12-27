@@ -340,7 +340,7 @@ int LowerTouch_Frame( const lowerSheet_t *whole, const lowerPage_t *page, int is
             }
         }
     }
-    finger.isDead |= ( finger.on.what == ON_KEY && page != &lowerPadPage ) || ( IsPorts( finger.on.what ) && page != &lowerPortPage );       // it has gone
+    finger.isDead |= ( finger.on.what == ON_KEY && page != &lowerPadPage && page != &lowerTitlePage && page != &lowerAskPage ) || ( IsPorts( finger.on.what ) && page != &lowerPortPage );       // it has gone
     held = Clock_HostVBlanks() - finger.beganAt;
     if ( finger.isDown && !finger.isDead ) {
         Hold( held );

@@ -1,0 +1,58 @@
+# title.play -- from the title into a new game: a finger on "Settings" and on "Start", and one of the three characters who can begin
+#     name=PATH fingers=0|1
+include port/tests/start/title.play
+shot-lower $name-title-lower.png
+if fingers == 1
+    finger-lower key 0x1000                     # "Settings"
+    wait 30
+    shot-lower $name-settings-lower.png
+    finger-lower leave
+    wait 30
+    finger-lower key 0x8                        # "Start": all of PUSH START BUTTON at once
+    wait 4
+    if step != 0
+        fail the first touch is not to begin yet
+    end
+    finger-lower key 0x8
+else
+    press start
+    press start
+end
+program main max 300
+include port/tests/names.play
+until cardState == 1 and screens == 1 max 2000
+wait 30
+shot-lower $name-menu-lower.png
+if fingers == 1
+    finger-lower answer 1                       # "New game"
+else
+    press right
+    wait 8
+    press cross
+end
+until cardState == 5 max 200
+wait 30
+shot $name-above.png
+shot-lower $name-who-lower.png
+if fingers == 1
+    finger-lower answer 2 40                    # stays on it: only the cursor goes there
+    wait 20
+    if cardState != 5
+        fail a long touch is not to choose
+    end
+    finger-lower answer 1
+else
+    press down
+    press cross
+end
+until start == 0 and changing == 0 and running !& 0x20000000 max 3000
+wait 60
+let at = 20                                     # everybody's luck is by chance, and chance goes by the moment
+loop 3
+    poke gameState+0x1C+at:2 = 2
+    let at = at + 52
+end
+shot $name-end.png
+dump $name.ram
+wait 4
+stop

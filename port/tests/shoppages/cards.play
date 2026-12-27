@@ -1,0 +1,45 @@
+# cards.play -- a second card that has never been formatted: it is by a finger, then the page shows its places, and the first card's again
+#     name=PATH fingers=0|1
+include port/tests/names.play
+let asks : cardMode:s2                          # 1: whether to format; 2: it does
+until cardState == 0 and screens == 1 and asks == 1 max 2000
+wait 30
+shot $name-format.png
+shot-lower $name-format-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press left
+    press cross
+end
+wait 3
+shot-lower $name-formatting-lower.png
+until cardState == 1 max 3000
+wait 30
+press cross                                     # "Load"
+until cardState == 2 max 200
+wait 20
+if fingers == 1
+    finger-lower answer 16                      # "Slot 2"
+else
+    press down
+end
+wait 30
+if saveCard:s2 != 1
+    fail the second card is not shown
+end
+shot $name-second.png
+shot-lower $name-second-lower.png
+if fingers == 1
+    try finger-lower answer 3                   # nothing there
+    finger-lower answer 15
+else
+    press up
+end
+wait 30
+if saveCard:s2 != 0 or cardState != 2
+    fail the first card is not shown
+end
+dump $name.ram
+wait 4
+stop

@@ -106,6 +106,19 @@ static void Find( int where, entry_t entries[ENTRIES] )
     }
 }
 
+// For the second screen: one of the buttons that open the settings now, on the title and where a save is chosen; 0: none does.
+unsigned StartLine_SettingsButton( void )
+{
+    int     where = setMenuOpen ? NOWHERE : Where();
+    entry_t entries[ENTRIES];
+
+    if ( where != TITLE && where != SAVES ) {
+        return 0;
+    }
+    Find( where, entries );
+    return entries[SETTINGS].number ? Input_ButtonOf( entries[SETTINGS].number ) : 0;
+}
+
 // The buttons now; without those of the line.
 unsigned StartLine_Look( unsigned held )
 {

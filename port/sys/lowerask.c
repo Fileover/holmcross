@@ -15,6 +15,7 @@
 #define FOOT_H          32
 #define BACK_W          50
 #define GO_W            60                      // "Buy", "Next"
+#define SETTINGS_W      80
 #define LINES           8
 #define THING_H         30
 #define TEXT_LEAST      40
@@ -27,6 +28,10 @@
 #define WEARER_HEAD     37                      // the face, and beside it the name
 #define STAT_MOST       12
 #define CREST_MOST      38
+#define SAVE_H          38                      // what is in the chosen save
+#define SAVE_CELL       34
+#define SAVE_COLS       3
+#define SLOT_W          84                      // the two cards
 #define NAME_H          36
 #define PLACE_W         17                      // of a letter of the name
 #define KEY_MOST        40
@@ -130,6 +135,9 @@ static void DrawAnswer( const lowerSheet_t *to, const pagePart_t *part, int x, i
     int                 left = x + ( part->w - w ) * by / 2, top = y + ( part->h - MENU_LETTER_H ) * by / 2;
 
     Parts_Window( to, part, x, y );
+    if ( of->look >= 0 ) {
+        SetMenu_WriteFace( to->dots, to->w, to->h, x + 12 * by, y + ( part->h - 32 ) * by / 2, by, of->look );
+    }
     if ( of->label.w ) {                        // one of the game's words over its value
         Lower_Sprite( to, x + ( part->w - 2 * of->label.w ) * by / 2, top - 14 * by, 2 * by, &of->label );
         top += 10 * by;
@@ -139,6 +147,47 @@ static void DrawAnswer( const lowerSheet_t *to, const pagePart_t *part, int x, i
         left += ( 2 * of->icon.w + 6 ) * by;
     }
     Lower_Write( to, left, top, LETTERS_WHITE, of->name );
+}
+
+// What the game tells of the chosen one: whose it is, where and how long, and the party with their levels.
+static void DrawSave( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    const lowerSave_t   *of = &ask.save;
+    int                 by = to->by, left = x + ( part->w - 6 - PARTY_MOST * 44 ) * by, i;
+    char                text[LOWER_NAME + 16];
+
+    Parts_Window( to, part, x, y );
+    if ( of->state != 1 ) {
+        snprintf( text, sizeof( text ), "%d  %s", ask.number, of->state ? "Other data" : "No data" );
+        Lower_Write( to, x + 8 * by, y + ( part->h - MENU_LETTER_H ) * by / 2, LETTERS_WHITE, text );
+        return;
+    }
+    snprintf( text, sizeof( text ), "%d  %s  %02d:%02d", ask.number, of->name, of->hours, of->minutes );
+    Lower_Write( to, x + 8 * by, y + 6 * by, LETTERS_WHITE, text );
+    Lower_Write( to, x + 8 * by, y + 20 * by, LETTERS_WHITE, of->place );
+    for ( i = 0; i < PARTY_MOST; i++, left += 44 * by ) {
+        if ( of->looks[i] >= 0 ) {
+            SetMenu_WriteFace( to->dots, to->w, to->h, left, y + ( part->h - 32 ) * by / 2, by, of->looks[i] );
+            Lower_Write( to, left + 25 * by, y + 6 * by, LETTERS_WHITE, "Lv" );
+            snprintf( text, sizeof( text ), "%d", of->levels[i] );
+            Lower_Write( to, left + 25 * by, y + 20 * by, LETTERS_WHITE, text );
+        }
+    }
+}
+
+static void DrawSlot( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    const lowerSave_t   *of = &ask.saves[part->number];
+    int                 by = to->by, top = y + ( part->h - 2 * MENU_LETTER_H ) * by / 2;
+    char                text[LOWER_NAME + 8];
+
+    Parts_Window( to, part, x, y );
+    snprintf( text, sizeof( text ), "%2d %s", part->number + 1, of->state == 1 ? of->name : of->state ? "Other" : "No data" );
+    Lower_Write( to, x + 6 * by, top, LETTERS_WHITE, text );
+    if ( of->state == 1 ) {
+        snprintf( text, sizeof( text ), "%02d:%02d", of->hours, of->minutes );
+        Parts_WriteRight( to, x + ( part->w - 6 ) * by, top + MENU_LETTER_H * by, LETTERS_WHITE, text );
+    }
 }
 
 static void DrawAmount( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
@@ -291,6 +340,10 @@ static void PutChoices( int w, int y, int foot )
 {
     int rows = ask.isAcross ? 1 : ask.count, most = ask.isAcross ? ACROSS_MOST : ANSWER_MOST, textH, answerH, answerW, i;
 
+    if ( ask.hasSave ) {
+        Parts_Add( DrawSave, 0, GAP, y, w - 2 * GAP, SAVE_H, &ask.save, sizeof( ask.save ) );
+        y += SAVE_H + GAP;
+    }
     if ( ask.thing.isThere ) {
         Parts_Add( DrawThing, 0, GAP, y, w - 2 * GAP, THING_H, &ask.thing, sizeof( ask.thing ) );
         y += THING_H + GAP;
@@ -298,9 +351,15 @@ static void PutChoices( int w, int y, int foot )
     answerH = rows ? ( foot - y - TEXT_LEAST - GAP ) / rows - GAP : 0;
     answerH = answerH > most ? most : answerH;
     textH = foot - y - GAP - rows * ( answerH + GAP );
+    if ( !ask.text[0] ) {
+        textH = 0;
+        y = foot - GAP - rows * ( answerH + GAP ) - GAP;
+    }
     y += textH > TEXT_MOST ? textH - TEXT_MOST : 0;     // on a high screen all of it is at the foot, near the thumbs
     textH = textH > TEXT_MOST ? TEXT_MOST : textH;
-    PutText( GAP, y, w - 2 * GAP, textH );
+    if ( textH ) {
+        PutText( GAP, y, w - 2 * GAP, textH );
+    }
     y += textH + GAP;
     answerW = ask.isAcross ? ( w - GAP ) / ask.count - GAP : w - 2 * GAP;
     for ( i = 0; i < ask.count; i++ ) {
@@ -368,6 +427,30 @@ static void PutName( int w, int y, int foot )
     PutKey( ON_YES, 0, w - GO_W - GAP, foot, GO_W, FOOT_H, "OK" )->edge = ask.row == rows && ask.col == LOWER_KEY_LEFT + 2 ? CHOSEN : 0;
 }
 
+// Fifteen saves, the chosen one below them, and at the foot the two cards.
+static void PutSaves( int w, int y, int foot )
+{
+    int rows = LOWER_SAVES / SAVE_COLS, cellW = ( w - GAP ) / SAVE_COLS, cellH = ( foot - y - SAVE_H - 2 * GAP ) / rows, i;
+
+    cellH = cellH > SAVE_CELL ? SAVE_CELL : cellH;
+    y = foot - GAP - SAVE_H - GAP - rows * cellH;
+    for ( i = 0; i < LOWER_SAVES; i++ ) {
+        pagePart_t *part = Parts_Add( DrawSlot, i, GAP + i % SAVE_COLS * cellW, y + i / SAVE_COLS * cellH, cellW - GAP, cellH - GAP, &ask.saves[i], sizeof( ask.saves[i] ) );
+
+        Parts_Mean( part, ON_ANSWER, i );
+        part->edge = i == ask.chosen ? CHOSEN : 0;
+        part->isDim = ask.saves[i].isGrey;
+    }
+    Parts_Add( DrawSave, 0, GAP, foot - GAP - SAVE_H, w - 2 * GAP, SAVE_H, &ask.save, sizeof( ask.save ) )->key += ask.number;
+    for ( i = 0; i < 2; i++ ) {
+        pagePart_t *part = PutKey( ON_ANSWER, LOWER_SAVES + i, BACK_W + 2 * GAP + i * ( SLOT_W + GAP ), foot, SLOT_W, FOOT_H, i ? "Slot 2" : "Slot 1" );
+
+        part->edge = i == ask.card ? PART_HELD : 0;
+        part->isDim = !ask.hasCard[i];
+        part->key += 2 * part->isDim;
+    }
+}
+
 /* ===== The page ===== */
 
 static unsigned Key( const lowerSheet_t *to )
@@ -380,7 +463,7 @@ static unsigned Key( const lowerSheet_t *to )
         return 0;
     }
     Parts_Clear( ASK_OF_IT + ask.kind );
-    if ( ask.kind != ASK_COUNT && ( ask.title[0] || ask.beside[0] ) ) {          // there every row counts
+    if ( ask.kind != ASK_COUNT && ask.kind != ASK_SAVES && ( ask.title[0] || ask.beside[0] ) ) {          // there every row counts
         Parts_Add( DrawHead, 0, GAP, y, w - 2 * GAP, HEAD_H, ask.title, sizeof( ask.title ) )->key += Lower_Sum( LOWER_SUM, ask.beside, sizeof( ask.beside ) );
         y += HEAD_H + GAP;
     }
@@ -390,6 +473,9 @@ static unsigned Key( const lowerSheet_t *to )
         break;
     case ASK_CRESTS:
         PutCrests( w, y, foot );
+        break;
+    case ASK_SAVES:
+        PutSaves( w, y, foot );
         break;
     case ASK_NAME:
         PutName( w, y, foot );
@@ -401,7 +487,11 @@ static unsigned Key( const lowerSheet_t *to )
     if ( ask.canGoOn ) {                        // the game has told all of it, and waits
         Parts_AddButton( to, ON_YES, w - GO_W - GAP, foot, GO_W, FOOT_H, "Next" );
     }
-    PutKey( ON_BACK, 0, GAP, foot, BACK_W, FOOT_H, "Back" );
+    if ( ask.canGoBack || !ask.isReady ) {      // on the first screen of all there is nothing behind it
+        PutKey( ON_BACK, 0, GAP, foot, BACK_W, FOOT_H, "Back" );
+    } else if ( StartLine_SettingsButton() ) {
+        PutKey( ON_KEY, StartLine_SettingsButton(), w - SETTINGS_W - GAP, foot, SETTINGS_W, FOOT_H, "Settings" );
+    }
     return Parts_Key();
 }
 

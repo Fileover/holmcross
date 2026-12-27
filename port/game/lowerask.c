@@ -86,7 +86,7 @@ static s32 Screen( void )
 {
     s32 id = ( runFlags & RUNF_SCREEN ) && !( runFlags & RUNF_BATTLE ) && screenDepth > 0 ? screenStack[screenDepth] : 0;
 
-    return id == MSCREEN_SHOP_BUY || id == MSCREEN_SHOP_SELL || id == MSCREEN_ARM_UPGRADE || id == MSCREEN_MAGIC_GUILD || id == MSCREEN_RELOAD || id == MSCREEN_NAME ? id : 0;
+    return id == MSCREEN_SHOP_BUY || id == MSCREEN_SHOP_SELL || id == MSCREEN_ARM_UPGRADE || id == MSCREEN_MAGIC_GUILD || id == MSCREEN_RELOAD || id == MSCREEN_NAME || id == MSCREEN_CARD_SAVE ? id : 0;
 }
 
 // A talk that waits for one of two answers (Fld_ScrText).
@@ -113,6 +113,8 @@ static lowerAskKind_t KindOf( s32 screen )
         return ASK_CHOICES;
     case MSCREEN_NAME:
         return ASK_NAME;
+    case MSCREEN_CARD_SAVE:
+        return Saves_Kind();
     default:
         return IsQuestion() ? ASK_CHOICES : ASK_NONE;
     }
@@ -121,6 +123,13 @@ static lowerAskKind_t KindOf( s32 screen )
 lowerAskKind_t LowerAsk_Kind( void )
 {
     return lowerTakes & TAKES_MENU ? KindOf( Screen() ) : ASK_NONE;
+}
+
+int LowerAsk_IsBlack( void )
+{
+    s32 screen = Screen();
+
+    return screen == MSCREEN_NAME || screen == MSCREEN_CARD_SAVE;
 }
 
 int LowerAsk_IsBetween( void )
@@ -161,6 +170,8 @@ static s32 IsAsking( s32 screen )
         return 0;
     case MSCREEN_NAME:
         return nameArmed;
+    case MSCREEN_CARD_SAVE:
+        return Saves_IsAsking();
     default:
         return 1;
     }
@@ -169,6 +180,9 @@ static s32 IsAsking( s32 screen )
 // The text has ended, and the game goes on only with a button.
 static s32 WaitsForButton( s32 screen )
 {
+    if ( screen == MSCREEN_CARD_SAVE ) {
+        return Saves_WaitsForButton();
+    }
     return screen != 0 && !IsAsking( screen ) && textBox.state != TEXTBOX_DONE && textBox.prompt != 0;
 }
 
@@ -179,8 +193,8 @@ static s32 Which( s32 screen )
     if ( screen == 0 ) {
         return 0x50000000 | ( (u32)said & 0xFFFFFF );
     }
-    if ( screen == MSCREEN_NAME ) {
-        step = 0;
+    if ( screen == MSCREEN_NAME || screen == MSCREEN_CARD_SAVE ) {
+        step = screen == MSCREEN_NAME ? 0 : Saves_Step();
     }
     if ( screen == MSCREEN_MAGIC_GUILD && shopMode != PICKS ) {
         step |= ( shopChoice + 1 ) << 7;
@@ -197,7 +211,7 @@ void LowerAsk_ReadAsked( lowerAsked_t *to )
     if ( kind != ASK_NONE ) {
         to->what = ASKS_LINE;
         to->which = Which( Screen() );
-        to->canGoBack = 1;
+        to->canGoBack = Screen() != MSCREEN_CARD_SAVE || Saves_CanGoBack();
     }
 }
 
@@ -222,6 +236,8 @@ static s16 *Cursor( s32 screen, s32 *first )
         return shopMode == SMITH_STAT ? &shopCount : &shopChoice;
     case MSCREEN_MAGIC_GUILD:
         return shopMode == PICKS ? &shopChoice : shopMode == GUILD_TYPE ? &magicType : &bindChoice;
+    case MSCREEN_CARD_SAVE:
+        return Saves_Cursor();
     default:
         return &shopChoice;
     }
@@ -229,6 +245,9 @@ static s16 *Cursor( s32 screen, s32 *first )
 
 static s32 Answers( s32 screen )
 {
+    if ( screen == MSCREEN_CARD_SAVE ) {
+        return Saves_Answers();
+    }
     return ( screen == MSCREEN_ARM_UPGRADE && shopMode == SMITH_STAT ) || ( screen == MSCREEN_MAGIC_GUILD && shopMode == PICKS ) ? 3 : 2;
 }
 
@@ -307,7 +326,7 @@ static s32 Carry( void )
     if ( !wish.isThere ) {
         return 0;
     }
-    if ( kind == ASK_NONE || wish.which != Which( screen ) || !IsAsking( screen ) || wish.left-- <= 0 ) {
+    if ( kind == ASK_NONE || wish.which != Which( screen ) || !( IsAsking( screen ) || ( screen == MSCREEN_CARD_SAVE && WaitsForButton( screen ) ) ) || wish.left-- <= 0 ) {
         wish.isThere = 0;                       // the game has gone on
         return 0;
     }
@@ -335,6 +354,8 @@ static s32 Carry( void )
         return wish.deed == DEED_TAKE || wish.deed == DEED_CHOOSE ? PickAnswer( screen ) : 0;
     case ASK_CRESTS:
         return wish.deed == DEED_TAKE || wish.deed == DEED_CHOOSE ? PickCrests() : 0;
+    case ASK_SAVES:
+        return wish.deed == DEED_TAKE || wish.deed == DEED_CHOOSE ? Saves_Pick( wish.number, wish.deed == DEED_TAKE ) : 0;
     default:
         return 0;
     }
@@ -361,7 +382,7 @@ void LowerAsk_PutCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols )
 
 void LowerAsk_BeforeText( void )
 {
-    if ( wish.isThere && wish.deed == DEED_CONFIRM && LowerAsk_Kind() != ASK_NONE && WaitsForButton( Screen() ) && wish.which == Which( Screen() ) ) {
+    if ( wish.isThere && wish.deed == DEED_CONFIRM && !Saves_IsOpen() && LowerAsk_Kind() != ASK_NONE && WaitsForButton( Screen() ) && wish.which == Which( Screen() ) ) {
         wish.isThere = 0;
         textPad.isThere = 1;
         textPad.before = padActions;
@@ -416,6 +437,9 @@ s32 LowerAsk_Takes( const menuPanel_t *panel )
     }
     if ( panel == &nameLetterPanel ) {          // the name itself stays: there is nothing else
         return Screen() == MSCREEN_NAME;
+    }
+    if ( Screen() == MSCREEN_CARD_SAVE ) {
+        return Saves_Takes( panel );
     }
     return Screen() != 0 && ( panel == &shopListWin.panel || panel == &shopMoneyPanel || panel == &shopEntryPanel || panel == &shopHelpPanel || panel == &shopAskPanel || panel == &guildAskPanel
                               || panel == &screenPanel );
@@ -537,7 +561,7 @@ static const char *PutCode( plain_t *of, const char *text, s32 most )
 
 // A text as plain letters: the lines of it that are in a box of so many at its end. The game marks where somebody begins to speak with '@', and with '*' what nobody says;
 // for the two brackets see LowerList_CopyHelp.
-static void CopyText( char *to, s32 size, const char *text, s32 most )
+void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
 {
     static char all[LOWER_TEXT * 4];
     STATE_OUT( "used within one call", all );
@@ -582,7 +606,7 @@ static void PutSaid( char *to, s32 size )
 {
     const menuTextBox_t *box = Screen() == 0 && (u32)fldMap.textBox >= 0x80010000 ? fldMap.textBox : &textBox;
 
-    CopyText( to, size, said, box->lineCount );
+    LowerAsk_CopyText( to, size, said, box->lineCount );
 }
 
 // So many letters of a text that has several words behind each other: the game draws it once and then shows pieces of that.
@@ -591,7 +615,7 @@ static void PutPiece( char to[LOWER_NAME], s32 text, s32 at, s32 length )
     char    all[96];
     s32     end;
 
-    CopyText( all, sizeof( all ), scriptBlock.texts[text], 1 );
+    LowerAsk_CopyText( all, sizeof( all ), scriptBlock.texts[text], 1 );
     to[0] = 0;
     if ( at < (s32)strlen( all ) ) {
         strncpy( to, &all[at], length );
@@ -777,7 +801,7 @@ static void PutAnswer( lowerAsk_t *to, const char *text )
 
     answer->isThere = 1;
     answer->look = -1;
-    CopyText( answer->name, LOWER_NAME, text, 1 );
+    LowerAsk_CopyText( answer->name, LOWER_NAME, text, 1 );
 }
 
 static void PutTwo( lowerAsk_t *to, s32 yes )
@@ -856,7 +880,7 @@ static void PutCrests( lowerAsk_t *to )
         lowerSprite_t crest = { 896, i * 20, 80, 20, 14, 976, 266 };
 
         to->crests[i] = crest;
-        CopyText( to->crestNames[i], sizeof( to->crestNames[i] ), scriptBlock.texts[GUILDTEXT_CRESTS + i], 1 );
+        LowerAsk_CopyText( to->crestNames[i], sizeof( to->crestNames[i] ), scriptBlock.texts[GUILDTEXT_CRESTS + i], 1 );
         for ( k = 0; k < LOWER_CRESTS; k++ ) {
             to->isKnown[i][k] = Game_KnowsSpell( bindSpells[magicGuild][magicType][i][k] );
         }
@@ -934,10 +958,14 @@ void LowerAsk_Read( lowerAsk_t *to )
     }
     to->which = Which( screen );
     to->isReady = IsAsking( screen );
-    to->canGoBack = to->isReady;
+    to->canGoBack = to->isReady && ( screen != MSCREEN_CARD_SAVE || Saves_CanGoBack() );
     to->canGoOn = WaitsForButton( screen );
     if ( to->kind == ASK_NAME ) {
         PutName( to );
+        return;
+    }
+    if ( screen == MSCREEN_CARD_SAVE ) {
+        Saves_Put( to );
         return;
     }
     PutSaid( to->text, LOWER_TEXT );

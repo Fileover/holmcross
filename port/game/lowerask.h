@@ -16,6 +16,21 @@ void LowerAsk_BeforeText( void );               // in every frame, before the ga
 
 s32  LowerAsk_Takes( const menuPanel_t *panel );        // for lower.c: this window is on the second screen, and not to be above
 
+void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most );       // a text of the game as plain letters: the last `most` lines of it
+
+// lowersaves.c: the screen for the saves, for lowerask.c. All but the first only while it is open
+s32  Saves_IsOpen( void );
+lowerAskKind_t Saves_Kind( void );
+s32  Saves_IsAsking( void );
+s32  Saves_WaitsForButton( void );
+s32  Saves_CanGoBack( void );
+s32  Saves_Step( void );                        // another number for each question
+s16  *Saves_Cursor( void );                     // of the answers,
+s32  Saves_Answers( void );                     // and how many there are
+s32  Saves_Pick( s32 number, s32 isTaken );     // the buttons for one of the saves, or for the other card
+s32  Saves_Takes( const menuPanel_t *panel );
+void Saves_Put( lowerAsk_t *to );
+
 // lowerlist.c
 lowerSprite_t LowerList_Icon( s32 number, s32 palette );         // of an item and the like
 lowerSprite_t LowerList_Word( s32 u, s32 v, s32 w );             // one of the short words that are pictures

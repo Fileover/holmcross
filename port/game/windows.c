@@ -17,12 +17,14 @@
 #include "option.h"
 #include "scene.h"
 #include "sides.h"
+#include "../include/lower.h"
 #include "../psyq/wide.h"
 
 enum { MIDDLE, LEFT, RIGHT };
 
 extern __typeof__( Menu_DrawPanel ) __real_Menu_DrawPanel;
 
+#define SCREEN_ENTRIES  3               // as in sides.c
 #define LOW_BITS        0xFFFFFF        // the part of an address that a tag has
 
 extern windowMark_t windowMarks[];      // port/sys/before.S
@@ -125,6 +127,9 @@ void __wrap_Menu_DrawPanel( menuPanel_t *panel, u_long *ot, s32 buf, s32 depth )
 {
     if ( panelPrimCount < 12 ) {
         frameOf[buf][panelPrimCount] = panel;
+    }
+    if ( lowerTakes && startState != 0 ) {      // before there is a field Sides_Frame does not say which list this is
+        Wide_SetScreenList( rootOts[buf], SCREEN_ENTRIES );
     }
     __real_Menu_DrawPanel( panel, ot, buf, depth );
 }

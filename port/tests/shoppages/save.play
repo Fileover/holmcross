@@ -1,0 +1,103 @@
+# save.play -- saving at the seal in front of the leader: to an empty place, with a no and a way back first, and over the save that was there. The card is the result
+#     slot=N name=PATH fingers=0|1
+include port/tests/load.play
+wait 60
+mash cross 30 until running & 0x20000000 max 900     # the seal's light, the question
+until screens == 1
+wait 5
+until cardState == 1 max 2000
+wait 30
+shot-lower $name-menu-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press cross
+end
+until cardState == 2 max 200
+wait 30
+if fingers == 1
+    finger-lower back
+    until cardState == 1 max 200
+    wait 30
+    finger-lower answer 0
+    until cardState == 2 max 200
+    wait 30
+    finger-lower answer 7 40                    # stays on it: only the cursor goes there
+    wait 10
+    if cardState != 2 or saveSlot:s2 != 7
+        fail a long touch is not to take a place
+    end
+    finger-lower answer 7
+else
+    press circle
+    until cardState == 1 max 200
+    wait 30
+    press cross
+    until cardState == 2 max 200
+    wait 30
+    loop 7
+        press right
+    end
+    press cross
+end
+let round = 0
+loop 2
+    until cardState == 3 max 200
+    wait 30
+    shot $name-above$round.png
+    shot-lower $name-ask$round-lower.png
+    poke gameState:4 = 1000000                  # the time played goes into the save
+    if round == 0
+        if fingers == 1
+            finger-lower answer 1               # no
+            until cardState == 2 max 200
+            wait 20
+            finger-lower answer 7
+        else
+            press cross                         # the cursor starts there
+            until cardState == 2 max 200
+            wait 20
+            press cross
+        end
+        until cardState == 3 max 200
+        wait 30
+        poke gameState:4 = 1000000
+    end
+    if fingers == 1
+        finger-lower answer 0
+    else
+        press left
+        press cross
+    end
+    until cardState == 4 max 200
+    wait 4
+    shot-lower $name-busy$round-lower.png
+    until cardState == 2 max 900
+    wait 30
+    shot-lower $name-slots$round-lower.png
+    if round == 0
+        if fingers == 1
+            finger-lower answer 0               # over the one that is there
+        else
+            loop 7
+                press left
+            end
+            press cross
+        end
+    end
+    let round = round + 1
+end
+if fingers == 1
+    finger-lower back
+    until cardState == 1 max 200
+    wait 30
+    finger-lower back
+else
+    press circle
+    until cardState == 1 max 200
+    wait 30
+    press circle
+end
+until screens == 0 max 900
+wait 60
+include port/tests/shoppages/end.play

@@ -280,13 +280,15 @@ typedef enum {
     ASK_COUNT,                                  // how many of something
     ASK_CHOICES,                                // one of up to four answers
     ASK_CRESTS,                                 // the Magic Guild: which two crests make the spell
-    ASK_NAME                                    // the letters of a name
+    ASK_NAME,                                   // the letters of a name
+    ASK_SAVES                                   // which save
 } lowerAskKind_t;
 
 #define LOWER_TEXT      200
 #define LOWER_ANSWERS   4
 #define LOWER_CRESTS    4
 #define LOWER_STATS     8
+#define LOWER_SAVES     15                      // on a card
 #define LOWER_KEYS      90                      // of ASK_NAME: the letters,
 #define LOWER_KEY_COLS  15                      // so many in a row,
 #define LOWER_KEY_LEFT  3                       // and the columns of the buttons below them, in the row after the last one
@@ -297,6 +299,14 @@ typedef struct {
     int             canWear, wears;
     short           now[LOWER_STATS], next[LOWER_STATS];        // its values without and with the thing
 } lowerWearer_t;
+
+typedef struct {
+    int             state;                      // 1: a save; 0: free; less: something else, or it cannot be read
+    int             isGrey;                     // the game would refuse it
+    char            name[LOWER_NAME], place[LOWER_HELP];
+    int             hours, minutes;
+    int             looks[PARTY_MOST], levels[PARTY_MOST];      // -1: nobody
+} lowerSave_t;
 
 typedef struct {
     lowerAskKind_t  kind;
@@ -323,9 +333,15 @@ typedef struct {
     // ASK_NAME, with row and col for the cursor; `answers` has nothing
     char            keys[LOWER_KEYS + 1], typed[LOWER_NAME];
     int             most, at, look;             // how long the name can be, where the next letter goes, and whose it is; -1: nobody's
+    // ASK_SAVES, and with hasSave the questions about the one that is chosen
+    int             hasSave, number;
+    lowerSave_t     save;
+    int             card, hasCard[2];           // DEED_TAKE from LOWER_SAVES on: the other card
+    lowerSave_t     saves[LOWER_SAVES];
 } lowerAsk_t;
 
 lowerAskKind_t LowerAsk_Kind( void );
+int  LowerAsk_IsBlack( void );                  // above is nothing of the field: a name or the saves
 int  LowerAsk_IsBetween( void );                // it asks nothing, but somebody is still talking: perhaps the next question comes at once
 void LowerAsk_Read( lowerAsk_t *to );
 void LowerAsk_ReadAsked( lowerAsked_t *to );            // these two for lowermenu.c, whose names a finger uses
