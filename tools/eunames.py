@@ -9,6 +9,8 @@ euaddr.c lists the witnesses, this weighs them. Of each name, in this order:
   pointer   a pointer to it in data whose own place is known, read from EU's file (repeated until nothing new comes)
   near      relocations in the parts of a function that are equal, when the whole is not
   between   the known names before and behind it have moved by the same distance
+            (pointers that agree win over this one, and over a function's own code alone: of functions that are the same
+            but for what they call, euaddr may have taken the next one)
   bytes     what US has there stands in EU between the known names around it, at one place only (pointers left out)
 Nothing of the contents is ever printed.
 """
@@ -216,13 +218,32 @@ def main():
                         new += 1
         return new
 
-    while follow_pointers() + neighbours():
+    def corrected():
+        """names that all their pointers put elsewhere than a guess did; not in a map program that is only linked anew,
+        whose code has moved in one piece"""
+        new = 0
+        for p in progs.values():
+            if state[p.name] != "rebuilt":
+                continue
+            for at, votes in p.votes.items():
+                said = votes["pointer"]
+                if at not in p.found or len(said) != 1:
+                    continue
+                (eu, who), = said.items()
+                had, how, n = p.found[at]
+                alone = how == "code" and n == 1 and votes["code"][had] == {"itself"}
+                if had != eu and (alone or how in ("between", "near", "bytes")):
+                    p.found[at] = (eu, "pointer", len(who))
+                    new += 1
+        return new
+
+    while follow_pointers() + neighbours() + corrected():
         pass
     for p in progs.values():
         for at in p.names:
             if at not in p.found:
                 settle(p, at, ["near"])
-    while follow_pointers() + neighbours() + contents():
+    while follow_pointers() + neighbours() + contents() + corrected():
         pass
 
     report(progs, state, ours, library)
