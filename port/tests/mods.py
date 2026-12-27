@@ -35,6 +35,7 @@ import patches                                      # noqa: E402
 import quickbattle                                  # noqa: E402
 import resolution                                   # noqa: E402
 from deck import CARD, PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/mods')
 WINDOWS = os.environ.get('WINDOWS', 'build/port/windows/wildarms.exe')      # or build/port/wasm/windows/wildarms.exe, the 64-bit one
@@ -81,7 +82,7 @@ def is_good(one):
 
 def run(title, script, *options, slot=12, card=CARD, limit=100, program=(PROGRAM,), code=0, begin=BEGIN):
     play, copy = OUT / (title + '.play'), OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     play.write_text(begin + script + 'stop\n')
     done = subprocess.run(['timeout', str(limit), *program, '--headless', '--fast', '--skip-intro', '--log=sys,cd', '--card1=%s' % copy, '--card2=none',
                            '--play=%s,slot=%d,name=%s' % (play, slot, OUT / title), *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

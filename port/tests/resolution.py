@@ -23,7 +23,6 @@ What it writes goes to build/port/resolution/ (never into git); sheet.png has sc
 """
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -35,6 +34,7 @@ from pathlib import Path
 sys.path[:0] = ['port/tests', 'port/tools']
 import deck                                         # noqa: E402
 from deck import CARD, PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/resolution')
 BEST = Path('build/port/cards/SCEVMC0-SCUS94608.mcd')       # a party of level 99
@@ -74,7 +74,7 @@ def run(title, scene, *options, limit=100):
     play, card, _, *more = SCENES[scene]
     base = OUT / title
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     done = subprocess.run(['timeout', str(limit), PROGRAM, '--headless', '--fast', '--log=sys,cd', '--card2=none',
                            '--card1=%s' % copy, '--play=' + play.replace('$title', title).replace('$', str(base)), *(more or ['--skip-intro']),
                            *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -304,7 +304,7 @@ def slow(*shape):
         play, card, *_ = SCENES['guardian']
         base = OUT / ('slow-%d' % number)
         copy = base.with_suffix('.mcd')
-        shutil.copy(card, copy)
+        own_card(card, copy)
         done = subprocess.run(['timeout', '100', PROGRAM, '--headless', '--skip-intro', '--log=sys', '--card2=none',
                                '--card1=%s' % copy, '--play=' + play.replace('$', str(base)), *options],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

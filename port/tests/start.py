@@ -19,11 +19,12 @@ What it writes goes to build/port/start/ (never into git): NAME.log, the picture
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from owncard import own_card
 
 OUT = Path('build/port/start')
 PROGRAM = os.environ.get('PROGRAM', 'build/port/wildarms')
@@ -78,7 +79,7 @@ def costs(log):
 
 def play(title):
     card = OUT / (title + '.mcd')
-    shutil.copy(CARD, card)
+    own_card(CARD, card)
     log = run(title, '--headless', '--fast', '--log=sys,cd', '--card1=%s' % card,
               '--play=port/tests/start/%s.play,slot=%d' % (title, SLOT))
     card.unlink()

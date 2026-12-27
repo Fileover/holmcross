@@ -1,0 +1,69 @@
+# sell.play -- three of the second thing, and the 12th one, which a finger has to look for
+include port/tests/shoppages/town.play
+script 0x80154EA0
+wait 90
+if fingers == 1
+    finger-lower answer 1 40                    # stays on it: only the cursor goes there
+    wait 6
+    finger-lower answer 1
+else
+    press down
+    press cross
+end
+wait 60
+shot-lower $name-list-lower.png
+if fingers == 1
+    finger-lower line 1
+else
+    press right
+    press cross
+end
+until mode == 1 max 30
+wait 20
+if fingers == 1
+    finger-lower add 2
+    wait 2
+    finger-lower add 2
+    wait 2
+    shot-lower $name-count-lower.png
+    finger-lower yes
+else
+    press right
+    press right
+    press cross
+end
+until mode == 0 max 300
+wait 30
+if fingers == 1
+    finger-lower at 600 700 600 400 10
+    wait 60
+    finger-lower line 11
+else
+    press down
+    press down
+    press down
+    press down
+    press down
+    press cross
+end
+until mode == 1 max 30
+wait 20
+if line != 11
+    fail it is another one
+end
+if fingers == 1
+    finger-lower back                           # not this one after all
+    wait 20
+    finger-lower line 11
+    wait 30
+    finger-lower yes
+else
+    press circle
+    wait 20
+    press cross
+    wait 30
+    press cross
+end
+until mode == 0 max 300
+wait 30
+include port/tests/shoppages/end.play

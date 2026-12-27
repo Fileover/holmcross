@@ -52,6 +52,7 @@ import deck                                         # noqa: E402
 import forward                                      # noqa: E402
 import quickbattle                                  # noqa: E402
 from deck import PROGRAM                            # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import BEST, read                   # noqa: E402
 
 OUT = Path('build/port/battlespeed')
@@ -68,7 +69,7 @@ COURSES = ('attack_0', 'arm_3', 'draw_05', 'spell_26', 'item_004', 'mystic_175',
 def run(title, play, *options, card=BEST, slot=0, limit=100, program=PROGRAM, log='sys', **names):
     """without a window; gives the log"""
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     names = dict(names, slot=slot, name=OUT / title)
     done = subprocess.run(['timeout', str(limit), program, '--headless', '--fast', '--skip-intro', '--log=' + log, '--card2=none',
                            '--card1=%s' % copy, '--play=%s,%s' % (play, ','.join('%s=%s' % pair for pair in names.items())), *options],
@@ -544,7 +545,7 @@ def pace():
     for speed in SPEEDS:
         title = 'pace-%d' % speed
         card = OUT / (title + '.mcd')
-        shutil.copy(BEST, card)
+        own_card(BEST, card)
         game = deck.Game(title, '--log=win', '--battle-speed=%d' % speed, '--quick-battle', play=PLAYS + 'pace.play,slot=0,encounter=40,item=3',
                          card=card, hz=60, draw='none')
         try:

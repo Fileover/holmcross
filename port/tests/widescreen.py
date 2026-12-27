@@ -59,6 +59,7 @@ import deck                                         # noqa: E402
 import resolution                                   # noqa: E402
 import settings                                     # noqa: E402
 from deck import CARD, PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import SCENES, SHEET, WORLD, pictures, read, tidy, write        # noqa: E402
 
 OUT = Path('build/port/widescreen')
@@ -152,7 +153,7 @@ def visit(title, card, slot, place, frames, *options, effect=0, script=0, zoom=0
     said: a list that gets the program's lines about the pictures"""
     base = OUT / title
     copy = base.with_suffix('.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     names = dict(zip(('toMap', 'toX', 'toZ', 'toDir'), place), slot=slot, frames=frames, effect=effect, script=script,
                  zoom=zoom, menu=menu, name=base)
     done = subprocess.run(['timeout', '100', PROGRAM, '--skip-intro', '--headless', '--fast', '--log=sys,cd', '--card2=none',
@@ -425,7 +426,7 @@ def seams():
         base = OUT / title
         card, slot = (WORLD, 6) if effect < 0 else (CARD_OF_PLACES, 0)
         copy = base.with_suffix('.mcd')
-        shutil.copy(card, copy)
+        own_card(card, copy)
         if effect < 0:
             play = ['port/tests/vehicle.play,slot=6,kind=%d,folder=%s,save=%s' % (-1 - effect, OUT, title),
                     '--shot=' + ','.join('%d:%s-%d.png' % (n, base, n) for n in range(900, 2100, 50))]
@@ -499,7 +500,7 @@ def flight():
         shape, by = job
         base = OUT / ('flight_%s-%d' % (shape.replace(':', ''), by))
         copy = base.with_suffix('.mcd')
-        shutil.copy(WORLD, copy)
+        own_card(WORLD, copy)
         done = subprocess.run(['timeout', '100', PROGRAM, '--skip-intro', '--headless', '--fast', '--log=sys', '--card2=none', '--card1=%s' % copy,
                                '--play=port/tests/widescreen/flight.play,name=%s' % base, '--resolution=%d' % by, *FILLED[shape]],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -557,7 +558,7 @@ def doors(kinds=(('16:10', KINDS['16:10']), ('16:9', KINDS['16:9']), ('21:9', KI
         title, options, (at, x, z) = job
         base = OUT / title
         copy = base.with_suffix('.mcd')
-        shutil.copy(CARD_OF_PLACES, copy)
+        own_card(CARD_OF_PLACES, copy)
         done = subprocess.run(['timeout', '200', PROGRAM, '--skip-intro', '--headless', '--fast', '--card2=none', '--card1=%s' % copy,
                                '--play=port/tests/widescreen/doors.play,slot=0,name=%s,toMap=%d,toX=%d,toZ=%d,toDir=0' % (base, at, x, z),
                                *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -685,7 +686,7 @@ def filled_seams():
         number, (name, card, slot, place, more) = job
         base = OUT / ('high_' + name)
         copy = base.with_suffix('.mcd')
-        shutil.copy(card, copy)
+        own_card(card, copy)
         done = subprocess.run(['timeout', '100', PROGRAM, '--skip-intro', '--headless', '--fast', '--log=sys', '--card2=none', '--card1=%s' % copy,
                                '--play=port/tests/widescreen/seams.play,slot=%d,name=%s,way=1,effect=%d,' % (slot, base, more['effect']) +
                                ','.join('%s=%s' % pair for pair in zip(('toMap', 'toX', 'toZ', 'toDir'), place)), *FILLED[SHAPES[number % 4]]],
@@ -733,7 +734,7 @@ def pan():
     def one(aspect):
         base = OUT / ('pan-%s' % aspect.replace(':', ''))
         copy = base.with_suffix('.mcd')
-        shutil.copy(CARD_OF_PLACES, copy)
+        own_card(CARD_OF_PLACES, copy)
         done = subprocess.run(['timeout', '200', PROGRAM, '--skip-intro', '--headless', '--fast', '--card2=none', '--card1=%s' % copy,
                                '--play=port/tests/widescreen/pan.play,slot=0,name=%s' % base, *KINDS[aspect]],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -884,7 +885,7 @@ def windows():
         shots = Path('build/port/shots/menus')
         shots.mkdir(parents=True, exist_ok=True)
         copy = OUT / (folder.name + '.mcd')
-        shutil.copy(CARD_OF_PLACES, copy)
+        own_card(CARD_OF_PLACES, copy)
         done = subprocess.run(['timeout', '200', PROGRAM, '--skip-intro', '--headless', '--fast', '--card2=none', '--card1=%s' % copy, *options,
                                '--play=port/tests/menus.play,slot=0,save=%s' % way], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         copy.unlink()
@@ -951,7 +952,7 @@ def cover():
     """A scene of map 77: a black cover comes in from the left while the picture moves, up to half of the original's."""
     def one(name, options):
         base = OUT / ('cover-' + name.replace(' ', '-').replace(':', '-').replace(',', ''))
-        shutil.copy(CARD_OF_PLACES, base.with_suffix('.mcd'))
+        own_card(CARD_OF_PLACES, base.with_suffix('.mcd'))
         done = subprocess.run(['timeout', '100', PROGRAM, '--skip-intro', '--headless', '--fast', '--log=sys', '--card2=none',
                                '--card1=%s' % base.with_suffix('.mcd'), '--play=port/tests/widescreen/cover.play,slot=0,name=%s' % base, *options],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -982,7 +983,7 @@ def inn():
     """A night at the inn of Adlehyde. The view moves away while the picture goes black, and in the morning a window grows until all is seen."""
     def one(name, options):
         base = OUT / ('inn-' + name.replace(' ', '-').replace(':', '-').replace(',', ''))
-        shutil.copy(CARD_OF_PLACES, base.with_suffix('.mcd'))
+        own_card(CARD_OF_PLACES, base.with_suffix('.mcd'))
         done = subprocess.run(['timeout', '100', PROGRAM, '--skip-intro', '--headless', '--fast', '--log=sys', '--card2=none',
                                '--card1=%s' % base.with_suffix('.mcd'), '--play=port/tests/widescreen/inn.play,slot=0,name=%s' % base, *options],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -1117,7 +1118,7 @@ def desk_shape():
 
 def copy_of_world(number):
     copy = OUT / ('desk_shape%d.mcd' % number)
-    shutil.copy(WORLD, copy)
+    own_card(WORLD, copy)
     return copy
 
 

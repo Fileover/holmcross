@@ -1,0 +1,61 @@
+# guild.play -- a black spell of Fray and Wing is bound, and one is chosen to be dissolved
+include port/tests/shoppages/town.play
+let i = 0
+loop 64
+    poke gameState+0x3c4+i:1 = 0xFF
+    let i = i + 1
+end
+poke gameState+0x3c4:1 = 1
+poke gameState+0x3c5:1 = 0x12
+script 0x80154E91
+mash cross 30 until screens != 0 max 900
+wait 60
+shot-lower $name-menu-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press cross
+end
+wait 90
+shot-lower $name-type-lower.png
+if fingers == 1
+    finger-lower answer 1
+else
+    press down
+    press cross
+end
+wait 60
+shot-lower $name-crests-lower.png
+if fingers == 1
+    finger-lower answer 6                       # the first tap goes there, and the game tells what it does
+    wait 60
+    if mode != 2
+        fail one tap is not to choose it
+    end
+    shot-lower $name-effect-lower.png
+    finger-lower answer 6
+else
+    press down
+    press right
+    press right
+    wait 60
+    press cross
+end
+wait 120
+shot-lower $name-sure-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press cross
+end
+wait 30
+until running & 1 max 100
+mash cross 40 until screens != 0 max 2000
+wait 30
+press start                                     # its name, as it is, and back in the menu
+wait 4
+press cross
+until screens == 0 max 60
+mash cross 40 until screens != 0 max 2000
+wait 90
+include port/tests/shoppages/end.play

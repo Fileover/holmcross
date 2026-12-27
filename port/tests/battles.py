@@ -19,12 +19,13 @@ drawing function with the original's (port/sys/twins.c). --resolution N draws N 
 import argparse
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from owncard import own_card
 
 OUT = Path(os.environ.get('OUT', 'build/port/battles'))
 PROGRAM = os.environ.get('PROGRAM', 'build/port/wildarms')
@@ -177,7 +178,7 @@ def run(action, cover, twins, resolution, aspect, options=None, log='sys', keep=
     for old in OUT.glob(title + '.*'):
         old.unlink()
     card = base.with_suffix('.mcd')
-    shutil.copy(CARDS / (card_name + '.mcd'), card)
+    own_card(CARDS / (card_name + '.mcd'), card)
     names = dict(given, slot=slot, picture=base.with_suffix('.png') if script in ONE_PICTURE else base)
     command = ['timeout', str(200 * resolution), PROGRAM, '--skip-intro', '--headless', '--fast', '--card1=%s' % card,
                '--card2=none', '--log=' + log,

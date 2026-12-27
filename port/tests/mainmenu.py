@@ -11,7 +11,7 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     mix         finger and buttons by turns: the cursor goes where a finger stays; a finger that slides away, on what is dark, or in a window that closes does nothing;
                 "Trade" that is taken back, and one half by the buttons; a save state; a screen that goes, and comes back with another size; the pages of the port
     trade       two items change places in a battle, by "Trade" and two taps
-    above       what stays above, with the pad below alone: the screen saver's page, the icon editor, "Load"
+    above       what stays above, with the pad below alone: the screen saver's page, the icon editor, "Memory card" behind "Load"
     choices     "Main menu" is changed while the items are open: above are the game's windows then, and else nothing of them, but it is darker (lower.py dim)
     pictures    every page at every size, all lists full: each has the size of the screen, what has the cursor has its edge. They stay in build/port/mainmenu/
 
@@ -73,8 +73,8 @@ def trade():
 
 def above():
     found = lower.run('above', 'mainabove', *ON, keep=True)
-    assert found['load'] != found['end'], '"Load" is still there'
-    return 'a page, an editor and "Load" are left by the pad alone'
+    assert found['load'] != found['end'], '"Memory card" is still there'
+    return 'a page, an editor and "Memory card" are left by the pad alone'
 
 
 def choices():

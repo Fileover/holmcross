@@ -1,0 +1,61 @@
+# smith.play -- the second ARM hits better, and all of them get new bullets
+include port/tests/shoppages/town.play
+script 0x8015700D
+mash cross 30 until screens != 0 max 900
+wait 60
+shot-lower $name-arms-lower.png
+if fingers == 1
+    finger-lower line 1
+else
+    press down
+    press cross
+end
+wait 60
+shot-lower $name-stat-lower.png
+if fingers == 1
+    finger-lower back
+    wait 30
+    finger-lower line 1
+    wait 60
+    finger-lower answer 1
+else
+    press circle
+    wait 30
+    press cross
+    wait 60
+    press right
+    press cross
+end
+wait 90
+shot-lower $name-price-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press cross
+end
+wait 200
+mash circle 40 until running !& 0x20000007 max 2000
+wait 60
+script 0x80157014
+mash cross 30 until screens != 0 max 900
+wait 5
+shot-lower $name-early-lower.png                # it is still talking: the answers are dark
+wait 90
+shot-lower $name-reload-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press cross
+end
+wait 120
+shot-lower $name-full-lower.png
+if fingers == 1
+    finger-lower yes
+else
+    press cross
+end
+wait 60
+if screens != 0
+    fail the ammunition is still asked for
+end
+include port/tests/shoppages/end.play

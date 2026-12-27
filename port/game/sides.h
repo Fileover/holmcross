@@ -33,6 +33,8 @@ s32 Windows_ShiftOf( const menuPanel_t *panel, s32 left, s32 right );       // f
 void Windows_LiftBox( s32 isLow, s32 isFirst );                               // for zoom.c
 
 const menuPanel_t *Windows_PanelOf( const unsigned long *word );                // for lower.c, while a list is gone through:
+const menuPanel_t *Windows_FrameOf( const unsigned long *word );        // a frame: whose it is; else NULL
+s32 Windows_IsOfBox( const unsigned long *word );       // a letter of a text box, which has no mark of its own
 s32 Windows_IsHelp( const menuPanel_t *panel );                                 // whether that is the line of help
 
 // the same file: a note of before.S, whenever the game goes on to another window

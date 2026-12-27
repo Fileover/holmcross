@@ -1,0 +1,106 @@
+# buy.play -- a rod for Cecilia, who puts it on; ten Medicines
+include port/tests/shoppages/town.play
+script 0x80154EAF                               # weapons
+wait 90
+shot-lower $name-ask-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press cross
+end
+wait 60
+shot-lower $name-gear-lower.png
+if fingers == 1
+    finger-lower line 2 40                      # stays on it: only the cursor goes there
+    if line != 2 or mode != 0
+        fail a long touch is not to buy
+    end
+    finger-lower line 2
+else
+    press down
+    press down
+    press cross
+end
+until mode == 1 max 30
+wait 20
+shot-lower $name-count-lower.png
+if fingers == 1
+    finger-lower add 3
+    wait 2
+    finger-lower add 0
+    wait 2
+    finger-lower add 2
+    wait 2
+    finger-lower add 1
+    wait 2
+    finger-lower yes
+else
+    press up
+    press down
+    press right
+    press left
+    press cross
+end
+wait 10
+shot-lower $name-thanks-lower.png
+until mode == 101 max 200
+wait 20
+shot-lower $name-equip-lower.png
+if fingers == 1
+    finger-lower answer 0
+else
+    press cross
+end
+until mode == 0 max 300
+wait 30
+if fingers == 1
+    finger-lower back
+else
+    press circle
+end
+wait 90
+if fingers == 1
+    finger-lower back
+else
+    press circle
+end
+wait 60
+mash cross 40 until running !& 0x20000007 max 900
+wait 30
+script 0x80154EA0                               # items
+wait 90
+press cross
+wait 60
+shot-lower $name-items-lower.png
+if fingers == 1
+    finger-lower line 2
+else
+    press down
+    press down
+    press cross
+end
+until mode == 1 max 30
+wait 20
+shot-lower $name-many-lower.png
+if fingers == 1
+    finger-lower rest add 2                     # stays on it: one more each time
+    until shopCount:s2 == 10 max 100
+    finger-lower lift
+    wait 10
+    if shopCount:s2 != 10
+        fail it goes on without the finger
+    end
+else
+    loop 9
+        press right
+    end
+end
+wait 4
+if fingers == 1
+    finger-lower yes
+else
+    press cross
+end
+until mode == 0 max 300
+wait 30
+include port/tests/shoppages/end.play

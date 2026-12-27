@@ -49,6 +49,7 @@ from pathlib import Path
 
 sys.path.insert(0, 'port/tools')
 import cards                                        # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/deck')
 PROGRAM = os.environ.get('PROGRAM', 'build/port/wildarms')
@@ -100,7 +101,7 @@ def state(card, to=TO):
 
 def copy_card(title):
     card = OUT / (title + '.mcd')
-    shutil.copy(CARD, card)
+    own_card(CARD, card)
     return card
 
 

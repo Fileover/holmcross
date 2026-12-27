@@ -33,6 +33,7 @@ from pathlib import Path
 sys.path[:0] = ['port/tests', 'port/tools']
 import deck                                         # noqa: E402
 import forward                                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import SCENES                       # noqa: E402
 
 OUT = Path('build/port/cores')
@@ -57,7 +58,7 @@ WAYS = {'one core': ('--cores=1',), 'two': ('--cores=2',), 'four': ('--cores=4',
 def run(title, scene, *options, program=PROGRAM):
     play, card, _, *more = SCENES[scene]
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     done = subprocess.run(['timeout', '300', program, '--headless', '--fast', '--card2=none', '--card1=%s' % copy, *(more or ['--skip-intro']),
                            '--play=' + play.replace('folder=build/port/resolution', 'folder=%s' % OUT).replace('$title', title).replace(
                                '$', str(OUT / title)), *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

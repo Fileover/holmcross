@@ -237,34 +237,6 @@ void Lower_States( const lowerSheet_t *to, int x, int y, int states, int most )
     }
 }
 
-/* ===== The title: only the name ===== */
-
-#define NAME            "Wild Arms"
-
-static unsigned TitleKey( const lowerSheet_t *to )
-{
-    (void)to;
-    return 1;
-}
-
-static void TitleBegin( const lowerSheet_t *to )
-{
-    (void)to;
-}
-
-static lowerStep_t TitleStep( const lowerSheet_t *to )
-{
-    lowerSheet_t large = *to;
-
-    large.by *= 2;
-    Lower_Fill( to, 0, 0, to->w, to->h, LOWER_BACK );
-    Lower_Write( &large, ( to->w - (int)strlen( NAME ) * MENU_LETTER_STEP * large.by ) / 2, ( to->h - MENU_LETTER_H * large.by ) / 2,
-                 LETTERS_WHITE, NAME );
-    return STEP_DONE;
-}
-
-const lowerPage_t lowerTitlePage = { TitleKey, NULL, TitleBegin, TitleStep, 100000, NULL, NULL, NULL };
-
 /* ===== From the game's thread to the one that shows it ===== */
 
 typedef struct {
@@ -429,6 +401,9 @@ static const lowerPage_t *WantedPage( void )
     if ( Lower_Scene() == LOWER_BATTLE ) {
         return LowerList_IsShown() ? &lowerListPage : &lowerBattlePage;
     }
+    if ( LowerAsk_Kind() != ASK_NONE ) {
+        return LowerAsk_Kind() == ASK_LIST ? &lowerListPage : &lowerAskPage;
+    }
     switch ( LowerMain_Kind() ) {
     case MAIN_NONE:
         return &lowerFieldPage;
@@ -590,7 +565,7 @@ static void Move( const lowerSheet_t *to, unsigned now )
 // A menu waits there that is nowhere else, or the buttons for one.
 static int IsNeeded( void )
 {
-    return page == &lowerListPage || page == &lowerMainPage || page == &lowerPadPage || page == &lowerPortPage || ( page == &lowerBattlePage && LowerBattle_HasMenu() );
+    return page == &lowerListPage || page == &lowerMainPage || page == &lowerAskPage || page == &lowerPadPage || page == &lowerPortPage || ( page == &lowerBattlePage && LowerBattle_HasMenu() );
 }
 
 // One step of the page, or a look whether there is to be another one.
@@ -631,7 +606,7 @@ static void ForgetPages( void )
     LowerMap_Forget();
     LowerBattle_Forget();
     LowerList_Forget();
-    LowerMain_Forget();
+    Parts_Forget();
     LowerPort_Forget();
     isMaking = isShown = 0;
 }
@@ -642,7 +617,7 @@ static int IsBetween( int blank )
 {
     static int since;
 
-    if ( setMenuOpen || !Program_IsPlayed() || !( LowerMenu_IsBetween() || LowerBattle_IsBetween() ) ) {
+    if ( setMenuOpen || !Program_IsPlayed() || !( LowerMenu_IsBetween() || LowerBattle_IsBetween() || ( ( page == &lowerAskPage || page == &lowerListPage ) && LowerAsk_IsBetween() ) ) ) {
         since = blank;
         return 0;
     }
@@ -760,7 +735,7 @@ lowerSpot_t Lower_At( const lowerPage_t *of, int x, int y )
 // By looking everywhere, as a finger would: so a test presses what is shown and where it is shown.
 int Lower_FindSpot( const char *what, int number, int *x, int *y )
 {
-    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "order", "last", "tool", "menu", "tools", "key", "row", "value", "deed", "leave" };
+    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "order", "last", "tool", "answer", "add", "letter", "menu", "tools", "key", "row", "value", "deed", "leave" };
     int                         kind = 0, count = 0, sumX = 0, sumY = 0, i, atX, atY;
 
     for ( i = 1; i < sizeof( names ) / sizeof( *names ); i++ ) {
@@ -805,7 +780,7 @@ void Lower_TakenUp( void )
     LowerMap_Forget();
     LowerBattle_Forget();
     LowerList_Forget();
-    LowerMain_Forget();
+    Parts_Forget();
     LowerPort_Forget();
     LowerTouch_Forget();
     LowerBar_Disarm();

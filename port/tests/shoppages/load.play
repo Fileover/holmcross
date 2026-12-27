@@ -1,0 +1,139 @@
+# load.play -- loading: from the first screen, with a look at the memory card, at a new game and at the question first; and once more from the main menu
+#     name=PATH fingers=0|1
+include port/tests/names.play
+until cardState == 1 and screens == 1 max 2000
+wait 30
+if fingers == 1
+    finger-lower answer 2                       # "Memory card": it stays above, with the pad below
+else
+    press right
+    wait 8
+    press right
+    wait 8
+    press cross
+end
+wait 100
+shot $name-card.png
+shot-lower $name-card-lower.png
+if fingers == 1
+    finger-lower key 0x4000                     # the hand is on "Exit"
+else
+    press cross
+end
+wait 100
+until cardState == 1 and screens == 1 max 2000
+wait 30
+if fingers == 1
+    finger-lower answer 1                       # "New game", and back
+    until cardState == 5 max 200
+    wait 30
+    finger-lower back
+    until cardState == 1 max 200
+    wait 30
+    finger-lower answer 0
+else
+    press right                                 # the cursor is on "Load" again
+    wait 8
+    press cross
+    until cardState == 5 max 200
+    wait 30
+    press circle
+    until cardState == 1 max 200
+    wait 30
+    press left
+    wait 8
+    press cross
+end
+until cardState == 2 max 200
+wait 30
+shot $name-above.png
+shot-lower $name-slots-lower.png
+if fingers == 1
+    try finger-lower answer 1                   # there is nothing in it
+    wait 10
+    try finger-lower answer 16                  # there is no second card
+    wait 10
+    if cardState != 2
+        fail an empty save has been taken
+    end
+    finger-lower answer 0
+else
+    press right
+    press cross
+    press left
+    press cross
+end
+until cardState == 3 max 200
+wait 30
+shot-lower $name-ask-lower.png
+if fingers == 1
+    finger-lower answer 1                       # no
+else
+    press right
+    press cross
+end
+until cardState == 2 max 200
+wait 20
+if fingers == 1
+    finger-lower answer 0
+    until cardState == 3 max 200
+    wait 20
+    finger-lower answer 0
+else
+    press cross
+    until cardState == 3 max 200
+    wait 20
+    press cross
+end
+wait 4
+shot-lower $name-busy-lower.png
+until start == 0 and changing == 0 and running !& 0x20000000 max 3000
+wait 100
+let money : gameState+0x404:4
+let had = money
+poke gameState+0x404:4 = 1                      # what the save has comes back
+press triangle                                  # the main menu, Options, "Load"
+until running & 4 max 60
+wait 24
+loop 7
+    press down
+    wait 6
+end
+press cross
+wait 24
+loop 9
+    press down
+    wait 6
+end
+press cross
+until screens == 1 max 200
+until cardState == 1 max 2000
+wait 30
+shot-lower $name-options-lower.png
+if fingers == 1
+    finger-lower answer 0
+    until cardState == 2 max 200
+    wait 20
+    finger-lower answer 0
+    until cardState == 3 max 200
+    wait 20
+    finger-lower answer 0
+else
+    press cross
+    until cardState == 2 max 200
+    wait 20
+    press cross
+    until cardState == 3 max 200
+    wait 20
+    press cross
+end
+until screens == 0 max 2000
+until start == 0 and changing == 0 and running !& 0x20000000 max 3000
+wait 100
+if money != had
+    fail the save has not been loaded
+end
+shot $name-end.png
+dump $name.ram
+wait 4
+stop

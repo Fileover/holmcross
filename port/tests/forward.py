@@ -58,6 +58,7 @@ import deck                                         # noqa: E402
 import quickbattle                                  # noqa: E402
 import resolution                                   # noqa: E402
 from deck import CARD, PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import FIELD, SCENES, read          # noqa: E402
 
 OUT = Path('build/port/forward')
@@ -90,7 +91,7 @@ LATE = 0.01                                         # of the blanks: with one la
 def run(title, *options, program=PROGRAM, card=CARD, limit=100, log='sys', env=None, clock=('--fast',)):
     """without a window; gives the log"""
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     done = subprocess.run(['timeout', str(limit), program, '--headless', *clock, '--log=' + log, '--card2=none', '--card1=%s' % copy,
                            *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, **(env or {})))
     copy.unlink()

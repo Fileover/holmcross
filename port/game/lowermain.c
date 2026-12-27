@@ -59,13 +59,14 @@ static s32 Focus( void )
     return -1;
 }
 
-// A whole screen that was opened from the main menu, which itself may have closed: for the buttons, the icons and the windows, the Magic Map, and "Load".
+// A whole screen that was opened from the main menu, which itself may have closed: for the buttons, the icons and the windows, the Magic Map; and wherever it comes from the one that
+// copies and deletes saves.
 static s32 IsScreen( void )
 {
     if ( !( runFlags & RUNF_SCREEN ) || ( runFlags & RUNF_BATTLE ) || screenDepth < 1 ) {
         return 0;
     }
-    return mainMenuRing.state != 0 || screenStack[1] == MSCREEN_MAGIC_MAP || ( screenStack[1] == MSCREEN_CARD_SAVE && saveScreenMode == SAVEMODE_LOAD );
+    return mainMenuRing.state != 0 || screenStack[1] == MSCREEN_MAGIC_MAP || screenStack[screenDepth] == MSCREEN_CARD_FILES;
 }
 
 lowerMainKind_t LowerMain_Kind( void )

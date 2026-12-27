@@ -614,7 +614,8 @@ static s32 Choose( const list_t *of, s32 number )
     return turn.of == MENU_OF_PARTY ? ( isUp ? CURSOR_LEFT : CURSOR_RIGHT ) : isUp ? CURSOR_UP : CURSOR_DOWN;
 }
 
-s32 __wrap_Menu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s32 idx )
+// before.S leads the game's call here.
+s32 LowerMenu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s32 idx )
 {
     list_t  of = { win, count, rows, cols, idx };
     s32     result = CURSOR_NONE;

@@ -13,6 +13,9 @@
 //   the arrows              the same window for the next member
 //   a tool                  whoever has it takes it into their hand and leads. Whoever stays on it reads what it is for, and then nobody leads who did not before
 //   the card beside them    that one leads, with the tool they have
+//   an answer               to a question of the game (lowerask.c): a tap takes it. Whoever stays on it puts the cursor there. Of two crests the first tap tells what they do
+//   "-10" to "+10"          how many. Whoever stays on it goes on
+//   a letter                of a name: it is typed when the finger is lifted, however long it was there
 //   the pad                 while a page is open above that has no other below (lowerpad.c): each of its buttons is that of the controller for as long as a finger is on it
 //   a page of the port's own    a tap on a thing does what a press does there; on a value, takes that; on a save state, puts the cursor there (lowerport.c)
 //   "Menu", "Tools"         on the map: they open the main menu and the game's menu with the tools
@@ -39,6 +42,7 @@
 #define RIM             20                      // of the screen's 1240 dots: 1 mm and a half
 #define SLIP            7                       // of the console's dots, that a finger may move in a tap
 #define RESTED          6                       // vertical blanks without a move: then a list does not run on
+#define AGAIN           6                       // vertical blanks from one to the next, then
 #define OLD             ( 400 * 1000u )         // microseconds: the game stood still meanwhile
 #define CHOSEN          0xFFE070
 
@@ -91,6 +95,7 @@ static struct {
     int             isScrolling;
     int             hasStopped;                 // a list that was still running: it does only that
     int             hasExplained;
+    int             addedAt;                    // vertical blank: whoever stays on "+1" goes on adding
     float           speed;                      // of the list under it, in dots of the screen in a vertical blank
     int             movedAt;
     int             x, y, beganX, beganY;
@@ -104,7 +109,7 @@ static unsigned pressedKeys;                     // of the pad, since somebody l
 
 static int IsMenus( lowerOn_t what )
 {
-    return ( what >= ON_ICON && what <= ON_YES ) || ( what >= ON_PREVIOUS && what <= ON_TOOL );
+    return ( what >= ON_ICON && what <= ON_YES ) || ( what >= ON_PREVIOUS && what <= ON_LETTER );
 }
 
 static int IsPorts( lowerOn_t what )
@@ -135,7 +140,7 @@ static void Down( const lowerSheet_t *to, const lowerPage_t *page, const event_t
     finger.on = Lower_At( page, e->x, e->y );
     isBar = LowerBar_Has( finger.on.what );
     LowerBar_Down( finger.on.what );
-    LowerMenu_Read( &asked );
+    Lower_ReadAsked( &asked );
     finger.which = asked.which;
     finger.line = finger.on.what == ON_LINE ? LowerList_Sum( finger.on.number ) : IsPorts( finger.on.what ) ? LowerPort_Sum( finger.on ) : 0;
     finger.hasStopped = ( page == &lowerPortPage ? LowerPort_Stop() : LowerList_Stop() ) && IsLine( finger.on.what );
@@ -197,51 +202,61 @@ static void LetGo( int held )
     if ( finger.isScrolling ) {
         ( finger.on.what == ON_LINE ? LowerList_LetGo : LowerPort_LetGo )( Clock_HostVBlanks() - finger.movedAt < RESTED ? finger.speed : 0 );
     }
+    if ( finger.on.what == ON_LETTER ) {        // as on any keyboard, however long it was there
+        Lower_Do( DEED_TYPE, n, which );
+        return;
+    }
     if ( held >= TAP_AT_MOST || finger.isScrolling || finger.hasStopped ) {
         return;
     }
     switch ( finger.on.what ) {
     case ON_ICON:
-        LowerMenu_Do( DEED_CONFIRM, n, which );
+        Lower_Do( DEED_CONFIRM, n, which );
         break;
     case ON_LINE:
         if ( LowerList_Sum( n ) == finger.line ) {          // else the list has changed under it
-            LowerMenu_Do( DEED_TAKE, n, which );
+            Lower_Do( DEED_TAKE, n, which );
         }
         break;
     case ON_CARD:
-        LowerMenu_Do( DEED_TAKE, n, which );
+        Lower_Do( DEED_TAKE, n, which );
         break;
     case ON_YES:
-        LowerMenu_Do( DEED_CONFIRM, 0, which );
+        Lower_Do( DEED_CONFIRM, 0, which );
         break;
     case ON_BACK:
-        LowerMenu_Do( DEED_BACK, 0, which );
+        Lower_Do( DEED_BACK, 0, which );
         break;
     case ON_PREVIOUS:
-        LowerMenu_Do( DEED_PREVIOUS, 0, which );
+        Lower_Do( DEED_PREVIOUS, 0, which );
         break;
     case ON_NEXT:
-        LowerMenu_Do( DEED_NEXT, 0, which );
+        Lower_Do( DEED_NEXT, 0, which );
         break;
     case ON_TRADE:
         LowerList_TapTrade();
-        LowerMenu_Do( DEED_TRADE, 0, which );
+        Lower_Do( DEED_TRADE, 0, which );
         break;
     case ON_ORDER:
-        LowerMenu_Do( DEED_ORDER, 0, which );
+        Lower_Do( DEED_ORDER, 0, which );
         break;
     case ON_LAST:
-        LowerMenu_Do( DEED_LAST, 0, which );
+        Lower_Do( DEED_LAST, 0, which );
         break;
     case ON_TOOL:
-        LowerMenu_Do( DEED_TOOL, n, which );
+        Lower_Do( DEED_TOOL, n, which );
+        break;
+    case ON_ANSWER:
+        Lower_Do( DEED_TAKE, n, which );
+        break;
+    case ON_ADD:
+        Lower_Do( DEED_ADD, n, which );
         break;
     case ON_MENU:
-        LowerMenu_Do( DEED_MENU, 0, 0 );
+        Lower_Do( DEED_MENU, 0, 0 );
         break;
     case ON_PARTY:
-        LowerMenu_Do( DEED_PARTY, 0, 0 );
+        Lower_Do( DEED_PARTY, 0, 0 );
         break;
     case ON_SPEED:
     case ON_STATES:
@@ -266,16 +281,22 @@ static void LetGo( int held )
 static void Hold( int held )
 {
     if ( finger.on.what == ON_ICON ) {
-        LowerMenu_Do( held < TAP_AT_MOST ? DEED_POINT : DEED_EXPLAIN, finger.on.number, finger.which );
+        Lower_Do( held < TAP_AT_MOST ? DEED_POINT : DEED_EXPLAIN, finger.on.number, finger.which );
     } else if ( finger.on.what == ON_LINE && held >= TAP_AT_MOST && !finger.isScrolling && !finger.hasExplained ) {
         finger.hasExplained = 1;
-        LowerMenu_Do( DEED_CHOOSE, finger.on.number, finger.which );
+        Lower_Do( DEED_CHOOSE, finger.on.number, finger.which );
+    } else if ( finger.on.what == ON_ANSWER && held >= TAP_AT_MOST && !finger.hasExplained ) {
+        finger.hasExplained = 1;
+        Lower_Do( DEED_CHOOSE, finger.on.number, finger.which );
+    } else if ( finger.on.what == ON_ADD && held >= TAP_AT_MOST && Clock_HostVBlanks() - finger.addedAt >= AGAIN ) {
+        finger.addedAt = Clock_HostVBlanks();
+        Lower_Do( DEED_ADD, finger.on.number, finger.which );
     } else if ( finger.on.what == ON_LAST && held >= TAP_AT_MOST && !finger.hasExplained ) {
         finger.hasExplained = 1;
-        LowerMenu_Do( DEED_LAST, 1, finger.which );
+        Lower_Do( DEED_LAST, 1, finger.which );
     } else if ( finger.on.what == ON_TOOL && held >= TAP_AT_MOST && !finger.hasExplained ) {
         finger.hasExplained = 1;
-        LowerMenu_Do( DEED_TRY, finger.on.number, finger.which );
+        Lower_Do( DEED_TRY, finger.on.number, finger.which );
     } else if ( IsPorts( finger.on.what ) && held >= TAP_AT_MOST && !finger.isScrolling && !finger.hasExplained ) {
         finger.hasExplained = 1;
         LowerPort_Hold( finger.on );
@@ -303,7 +324,7 @@ int LowerTouch_Frame( const lowerSheet_t *whole, const lowerPage_t *page, int is
 
             finger.x = e.x;
             finger.y = e.y;
-            LowerMenu_Read( &asked );
+            Lower_ReadAsked( &asked );
             finger.isDead |= LowerBar_IsDark( finger.on.what ) || ( IsMenus( finger.on.what ) && asked.which != finger.which )
                              || ( IsPorts( finger.on.what ) ? page != &lowerPortPage || !LowerPort_View()
                                   : finger.on.what != ON_KEY && ( ( !Program_IsPlayed() && !LowerBar_Has( finger.on.what ) ) || setMenuOpen || controllerOpen ) );
@@ -319,7 +340,7 @@ int LowerTouch_Frame( const lowerSheet_t *whole, const lowerPage_t *page, int is
             }
         }
     }
-    finger.isDead |= ( finger.on.what == ON_KEY && page != &lowerPadPage ) || ( IsPorts( finger.on.what ) && page != &lowerPortPage );       // it has gone
+    finger.isDead |= ( finger.on.what == ON_KEY && page != &lowerPadPage && page != &lowerTitlePage && page != &lowerAskPage ) || ( IsPorts( finger.on.what ) && page != &lowerPortPage );       // it has gone
     held = Clock_HostVBlanks() - finger.beganAt;
     if ( finger.isDown && !finger.isDead ) {
         Hold( held );

@@ -19,13 +19,14 @@ What it writes goes to build/port/sound/ (never into git): NAME.log and NAME.wav
 import math
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from owncard import own_card
 
 OUT = Path('build/port/sound')
 PROGRAM = os.environ.get('PROGRAM', 'build/port/wildarms')
@@ -58,7 +59,7 @@ def play(title, script, *options, save=YOUNG, limit=100, env=None, **names):
     """runs the game with a script of port/tests/; gives its log"""
     base = OUT / title
     card = base.with_suffix('.mcd')
-    shutil.copy(CARDS / (save[0] + '.mcd'), card)
+    own_card(CARDS / (save[0] + '.mcd'), card)
     names = ''.join(',%s=%s' % item for item in dict(names, slot=save[1]).items())
     done = subprocess.run(['timeout', str(limit), PROGRAM, '--skip-intro', '--card1=%s' % card, '--card2=none',
                            '--log=snd,cd',

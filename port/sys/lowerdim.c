@@ -1,6 +1,6 @@
 // lowerdim.c -- the picture of the field above gets a little less light while the main menu is open on the second screen (user, 2026-12-26): so one sees where to look
 //
-// It goes softly, with a step in each vertical blank, and back the same way. It lasts as long as the main menu or the tools are below, also from page to page and with one of the
+// It goes softly, with a step in each vertical blank, and back the same way. It lasts as long as the main menu, the tools or what the game asks (lowerask.c) are below, also from page to page and with one of the
 // port's own pages over them, for the game's menu goes on being open behind that. A page that has to stay above (screen saver, place of the picture, "Load", the Magic Map)
 // needs the picture, and has it as it is.
 //
@@ -29,7 +29,10 @@ static int IsWanted( void )
         return 0;
     }
     kind = LowerMain_Kind();
-    return kind != MAIN_NONE && kind != MAIN_ABOVE;
+    if ( LowerAsk_IsBlack() ) {                 // the game has made the field black itself, and what is there is to be read
+        return 0;
+    }
+    return ( kind != MAIN_NONE && kind != MAIN_ABOVE ) || LowerAsk_Kind() != ASK_NONE;
 }
 
 void LowerDim_Frame( void )

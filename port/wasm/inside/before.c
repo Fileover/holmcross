@@ -5,9 +5,13 @@
 // that (port/wasm.mk). What each of them is for stands in before.S.
 #include "common.h"
 #include "main/main.h"
+#include "main/fld_script.h"
+#include "main/menu_screen.h"
+#include "../../game/lowerask.h"
 #include "../../game/sides.h"
 
 #define MARKS           256
+#define FRAMES          12
 #define WISH_KEPT       60              // frames
 
 s32 Btl_StateRewards( btlCtx_t *ctx );             // the game knows it by a table only
@@ -36,10 +40,15 @@ REAL( Menu_DrawText );
 REAL( Menu_LoadText );
 REAL( Menu_DrawTextLines );
 REAL( Sys_VSprintf );
+REAL( Menu_DrawPanel );
+REAL( Menu_OpenTextBox );
+REAL( Menu_ScreenInput );
+REAL( Fld_RunScript );
 
 extern int      stageOn, windowsNoted, sidesRunning, wipeRunning, wipeQuick, itemFix, largeMap, mapAsked, idleInMenus, idleMoving, idleDrawing, wordsOn;
 extern int      encounterRate, expRate, gellaRate;
 extern s32      *const windowFrames;
+extern const menuPanel_t    *windowFrameOf[2][FRAMES];
 
 void Sides_Frame( u_long **ot, s32 buf );
 void Sides_FirstPicture( fldAnim_t *anim );
@@ -56,6 +65,7 @@ s32  Words_DrawText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
 s32  Words_LoadText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
 s32  Words_DrawTextLines( s32 flags );
 char *Words_VSprintf( char *dst, char *fmt, va_list args );
+s32  LowerMenu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s32 idx );
 
 windowMark_t    windowMarks[MARKS];
 int             windowMarkCount;
@@ -221,6 +231,9 @@ void __wrap_Fld_AddQuadLists( u_long **ot, s32 buf )
 
 void __wrap_Menu_TypeText( void )
 {
+    if ( lowerTakes ) {
+        LowerAsk_BeforeText();
+    }
     if ( wordsOn ) {
         Words_TypeText();
     } else {
@@ -246,4 +259,40 @@ s32 __wrap_Menu_DrawTextLines( s32 flags )
 char *__wrap_Sys_VSprintf( char *dst, char *fmt, va_list args )
 {
     return wordsOn ? Words_VSprintf( dst, fmt, args ) : __real_Sys_VSprintf( dst, fmt, args );
+}
+
+/* ===== What the game asks, on the second screen (port/game/lowerask.c) ===== */
+
+void __wrap_Menu_DrawPanel( menuPanel_t *panel, u_long *ot, s32 buf, s32 depth )
+{
+    if ( *windowFrames < FRAMES ) {
+        windowFrameOf[buf][*windowFrames] = panel;
+    }
+    __real_Menu_DrawPanel( panel, ot, buf, depth );
+}
+
+void __wrap_Menu_OpenTextBox( menuTextBox_t *box, char *str, RECT *rect, s32 color )
+{
+    lowerSaid = str;
+    __real_Menu_OpenTextBox( box, str, rect, color );
+}
+
+s32 __wrap_Menu_ScreenInput( s32 pad )
+{
+    return lowerTakes && LowerAsk_BeforeInput() ? LowerAsk_ScreenInput( pad ) : __real_Menu_ScreenInput( pad );
+}
+
+s32 __wrap_Fld_RunScript( s32 pad )
+{
+    return lowerTakes && LowerAsk_BeforeScript() ? LowerAsk_RunScript( pad ) : __real_Fld_RunScript( pad );
+}
+
+s32 __wrap_Menu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s32 idx )
+{
+    if ( lowerHasLine ) {
+        moveArgs_t of = { win, count, rows, cols };
+
+        LowerAsk_BeforeCursor( &of );
+    }
+    return LowerMenu_MoveCursor( win, count, rows, cols, idx );
 }

@@ -29,6 +29,8 @@ extern menuPanel_t  figureMark;         // stands for the marks over the figures
 extern menuPanel_t  helpMark;           // and for the line of help (Menu_DrawHelp)
 extern int          windowsInMiddle;    // port/sys/stage.c
 s32 *const      windowFrames = &panelPrimCount;     // for port/sys/before.S, which knows no names of the console's memory
+// Whose each frame of panelPrims is, from before.S: the game draws some of them only after it has begun another window.
+const menuPanel_t   *windowFrameOf[2][12] = { { NULL } };
 static int      current = -1;           // the mark the packets that come now belong to; -1: none
 
 static s32 IsIn( const void *p, const void *from, u32 size )
@@ -116,6 +118,30 @@ const menuPanel_t *Windows_PanelOf( const unsigned long *word )
         }
     }
     return current >= 0 ? windowMarks[current].panel : NULL;
+}
+
+const menuPanel_t *Windows_FrameOf( const unsigned long *word )
+{
+    s32 buf;
+
+    for ( buf = 0; buf < 2; buf++ ) {
+        if ( IsIn( word, panelPrims[buf], sizeof( panelPrims[buf] ) ) ) {
+            return windowFrameOf[buf][( (u32)word - (u32)panelPrims[buf] ) / sizeof( menuPanelPrims_t )];
+        }
+    }
+    return NULL;
+}
+
+s32 Windows_IsOfBox( const unsigned long *word )
+{
+    s32 i;
+
+    for ( i = 0; i < textBoxCount; i++ ) {
+        if ( IsIn( word, textBoxList[i]->lines[0].prims[0], 2 * textBoxList[i]->lineCount * sizeof( menuGlyphPrim_t ) ) ) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 s32 Windows_IsHelp( const menuPanel_t *panel )

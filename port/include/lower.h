@@ -100,6 +100,8 @@ typedef enum {
     DEED_LAST,                                  // take what this member has used last; number 1: only the cursor goes there
     DEED_TOOL,                                  // number: the member * LOWER_TOOLS and the tool, or behind the tools: the one they have. That one is to lead
     DEED_TRY,                                   // the same, but nobody is to lead: one reads what the tool is for
+    DEED_ADD,                                   // to how many it is to be: number 0 to 3, ten less, one less, one more, ten more. In a name: the last letter away, one place back, one on
+    DEED_TYPE,                                  // a letter of a name; from LOWER_KEYS on: the next one goes to that place of it
     DEED_MENU,                                  // on a map: the main menu, whichever button opens it,
     DEED_PARTY                                  // and the party menu with the tools
 } lowerDeed_t;
@@ -117,7 +119,10 @@ typedef enum {
     LIST_WAYS,                                  // the field's two ways with the items: use and trade, or arrange
     LIST_OPTIONS,                               // the game's Options, with the port's lines in it
     LIST_CHOICES,                               // one of its pages
-    LIST_PLACES                                 // the places for the spell Teleport
+    LIST_PLACES,                                // the places for the spell Teleport
+    LIST_BUY, LIST_SELL,                        // of a shop,
+    LIST_UPGRADE,                               // the smith: which ARM,
+    LIST_KNOWN                                  // and the Magic Guild: which spell
 } lowerListKind_t;
 
 // One of the game's small pictures: a piece of a sheet of 16 colours. page: where that begins in video memory, across. w 0: none
@@ -152,6 +157,7 @@ typedef struct {
     int             isLast;                     // of the one with the cursor
     lowerMember_t   who;                        // whose turn it is, or whom it is about
     char            title[LOWER_HELP];          // instead of that, when it is about all of them
+    char            beside[LOWER_NAME];         // that title: the money, where something is bought or sold
     char            help[LOWER_HELP];           // of the one with the cursor
     char            order[16];                  // in which it is; empty: this list has only one
     int             hasLast, lastRow, isOnLast; // it has a place for what was used last; the row of that, -1: nothing yet; and the cursor has come to it there
@@ -167,6 +173,8 @@ typedef struct {
         lowerSprite_t   label;
         char            text[LOWER_NAME], next[8];      // next: with the one under the cursor, when that is another value
         int             isBetter, look;
+        char            more[LOWER_NAME];       // LIST_BUY: whether that one can wear it
+        int             isGrey;
     } notes[LOWER_NOTES];
 } lowerNotes_t;
 
@@ -240,7 +248,7 @@ typedef struct {
     int             count, chosen;
     char            help[LOWER_HELP];
     struct {
-        int             member;                 // of the game's windows, for LowerMenu_Do
+        int             member;                 // of the game's windows, for Lower_Do
         lowerMember_t   who;
         int             isThere;                // in the party, else elsewhere: then where
         int             isRefused;              // to lead
@@ -263,6 +271,83 @@ int  LowerMain_ReadPlaceName( int *x, int *y, int *w );
 void LowerMain_Read( lowerMain_t *to );
 void LowerMain_ReadStatus( lowerStatus_t *to );
 void LowerMain_ReadTools( lowerTools_t *to );
+
+/* ===== What else the game asks (port/game/lowerask.c): in the shops, and in the middle of a talk ===== */
+
+typedef enum {
+    ASK_NONE,                                   // nothing, or it is above
+    ASK_LIST,                                   // a list, which lowerlist.c's page shows
+    ASK_COUNT,                                  // how many of something
+    ASK_CHOICES,                                // one of up to four answers
+    ASK_CRESTS,                                 // the Magic Guild: which two crests make the spell
+    ASK_NAME,                                   // the letters of a name
+    ASK_SAVES                                   // which save
+} lowerAskKind_t;
+
+#define LOWER_TEXT      200
+#define LOWER_ANSWERS   4
+#define LOWER_CRESTS    4
+#define LOWER_STATS     8
+#define LOWER_SAVES     15                      // on a card
+#define LOWER_KEYS      90                      // of ASK_NAME: the letters,
+#define LOWER_KEY_COLS  15                      // so many in a row,
+#define LOWER_KEY_LEFT  3                       // and the columns of the buttons below them, in the row after the last one
+
+typedef struct {
+    char            name[LOWER_NAME];
+    int             look;
+    int             canWear, wears;
+    short           now[LOWER_STATS], next[LOWER_STATS];        // its values without and with the thing
+} lowerWearer_t;
+
+typedef struct {
+    int             state;                      // 1: a save; 0: free; less: something else, or it cannot be read
+    int             isGrey;                     // the game would refuse it
+    char            name[LOWER_NAME], place[LOWER_HELP];
+    int             hours, minutes;
+    int             looks[PARTY_MOST], levels[PARTY_MOST];      // -1: nobody
+} lowerSave_t;
+
+typedef struct {
+    lowerAskKind_t  kind;
+    int             which;                      // another number for each question
+    int             isReady;                    // else it is not asked yet, or not any more: the game is still talking
+    int             canGoBack, canGoOn;         // on: the game waits for a button before it goes on talking
+    char            title[LOWER_HELP];
+    char            text[LOWER_TEXT];           // what the game says
+    char            beside[LOWER_NAME];         // the title: the money, when the game shows it there
+    int             count, chosen;              // the answers
+    int             isAcross;                   // they stand beside each other
+    lowerOption_t   answers[LOWER_ANSWERS];
+    lowerOption_t   thing;                      // what it is about
+    // ASK_COUNT
+    int             amount, sum, have;
+    int             isSelling, isGear, members;
+    lowerSprite_t   slot, stats[LOWER_STATS];
+    lowerWearer_t   wearers[PARTY_MOST];
+    // ASK_CRESTS
+    int             row, col;
+    lowerSprite_t   crests[LOWER_CRESTS];
+    char            crestNames[LOWER_CRESTS][8];
+    int             isKnown[LOWER_CRESTS][LOWER_CRESTS];
+    // ASK_NAME, with row and col for the cursor; `answers` has nothing
+    char            keys[LOWER_KEYS + 1], typed[LOWER_NAME];
+    int             most, at, look;             // how long the name can be, where the next letter goes, and whose it is; -1: nobody's
+    // ASK_SAVES, and with hasSave the questions about the one that is chosen
+    int             hasSave, number;
+    lowerSave_t     save;
+    int             card, hasCard[2];           // DEED_TAKE from LOWER_SAVES on: the other card
+    lowerSave_t     saves[LOWER_SAVES];
+} lowerAsk_t;
+
+lowerAskKind_t LowerAsk_Kind( void );
+int  LowerAsk_IsBlack( void );                  // above is nothing of the field: a name or the saves
+int  LowerAsk_IsBetween( void );                // it asks nothing, but somebody is still talking: perhaps the next question comes at once
+void LowerAsk_Read( lowerAsk_t *to );
+
+// Whoever asks, one of the menus (LowerMenu_Read, LowerMenu_Do) or the game elsewhere: for the pages and a finger.
+void Lower_ReadAsked( lowerAsked_t *to );
+void Lower_Do( lowerDeed_t deed, int number, int which );
 
 // port/sys/lower.c, for port/psyq/ and port/game/
 enum { TAKES_BATTLE = 1, TAKES_MENU = 2 };       // the menu of a battle, with the party's names and HP; the main menu

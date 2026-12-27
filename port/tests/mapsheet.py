@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
 from deck import CARD, PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import FIELD, read, write           # noqa: E402
 
 OUT = Path('build/port/minimap/rooms')
@@ -40,7 +41,7 @@ def visit(item):
     number, (x, z, d) = item
     name = OUT / ('m%03d' % number)
     card = name.with_suffix('.mcd')
-    shutil.copy(CARD, card)
+    own_card(CARD, card)
     limited = ['sh', '-c', 'ulimit -f %d; exec "$@"' % (LARGEST * 2), 'sh', 'timeout', '100']       # in blocks of 512 bytes
     play = 'port/tests/minimap/visit.play,slot=%s,name=%s,size=8,toMap=%d,toX=%d,toZ=%d,toDir=%d' % (FIELD, name, number, x, z, d)
     done = subprocess.run([*limited, PROGRAM, '--skip-intro', '--headless', '--fast', '--card2=none', '--card1=%s' % card,

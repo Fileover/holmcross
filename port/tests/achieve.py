@@ -42,6 +42,7 @@ sys.path[:0] = ['port/tests', 'port/tools']
 import deck                                         # noqa: E402
 from deck import CARD, PROGRAM                # noqa: E402
 from achieve_server import ACHIEVEMENTS, NAME, PASSWORD, TOKEN, Server      # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/achieve')
 STAND_IN = os.path.abspath('port/tests/achieve')    # its "curl"
@@ -133,7 +134,7 @@ def run(title, script, *options, server=None, settings=None, slot=2, limit=60, o
     """a run without a window, by the fast clock, in which every answer is waited for; gives its log"""
     play, notes, card = (OUT / (title + end) for end in ('.play', '.curl', '.mcd'))
     notes.unlink(missing_ok=True)
-    shutil.copy(CARD, card)
+    own_card(CARD, card)
     play.write_text(BEGIN + gella(5) + script + 'stop\n')
     command = ['timeout', str(limit), *program, '--headless', '--fast', '--skip-intro', '--log=sys,pad,card', '--card1=%s' % card, '--card2=none',
                '--play=%s,slot=%d,name=%s' % (play, slot, OUT / title)]

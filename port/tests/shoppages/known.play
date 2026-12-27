@@ -1,0 +1,30 @@
+# known.play -- the list of the spells: the third one is to be dissolved, and then not
+include port/tests/shoppages/town.play
+script 0x80154E91
+mash cross 30 until screens != 0 max 900
+wait 60
+if fingers == 1
+    finger-lower answer 1
+else
+    press down
+    press cross
+end
+wait 90
+shot-lower $name-list-lower.png
+if fingers == 1
+    finger-lower line 2
+else
+    press down
+    press cross
+end
+wait 90
+show scriptBlock+12:4 line
+shot-lower $name-sure-lower.png
+if fingers == 1
+    finger-lower answer 1                       # no
+else
+    press down
+    press cross
+end
+wait 60
+include port/tests/shoppages/end.play
