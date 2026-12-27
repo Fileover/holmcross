@@ -160,7 +160,7 @@ FUNCTION( __wrap_Btl_DrawLineSets )
 // Fld_StepEncounters(), a frame of the way to the next battle, and Btl_StateRewards( ctx ), what a won battle gives: port/game/rates.c, but
 // not at the original's rates. These are their places in the lists of settings.c.
 #define USUAL_ENCOUNTERS    3
-#define USUAL_REWARD        1
+#define USUAL_REWARD        2
 
 FUNCTION( __wrap_Fld_StepEncounters )
         cmpl    $USUAL_ENCOUNTERS, NAME( encounterRate )

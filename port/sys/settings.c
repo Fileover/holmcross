@@ -30,7 +30,7 @@
 /* ===== The options ===== */
 
 int                     quickWipe, itemFix, sixty, idleInMenus, sortLists, listOrders[ORDERS_LISTS];
-int                     encounterRate = 3, expRate = 1, gellaRate = 1;      // the original's; port/sys/before.S knows these numbers too
+int                     encounterRate = 3, expRate = 2, gellaRate = 2;      // the original's; port/sys/before.S knows these numbers too
 
 // Each list of choices is in the order of the variable's values: 0, 1, ...
 static const choice_t screens[] = {
@@ -128,11 +128,11 @@ static const choice_t encounterRates[] = {
     { "original", "Original", "--encounters=original" }, { "3/2", "1.5x", "--encounters=3/2" }, { "2", "2x", "--encounters=2" }, {}
 };
 static const choice_t expRates[] = {
-    { "1/2", "0.5x", "--exp=1/2" }, { "original", "Original", "--exp=original" }, { "3/2", "1.5x", "--exp=3/2" }, { "2", "2x", "--exp=2" },
+    { "off", "Off", "--exp=off" }, { "1/2", "0.5x", "--exp=1/2" }, { "original", "Original", "--exp=original" }, { "3/2", "1.5x", "--exp=3/2" }, { "2", "2x", "--exp=2" },
     { "3", "3x", "--exp=3" }, {}
 };
 static const choice_t gellaRates[] = {
-    { "1/2", "0.5x", "--gella=1/2" }, { "original", "Original", "--gella=original" }, { "3/2", "1.5x", "--gella=3/2" },
+    { "off", "Off", "--gella=off" }, { "1/2", "0.5x", "--gella=1/2" }, { "original", "Original", "--gella=original" }, { "3/2", "1.5x", "--gella=3/2" },
     { "2", "2x", "--gella=2" }, { "3", "3x", "--gella=3" }, {}
 };
 static const choice_t battleSpeeds[] = {
