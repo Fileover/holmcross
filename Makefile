@@ -248,9 +248,10 @@ check: all
 #   make maps [M=cdstg005] [A="-c"]  readable listings of the map data in CDSTG.BIN (tables, scripts, texts)
 #                                  into build/maps/, never committed; A="-c": only the checks, coverage and
 #                                  round trip (tools/src/mapdump.c, reports/mapdata.md)
+#   make euaddr [A="-u -c"]        the names of port/names.txt in the EU release (reports/eu-port.md)
 HOSTCC     := gcc
 HOSTCFLAGS := -O2 -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare
-TOOL_MAINS := fdiff rulecheck progress dmpsx twins twinport eucheck isoextract why equiv mapdump
+TOOL_MAINS := fdiff rulecheck progress dmpsx twins twinport eucheck isoextract why equiv mapdump euaddr
 TOOL_LIB   := $(filter-out $(TOOL_MAINS:%=tools/src/%.c),$(wildcard tools/src/*.c))
 
 build/tools/%: tools/src/%.c $(TOOL_LIB) tools/src/common.h
@@ -312,6 +313,13 @@ equiv: build/tools/equiv build/tools/dmpsx blobs
 	  || echo "equiv: some objects did not compile (build/equiv-compile.log)"; \
 	  build/tools/equiv $(foreach m,$(M),-m $(m)) $(if $(V),-v) $(A) $(F)
 
+# make euaddr [A="-u -c"]: where the names of port/names.txt are in the EU release (tools/src/euaddr.c,
+# tools/eunames.py, reports/eu-port.md). Writes build/eu-names.txt, names and addresses only.
+euaddr: build/tools/euaddr
+	@$(MAKE) --no-print-directory eucheck >build/eucheck.txt
+	@build/tools/euaddr $(foreach m,$(MODULES),-m $(m)) >build/euaddr.txt
+	@python3 tools/eunames.py -o build/eu-names.txt $(A)
+
 # The EU compiler for an image that predates it (decompals/old-gcc, as in docker/Dockerfile).
 build/cc/%/cc1:
 	mkdir -p $(dir $@)
@@ -324,4 +332,4 @@ clean:
 maps: build/tools/mapdump blobs
 	build/tools/mapdump $(A) $(M)
 
-.PHONY: all blobs blobs-eu split check clean tools diff rules progress drafts twins twinport eucheck eu-objs why equiv maps
+.PHONY: all blobs blobs-eu split check clean tools diff rules progress drafts twins twinport eucheck eu-objs why equiv maps euaddr
