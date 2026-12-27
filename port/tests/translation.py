@@ -13,6 +13,15 @@ Most is done with one made of that disc, on which every text has accents, so let
                 shows what has to be seen, to the dot
     talk        texts of the maps from the turned disc, on all their pages, as when a script of ours says them; a quarter of their lines is longer than here
     menus       pages of the main menu and a battle with its messages, from the turned disc, as in the turned American program
+    states      save states from the middle of a text and from a menu, kept and taken with the turned disc and without, in all four ways; nothing of the disc is in them
+    course      a map, a conversation, the menus, a battle and a save by the same player with the English disc, the one with accents and none: party, goods and card are the same
+    mod         a mod's words with the turned disc: sheet-mod.png, to look at
+    gone        the disc is chosen in the menu, disappears, and is there again: sheet-gone.png
+    before      BEFORE=FILE, a program from before all this: without the setting its memory, pictures and card, to the byte
+    wasm        some of it with the 64-bit program for Linux; and
+    windows     with the one for Windows, in the image wildarms-wine
+    below       the second screen's pages with the disc with accents: sheet-below.png, to look at
+    look        pictures of the scenes with each disc: sheet-look-NAME.png, to look at. SCENES="inn tools" picks some
 """
 import os
 import re
@@ -151,8 +160,8 @@ def shop(at, *keys, talk=True):
 
 SCENES = dict(
     items=menu(0, 'cross', 'cross', 'circle circle right cross'), skills=menu(1, 'cross', 'circle right cross', 'cross', 'circle right cross', 'cross'),
-    equip=menu(2, 'cross', 'cross'), auto=menu(3, 'cross'), status=menu(4, 'cross', 'cross'), tools=menu(5, 'cross', 'cross'),
-    options=menu(6, 'down', 'down', 'cross', 'down'),
+    equip=menu(2, 'cross', 'cross'), auto=menu(3, 'cross'), status=menu(4, 'cross', 'cross'), options=menu(7, 'down', 'down', 'cross', 'down'),
+    tools='wait 60\npress start\nwait 60\nshot $name-0.png\npress down\nwait 30\nshot $name-1.png\npress right\nwait 6\npress down\nwait 30\nshot $name-2.png\n',
     fight=words.FIGHT, use=words.USE,
     buy=shop(0x80154EA0, 'cross', 'down down cross', 'cross'), gear=shop(0x80154EAF, 'cross', 'down down cross', 'cross', talk=False),
     guild=shop(0x80154E91, 'cross', 'down cross', 'down right right'), smith=shop(0x8015700D, 'down cross', 'cross'), inn=shop(0x80154EBF, 'cross', talk=False),

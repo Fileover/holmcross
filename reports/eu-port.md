@@ -201,11 +201,11 @@ S: some hundred lines. M: like `words.c` with `modwords.c` (900 lines and tests)
 
 | | lane | size | done when |
 |---|---|---|---|
-| 1 | read a second disc: know the five by their program's name, read tables and scripts, pair them, and **print counts only** (`--check-language`) | M | EN pairs whole; a player with a French disc can send the counts |
-| 2 | texts by place through `words.c`, one-byte letters, the font | M | the game plays with EN's texts and letters; US pictures equal without it |
+| 1 (done) | read a second disc: know the five by their program's name, read tables and scripts, pair them, and **print counts only** (`--check-language`) | M | EN pairs whole; a player with a French disc can send the counts |
+| 2 (done) | texts by place through `words.c`, one-byte letters, the font | M | the game plays with EN's texts and letters; US pictures equal without it |
 | 3 | menus: the menu's font, labels, windows, fixed widths, card screens | L | every window looked at |
 | 4 | pictures (title, card and name screens) and the words in the C | S | |
-| 5 | names in the port's own lists, maps and second screen; settings page | M | |
+| 5 (done with 2) | names in the port's own lists, maps and second screen; settings page | M | |
 | 6 | each real disc: all counts, all windows, longest texts | M each | |
 
 Lane 1 is worth doing alone and first: it settles the largest unknown for each language without anybody sending a disc or a text.

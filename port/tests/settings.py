@@ -280,7 +280,7 @@ def file_order():
                    smallmap='--small-map=off', largemap='--large-map=off', earlyworldmap='--no-early-world-map', worldonmap='--world-on-map=whole', maplook='--map-look=tiles',
                    maprooms='--map-rooms=seen', mapchests='--no-map-chests', mapcount='--no-map-count', mapplaces='--map-places',
                    mapcontents='--no-map-contents', mappeople='--no-map-people', mapshops='--no-map-shops', maptrail='--no-map-trail', mapdark='--no-map-dark', keyboard='--no-keyboard',
-                   achievements='--no-achievements')
+                   achievements='--no-achievements', language='--language=original')
     found = in_effect(run('file_order', *options.values(), settings=path))
     assert found == dict(DEFAULTS, volume=9, start=1), found
     assert in_effect(run('file_order-look', '--map-look=dark', settings=path))['maplook'] == 0, 'the look that is no more'

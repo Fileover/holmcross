@@ -132,6 +132,7 @@ the opening film, the title. Options, most of them for tests:
 | `--list-music`, `--list-music=FOLDER` | names every piece of music on the disc, with its length, where it repeats and where it is heard, and ends; with a folder it writes each there as a WAV file, see "Music of your own" |
 | `--new-mod=NAME` | makes a mod to begin with in the folder, and ends: `MODDING.md` |
 | `--disc-files=FOLDER` | writes the files of the disc there, but for films and speech, with `places.txt`: where the numbers of items, monsters and chests are, for who makes a patch; and ends |
+| `--language=L` | `original` (the default), `english`, `french`, `german`, `italian` or `spanish`: the game's texts from a European disc of the player's own, see "Another language" |
 | `--check-language`, `--check-language=FILE` | says in counts how well the texts of a European disc of the game fit beside the American ones, and ends; no word of either is in it. Without `FILE` it looks for the disc beside the American one, where the port looks for that, and among the mods, see "Another language" |
 | `--mod-music=MOD:FOLDER` | writes all music that a mod takes from the disc of another game as WAV files to the folder, with `list.txt`, and ends: see "Music of Wild Arms 2" |
 | `--sixty` | battles show 60 pictures a second, one between every two of the game's (`--no-sixty`, the default), see "Battles at 60 pictures a second" |
@@ -736,6 +737,7 @@ The menu writes a factor as 1.5x (user, 2026-12-26; 2/3 and 4/3 as 0.67x and 1.3
 | | 255 item fix | `itemfix = off` or `on` | off: the trick works |
 | | Fast forward | `forward = off`, `2`, `3` or `4` | off: its button works in battles only |
 | | Boot | `start = intro` or `saves` | intro |
+| | Language | `language = original`, `english`, `french`, `german`, `italian` or `spanish` | original: the American disc's texts. Another one can only be chosen while its disc is there |
 | | *RetroAchievements* | `achievements = off` or `on`, on a page of its own with who is logged in, see "RetroAchievements" | off |
 | | *Mods* | in `mods.txt`, on a page of its own, see "Mods" | a new one on |
 | | All defaults | | of all parts, the achievements off too, and every mod off; press it twice |
@@ -2290,11 +2292,16 @@ The repeat is the tunes' own. A round begins with the echo of what came before, 
 
 ## Another language
 
-So far the port only looks: nothing in the game changes yet. `port/sys/language.c` finds, for each text of the American disc, the one that stands for it on a European disc
-of the player's own, and `--check-language` (`port/sys/languagecheck.c`) prints how well that goes. What comes after it, and why this way: `reports/eu-port.md`, section 9.
+With a European disc of the game beside the American one, the game shows that disc's texts, in that disc's letters: Settings, "Language". All else stays the American game, and without the
+setting nothing changes, in the picture and in the memory. The five releases are known by the name of their program, whatever the file is called; the `.bin` lies in one of the places where the
+American one may lie, or in the folder of the mods. What comes after this, and why this way: `reports/eu-port.md`, section 9.
 
 **Only the English European disc (SCES-00321) has been tried.** The French, German, Italian and Spanish ones (SCES-01171 to SCES-01174) are known by what they are said to start, and have never been
 here. The report says so to whoever has one, and asks for it: it holds only counts, codes, numbers of maps and our names of tables, no text and no path.
+
+### Which text stands for which
+
+`port/sys/language.c` finds, for each text of the American disc, the one that stands for it on the other, and `--check-language` (`port/sys/languagecheck.c`) prints how well that goes.
 
 - **Where the tables are** the disc says itself; no address of another disc is in our sources. In the data of `WILDARMS.EXE` a word with its own address stands before every object. How many
   addresses stand behind each of these marks, and how far it is to the next, is much the same on two discs. The two rows of marks are laid beside each other, and a place is found from the mark
@@ -2311,6 +2318,28 @@ here. The report says so to whoever has one, and asks for it: it holds only coun
   are paired by order, 8591 are the same; in 116 of 127 maps no command differs. The font has 224 letters.
 - **Time**, on a PC: the tables 1 ms, all maps 45 ms, the longest map 1 ms, in the 64-bit program 60 ms in all; reading them included, from memory and not from a card.
 - **Left out:** texts within the programs of the maps 005, 036, 051 and 057 and in the game's code, letters in pictures, and the letters one can choose a name from. An image in a `.zip` has to be unpacked.
+
+### How they get into the game
+
+`port/sys/languagedisc.c` finds and opens the disc, `translation.c` gives the text and the letters, and `port/game/words.c` puts them in, the way that the words of a mod go ("Other words in the texts").
+
+- *Nothing of the other disc is in the game's memory.* Its text is there for as long as the call lasts that draws it. A text box that types keeps its place in the American text, and the place in the other one is made
+  of it in every frame: the commands of both are laid beside each other, and between two of them the letters are shared out evenly. So saves and save states work with either language, and in the original.
+- *A text is known by its address*, and what is there has to be the American disc's, byte for byte. A name that the player gave is not, so it stays; one that was never changed is shown as the other disc has it.
+- *A mod's words* are put into the other disc's text where it has them. Where it does not, but the American text does, that one is shown with the mod's words.
+- *Letters.* A byte is one letter there, 0x20 to 0xFF. A text box draws each from the picture that its disc has of it. Printed texts take theirs from the video memory; the bytes 0x80 to 0xFF get their pictures over those rows
+  of the American font there, once such a text is printed, and a save state keeps the American rows.
+  Numbers and given names within a text of the other disc have its letters too, which stand a dot lower than ours. A name on its own that the player gave has the American ones.
+- *Commands* are the other text's own: its lines, waits and choices count. A longer page is typed to its end, and takes longer.
+- *Room.* A picture of the game can have 500 letters. What a translation needs beyond the American text is counted, and if too few are left, the American text stays. That is so too for a printed text or a name
+  that is longer than its place: names may be as long as the longest American one of their table.
+- *The port's own places* have it as well: the lists, shops, conversations and battles of the second screen, the names on the maps, what is in a chest, the order by name.
+
+**What still is American** (lanes 3 and 4 there): the screens of the memory card, of the editors and for names (all of `UT0.OVR`), the Magic Guild's column of spells, whatever is longer than its place,
+the words in the game's code and in the programs of the four maps above, and those in pictures.
+
+`port/tests/translation.py` tests all this with two discs made from the English one: on one every text has accents and most are longer, on the other the vowels are changed, and the same change as a patch of the American
+disc shows what has to be seen, to the dot.
 
 ## Maps for the player
 
@@ -2728,6 +2757,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `modoptions.py` | what a mod lets the player choose: the page, each choice at once or at the next start, kept by name in a new version, a new mod on by itself, a `.zip` like a folder, the mistakes in `mod.txt` with their lines, the four mods of `port/mods/` |
 | `words.py` | other words in the texts: the rules with 20 000 texts, the box and the menus in pictures, save states with and without the mod in all four ways, every place where the game says the two words of `translation-fixed`; `windows` and `wasm` for the other two programs |
 | `language.py` | the texts of a European disc beside the American ones: every text of the English one has its partner; discs made of it with longer texts, and texts and commands more and gone; no text in the report; wrong, cut and damaged discs, two thousand of them under the compiler's guards; the 64-bit programs. Needs that disc (`LANGUAGE_DISC=FILE`), else it leaves most out and says so; `language_make.c` makes the maps |
+| `translation.py` | the game with a European disc's texts: conversations of the maps on all their pages, the main menu, shops and battles, to the dot; save states and saves in all four ways and in the program from before; the same course of play; a mod's words with it; a disc that disappears; without it, all as before (`BEFORE=FILE`); `wasm` and `windows` for the other two programs, `below` and `look` make pictures for eyes. Needs that disc like `language.py`; some minutes with `JOBS=5` |
 | `modding.py` | `MODDING.md`: every example, line, command and message on the page as it stands there; two minutes |
 | `music.py` | a mod's own music, with sound files made by the test: sample for sample over the seams, fades, tracks, a battle, the game's course the same with it and without, states either way, lists with faults, damaged files by the thousand, the page, the device; `windows` and `wasm` for the other two programs. Needs the image `wildarms-test` |
 | `othermusic.py` | music from another game's disc, with tiny discs made by the test: pitch, length, seams, packed tunes, recorded sound, images in a `.zip`, damaged discs by the thousand; with the real disc (`WA2=FILE`) every piece of the mod. `windows` and `wasm` for the other two programs |
@@ -2813,7 +2843,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
   `middle.c` draws the picture between two of a battle's and `between.c` knows where its corners were before, `film.c` and `libpress.c` show the films.
 - `port/sys/`: memory map, start, the change of programs (`program.c`), disc, overlays, clock, input, log, crash report, NULL (`lowmem.c`), pictures and PNG
   files (`screen.c`), the finer picture (`fine.c`), shapes that wait to be drawn (`laid.c`), work shared out over the cores (`rows.c`), the wider one (`stage.c`, and `before.S`, which gets in before a few functions of the game), the window (`window.c`), an old television's glass over it (`crt.c`), the memory cards' images (`card.c`), files written so that nothing is lost (`files.c`), save states (`state.c`, their files `statefile.c`, packed by `pack.c`, their page `statemenu.c`, quick save and quick load `quicksave.c`), the
-  settings (`settings.c`) and their menu (`setmenu.c`, drawn with `menudraw.c`), another language's disc (`language.c`, `languagecheck.c`), the line on the title and at the saves (`startline.c`), the player's buttons for the game's actions and what they are on the port's pages (`actions.c`), RetroAchievements (`achieve.c`, its page `achievemenu.c` with the drawn keyboard `typing.c`, its messages `achievemessage.c`, the questions `net.c` and `http.c`), the mods (`mods.c`, the page of all `modmenu.c` and that of one `modpage.c`, `mod.txt` in `modtext.c`, what is in one `modcontent.c`, its folder or `.zip` `modfiles.c` with `zipfile.c` and `inflate.c`, whether it can work `modcheck.c`, the readers `modppf.c`, `modips.c`, `modvcdiff.c` and `unxz.c`, `layer.c`, which `disc.c` reads through, what is made from another disc `modmade.c`, other words in `modwords.c`, and for makers `modmaker.c` with `--new-mod` and `discfiles.c` with `--disc-files`), the button symbols (`buttons.c`, their drawings in `buttonart.c`), fast forward (`forward.c`), the speed of battles (`battlespeed.c`), random battles off and on (`encounters.c`), a stretch of the game that is not shown (`rush.c`), holding the game for the port's own screens (`pause.c`), the bars for the enemies' HP and the marks of their weaknesses (`hpbars.c`, the drawings in `weakmarks.c`), the maps for the player (`minimap.c`, the small one and when a large one opens; `largemap.c`, that of a room, `maprooms.c`, of all rooms, whose places are from `roomplan.c`, and `mapworld.c`, of the world, all three on `mappage.c`; all drawn by `mapdraw.c`; `maplabels.c`, the names on them; `mapshops.c`, the symbols for shops and inns; `maplegend.c`, the legend; `seen.c`, what has been seen, and its file; `trail.c`, the last steps; `mapsheet.c` writes them to files), the scripted player (`play.c`), the
+  settings (`settings.c`) and their menu (`setmenu.c`, drawn with `menudraw.c`), another language's disc (`languagedisc.c`, which text stands for which `language.c`, its counts `languagecheck.c`, its texts and letters in the game `translation.c`), the line on the title and at the saves (`startline.c`), the player's buttons for the game's actions and what they are on the port's pages (`actions.c`), RetroAchievements (`achieve.c`, its page `achievemenu.c` with the drawn keyboard `typing.c`, its messages `achievemessage.c`, the questions `net.c` and `http.c`), the mods (`mods.c`, the page of all `modmenu.c` and that of one `modpage.c`, `mod.txt` in `modtext.c`, what is in one `modcontent.c`, its folder or `.zip` `modfiles.c` with `zipfile.c` and `inflate.c`, whether it can work `modcheck.c`, the readers `modppf.c`, `modips.c`, `modvcdiff.c` and `unxz.c`, `layer.c`, which `disc.c` reads through, what is made from another disc `modmade.c`, other words in `modwords.c`, and for makers `modmaker.c` with `--new-mod` and `discfiles.c` with `--disc-files`), the button symbols (`buttons.c`, their drawings in `buttonart.c`), fast forward (`forward.c`), the speed of battles (`battlespeed.c`), random battles off and on (`encounters.c`), a stretch of the game that is not shown (`rush.c`), holding the game for the port's own screens (`pause.c`), the bars for the enemies' HP and the marks of their weaknesses (`hpbars.c`, the drawings in `weakmarks.c`), the maps for the player (`minimap.c`, the small one and when a large one opens; `largemap.c`, that of a room, `maprooms.c`, of all rooms, whose places are from `roomplan.c`, and `mapworld.c`, of the world, all three on `mappage.c`; all drawn by `mapdraw.c`; `maplabels.c`, the names on them; `mapshops.c`, the symbols for shops and inns; `maplegend.c`, the legend; `seen.c`, what has been seen, and its file; `trail.c`, the last steps; `mapsheet.c` writes them to files), the scripted player (`play.c`), the
   one that explores (`explore.c`), and some for tests: which code has run (`cover.c`), save states (`statetest.c`), pictures between beside their neighbours (`middletest.c`), the original beside the port (`twins.c` for drawing, `soundtwins.c`
   for sound, `filmtwins.c` for films, `mips.c` the interpreter of all three). The sound's files: see "Sound".
 - `port/rcheevos/`: the library of RetroAchievements, not ours and unchanged (`PORT.txt` says which version, and what was left out).
