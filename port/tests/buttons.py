@@ -92,9 +92,9 @@ def run(title, play, *options, intro=False, limit=100):
 
 
 # where symbols may be, in the console's dots: x0, y0, x1, y1
-CONTROLLER = [(148 + 64 * column, 43 + 13 * row, 196 + 64 * column, 55 + 13 * row)
+CONTROLLER = [(148 + 64 * column, 40 + 13 * row, 196 + 64 * column, 52 + 13 * row)
               for column in range(2) for row in range(11)]
-CONTROLLER.append((36, 216, 284, 228))                      # the line that says what the buttons do
+CONTROLLER.append((36, 213, 284, 225))                      # the line that says what the buttons do
 TITLE = [(144, 392, 370, 410), (32, 450, 100, 478), (206, 450, 244, 478)]    # the line and its shadow; triangle for the port's settings, square for the save states
 
 

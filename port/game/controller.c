@@ -46,7 +46,7 @@ enum {                                          // the game's first, CTRLROW_MEN
 };
 
 #define PANEL_X         36                      // the game's: 48, 40, 224 x 160
-#define PANEL_Y         13
+#define PANEL_Y         10                      // of the 240 lines the picture has those from 8 to 231
 #define PANEL_W         248
 #define PANEL_H         221
 #define COLUMN_X        104                     // 80
