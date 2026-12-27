@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
 from deck import PROGRAM                            # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import CARD, FIELD                  # noqa: E402
 
 OUT = Path('build/port/record')
@@ -32,7 +33,7 @@ EFFECTS = slice(0x16B578, 0x16B578 + 32 * 0x40C)     # btlEffects: the game copi
 
 def run(title, film, *options, fast='--fast', script='port/tests/record/film.play', code=0):
     card = OUT / (title + '.mcd')
-    shutil.copy(CARD, card)
+    own_card(CARD, card)
     done = subprocess.run(['timeout', '100', PROGRAM, '--headless', *fast.split(), '--skip-intro', '--log=sys', '--card1=%s' % card, '--card2=none', *options,
                            '--play=%s,slot=%d,film=%d,name=%s' % (script, FIELD, film, OUT / title)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log = done.stdout.decode('latin1')

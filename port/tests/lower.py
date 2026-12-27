@@ -62,6 +62,7 @@ import buttons as others                            # noqa: E402
 import resolution                                   # noqa: E402
 import settings                                     # noqa: E402
 from deck import PROGRAM                            # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import BEST, read                   # noqa: E402
 
 OUT = Path('build/port/lower')
@@ -79,7 +80,7 @@ SHOP = dict(toMap=14, toX=1200, toZ=672, toDir=0)
 def run(title, play, *options, intro=False, keep=False, card=False, limit=200, **names):
     """a play of port/tests/lower/; its pictures by their names, as rows of bytes; keep: they stay there; card: TITLE.mcd does; limit: seconds"""
     copy = OUT / (title + '.mcd')
-    shutil.copy(BEST, copy)
+    own_card(BEST, copy)
     text = ''.join(',%s=%s' % pair for pair in names.items())
     done = subprocess.run(['timeout', str(limit), PROGRAM, '--headless', '--fast', *([] if intro else ['--skip-intro']), '--log=sys', '--card1=%s' % copy, '--card2=none',
                            '--play=%s,slot=0,name=%s%s' % (play if '/' in str(play) else 'port/tests/lower/%s.play' % play, OUT / title, text), *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

@@ -50,6 +50,7 @@ from deck import PROGRAM                            # noqa: E402
 import cards                                        # noqa: E402
 import compare                                      # noqa: E402
 import resolution                                   # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/states')
 OTHER = 'build/port/wildarms-other'
@@ -94,7 +95,7 @@ def play(title, scene, *options, limit=600, program=PROGRAM):
     script, card, _, *more = resolution.SCENES[scene]
     base = OUT / title
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     done = subprocess.run(['timeout', str(limit), *command_of(program), '--headless', '--fast', '--log=sys', '--card2=none', '--card1=%s' % copy,
                            '--play=' + script.replace('$title', title).replace('$', str(base)).replace('build/port/resolution', str(OUT)),
                            *(more or ['--skip-intro']), *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -216,7 +217,7 @@ def replayed(name, place, record, first, program, shape=()):
         code, log = play(title, options, replay, '--wav=%s' % wav, *shape, program=program)
     else:
         card = OUT / (title + '.mcd')
-        shutil.copy(resolution.CARD, card)
+        own_card(resolution.CARD, card)
         done = subprocess.run(['timeout', '600', *command_of(program), '--headless', '--fast', '--log=sys', '--card1=%s' % card, '--card2=none',
                                replay, '--wav=%s' % wav, '--frames=9000', *options, *shape], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         code, log = done.returncode, done.stdout.decode('latin1')
@@ -459,7 +460,7 @@ def cases(good):
 
 def take(title, folder, start=3, program=PROGRAM, *options):
     card = OUT / (title + '.mcd')
-    shutil.copy(resolution.CARD, card)
+    own_card(resolution.CARD, card)
     done = subprocess.run(['timeout', '300', *command_of(program), '--headless', '--fast', '--log=sys', '--card1=%s' % card, '--card2=none',
                            '--states=%s' % folder, '--play=port/tests/states/take.play,slot=%d,from=%d,name=%s' % (
                                resolution.FIELD, start, OUT / title), '--intro' if start == 1 else '--skip-intro', *options],
@@ -499,7 +500,7 @@ def keep(program=PROGRAM):
     folder = OUT / 'kept'
     shutil.rmtree(folder, ignore_errors=True)
     card = OUT / 'kept.mcd'
-    shutil.copy(resolution.CARD, card)
+    own_card(resolution.CARD, card)
     subprocess.run(['timeout', '300', *command_of(program), '--headless', '--fast', '--card1=%s' % card, '--card2=none', '--skip-intro',
                     '--states=%s' % folder, '--play=port/tests/states/keep.play,slot=%d,name=%s' % (resolution.FIELD, OUT / 'kept')],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -583,7 +584,7 @@ def save(_):
         assert done.returncode == 0, '%s: exit %d: %s' % (script, done.returncode, log[-500:])
         return log
 
-    shutil.copy(resolution.CARD, card)
+    own_card(resolution.CARD, card)
     states = '--states=%s' % (folder / 'states')
     run('states/keep.play,slot=%d,name=%s' % (resolution.SEAL, folder / 'kept'), states)
     maps = Path(str(card) + '.maps')
@@ -670,7 +671,7 @@ def said(log):
 
 def run_play(title, script, card, options, limit=300):
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     done = subprocess.run(['timeout', str(limit), PROGRAM, '--headless', '--fast', '--log=sys', '--card2=none', '--card1=%s' % copy,
                            '--play=' + script, *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log = done.stdout.decode('latin1')

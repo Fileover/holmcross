@@ -41,7 +41,6 @@ What it writes goes to build/port/minimap/large/ (never into git).
 import os
 import random
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -52,6 +51,7 @@ import minimap                                      # noqa: E402
 import resolution                                   # noqa: E402
 from deck import CARD, PROGRAM                      # noqa: E402
 from minimap import ARROW, TOP, alike, arrow, bright, take       # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/minimap/large')
 PLAYS = '../largemaps/'
@@ -774,7 +774,7 @@ def world_early():
         item, option, presses = job
         title, opens = 'early-%d%d%d' % job, int(presses and (item or option))
         card = OUT / (title + '.mcd')
-        shutil.copy(CARD, card)
+        own_card(CARD, card)
         done = subprocess.run(['timeout', '200', PROGRAM, '--headless', '--fast', '--skip-intro', '--log=sys', '--card1=%s' % card,
                                '--card2=none', '--large-map=on', '--%searly-world-map' % ('' if option else 'no-'),
                                '--play=%s,%s' % ('port/tests/largemaps/early.play', ','.join('%s=%s' % pair for pair in dict(

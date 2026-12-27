@@ -44,6 +44,7 @@ from pathlib import Path
 sys.path[:0] = ['port/tests', 'port/tools']
 import battles                                      # noqa: E402
 import deck                                         # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/battles')
 HERE = Path('build/port/sixty')
@@ -127,7 +128,7 @@ def in_battle(title, base, *options):
 def from_field(way, base, *options):
     """the way into a battle from the field, and the battle"""
     card = base.with_suffix('.mcd')
-    shutil.copy(deck.CARD, card)
+    own_card(deck.CARD, card)
     done = subprocess.run([deck.PROGRAM, '--headless', '--fast', '--skip-intro', '--card2=none', '--card1=%s' % card, '--log=sys',
                            '--frames=1350', way, *options, '--play=port/tests/deck/battle.play,slot=9'],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
@@ -238,11 +239,11 @@ def sheet(item):
     out.mkdir(parents=True)
     card = out / 'card.mcd'
     if title == 'field':
-        shutil.copy(deck.CARD, card)
+        own_card(deck.CARD, card)
         play = 'port/tests/deck/battle.play,slot=9'
     else:
         action, = [a for a in chosen([title]) if a[0] == title]
-        shutil.copy(battles.CARDS / (action[4][0] + '.mcd'), card)
+        own_card(battles.CARDS / (action[4][0] + '.mcd'), card)
         names = dict(action[3], slot=action[4][1], picture=out / 'end')
         play = 'port/tests/battle/%s.play,' % action[2] + ','.join('%s=%s' % pair for pair in names.items())
     subprocess.run([battles.PROGRAM, '--headless', '--fast', '--skip-intro', '--card1=%s' % card, '--card2=none', '--log=sys', '--sixty',
@@ -432,7 +433,7 @@ def late(names):
 
     def run(title, *options, card, **_):
         copy = deck.OUT / (title + '.mcd')
-        shutil.copy(card, copy)
+        own_card(card, copy)
         game = deck.Game(title, '--log=sys,cd', '--slow=4', '--cores=1', *DECK, *options, card=copy, hz=60, draw='none')
         game.program.wait(150)
         time.sleep(0.2)

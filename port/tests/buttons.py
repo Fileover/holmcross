@@ -38,6 +38,7 @@ import minimap                                      # noqa: E402
 import resolution                                   # noqa: E402
 import settings                                     # noqa: E402
 from deck import PROGRAM                            # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import BEST, SCENES, blocks, read   # noqa: E402
 
 OUT = Path('build/port/buttons')
@@ -80,7 +81,7 @@ def same_save():
 
 def run(title, play, *options, intro=False, limit=100):
     copy = OUT / (title + '.mcd')
-    shutil.copy(BEST, copy)
+    own_card(BEST, copy)
     done = subprocess.run(['timeout', str(limit), PROGRAM, '--headless', '--fast', '--log=sys', '--card2=none', '--card1=%s' % copy,
                            '--intro' if intro else '--skip-intro', '--play=%s%s,slot=0,name=%s' % (PLAYS, play, OUT / title), *options],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -162,7 +163,7 @@ PADS = [('plug 054c 0ce6 DualSense', 'PlayStation 5'), ('plug 057e 2009 Nintendo
 
 def pads():
     copy = OUT / 'pads.mcd'
-    shutil.copy(BEST, copy)
+    own_card(BEST, copy)
     game = deck.Game('pads', '--buttons=auto', play=PLAYS + 'stay.play,slot=0,name=%s' % (OUT / 'pads'), card=copy,
                      env=dict(SteamDeck='1'))
     seen = []
@@ -227,7 +228,7 @@ def letters():
         title, plug, symbols, own, by_letter = case
         name = 'letters-' + title
         copy = OUT / (name + '.mcd')
-        shutil.copy(BEST, copy)
+        own_card(BEST, copy)
         game = deck.Game(name, '--buttons=' + symbols, play=PLAYS + 'stay.play,slot=0,name=%s' % (OUT / name), card=copy)
 
         def picture():
@@ -282,7 +283,7 @@ def letters():
 
     def title_screen():
         copy = OUT / 'letters-title.mcd'
-        shutil.copy(BEST, copy)
+        own_card(BEST, copy)
         game = deck.Game('letters-title', '--buttons=auto', '--intro', '--play=%stitle.play,name=%s' % (PLAYS, OUT / 'letters'),
                          card=copy)
         try:
@@ -363,7 +364,7 @@ def other(path, *options, title=None, limit=150, card=BEST, names=None):
     """a play that is not in this folder"""
     title = title or path.stem
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     done = subprocess.run(['timeout', str(limit), PROGRAM, '--headless', '--fast', '--log=sys', '--card2=none', '--card1=%s' % copy, '--skip-intro',
                            '--play=%s,%s' % (path, names or 'slot=0,name=%s' % (OUT / title)), *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     copy.unlink()

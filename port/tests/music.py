@@ -60,6 +60,7 @@ import patches                                      # noqa: E402
 import quickbattle                                  # noqa: E402
 import states as statetests                         # noqa: E402
 from deck import PROGRAM                            # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/music')
 WINDOWS = os.environ.get('WINDOWS', 'build/port/windows/wildarms.exe')      # or build/port/wasm/windows/wildarms.exe
@@ -131,7 +132,7 @@ def run(title, script, *options, save=TOWN, limit=200, program=(PROGRAM,), code=
     """gives (log, the sound: both sides in turn)"""
     base = OUT / title
     card, play, sound = base.with_suffix('.mcd'), base.with_suffix('.play'), base.with_suffix('.wav')
-    shutil.copy(CARDS / (save[0] + '.mcd'), card)
+    own_card(CARDS / (save[0] + '.mcd'), card)
     play.write_text(begin + script + 'stop\n')
     done = subprocess.run(['timeout', str(limit), *program, *fast, '--skip-intro', '--card1=%s' % card, '--card2=none', '--log=snd,cd,sys',
                            '--wav=%s' % sound, '--play=%s,slot=%d,name=%s' % (play, save[1], base), *options],

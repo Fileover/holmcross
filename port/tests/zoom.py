@@ -23,7 +23,6 @@ What it writes goes to build/port/zoom/ (never into git); sheet.png has places f
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -35,6 +34,7 @@ import resolution                                   # noqa: E402
 import settings                                     # noqa: E402
 import widescreen                                   # noqa: E402
 from deck import PROGRAM                            # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import CARD, FIELD, SCENES, pictures, read, tidy, write        # noqa: E402
 from widescreen import CARD_OF_PLACES, effect_jobs, entrances, visit           # noqa: E402
 
@@ -94,7 +94,7 @@ def before():
         play, card, moments, *more = SCENES[scene]
         option, files = pictures(title, scene)
         copy = OUT / (title + '.mcd')
-        shutil.copy(card, copy)
+        own_card(card, copy)
         done = subprocess.run(['timeout', '100', program, '--headless', '--fast', '--log=sys', '--card2=none', '--card1=%s' % copy,
                                '--play=' + play.replace('$title', title).replace('$', str(OUT / title)), option, *(more or ['--skip-intro']), *shape],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -257,7 +257,7 @@ def steps():
 
 def change():
     copy, title = OUT / 'change.mcd', str(OUT / 'change')
-    shutil.copy(CARD, copy)
+    own_card(CARD, copy)
     done = subprocess.run(['timeout', '100', PROGRAM, '--headless', '--fast', '--skip-intro', '--log=sys', '--card2=none', '--card1=%s' % copy,
                            '--play=port/tests/zoom/change.play,row=%d,slot=%d,name=%s' % (settings.line_of('fieldzoom'), FIELD, title),
                            '--resolution=1'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

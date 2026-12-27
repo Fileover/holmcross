@@ -51,6 +51,7 @@ sys.path[:0] = ['port/tests', 'port/tools']
 import compare                                      # noqa: E402
 import deck                                         # noqa: E402
 from deck import CARD, PROGRAM, shim                # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/settings')
 PLAYS = 'port/tests/settings/'
@@ -93,7 +94,7 @@ def run(title, *options, play=None, card=None, settings=None, env=None, save_log
     command = ['timeout', str(limit), PROGRAM, '--headless', '--fast', '--log=sys', '--card2=none']
     if card:
         copy = OUT / (title + '.mcd')
-        shutil.copy(CARD if card is True else card, copy)
+        own_card(CARD if card is True else card, copy)
         command.append('--card1=%s' % copy)
     else:
         command.append('--card1=none')
@@ -514,7 +515,7 @@ def start():
 def clock():
     """with a window and by the real clock: three times in the menu, for a second and more"""
     card = OUT / 'clock.mcd'
-    shutil.copy(CARD, card)
+    own_card(CARD, card)
     path = OUT / 'clock.txt'
     path.unlink(missing_ok=True)
     game = deck.Game('clock', '--settings=%s' % path, play=PLAYS + 'stand.play,slot=2', card=card, hz=60, draw='none')

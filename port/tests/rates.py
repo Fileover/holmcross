@@ -19,7 +19,6 @@ What it writes goes to build/port/rates/ (never into git): again.png has the pag
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +28,7 @@ from pathlib import Path
 sys.path[:0] = ['port/tests', 'port/tools']
 import quickbattle                                  # noqa: E402
 from deck import CARD, PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/rates')
 POOL = ThreadPoolExecutor(int(os.environ.get('JOBS', 4)))
@@ -46,7 +46,7 @@ def times(word):
 def run(title, play, *options, program=PROGRAM, **names):
     """without a window, from the save of a young party; gives the log"""
     card = OUT / (title + '.mcd')
-    shutil.copy(CARD, card)
+    own_card(CARD, card)
     names = dict(slot=12, **names)
     done = subprocess.run(['timeout', '110', program, '--headless', '--fast', '--skip-intro', '--log=sys', '--card2=none', '--card1=%s' % card,
                            '--play=port/tests/rates/%s.play,%s' % (play, ','.join('%s=%s' % pair for pair in names.items())), *options],

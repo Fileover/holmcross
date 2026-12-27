@@ -32,7 +32,6 @@ the same.
 import argparse
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -41,6 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, 'port/tests')
 import battles
+from owncard import own_card                        # noqa: E402
 
 PROGRAM = os.environ.get('PROGRAM', 'build/port/wasm/x86-64/wildarms')
 os.environ.setdefault('WILDARMS_DISC', 'disc/Wild Arms (USA).bin')     # the program for Android looks in its app's folder only
@@ -169,7 +169,7 @@ def play(program, letter, name, save, options, frames, moments):
     if save[0] == 'none':
         cards = ['--card1=none', '--card2=none']
     else:
-        shutil.copy(CARDS / (save[0] + '.mcd'), card)
+        own_card(CARDS / (save[0] + '.mcd'), card)
         cards = ['--card1=%s' % card, '--card2=none']
     moments = list(moments)[:MOMENTS]
     command = ['timeout', '900', *program.split(), '--headless', '--fast', '--wav=%s.wav' % base, '--frames=%d' % frames] + cards

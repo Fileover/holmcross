@@ -33,6 +33,7 @@ import lower                                        # noqa: E402
 from achieve_server import NAME, TOKEN, Server      # noqa: E402
 from deck import PROGRAM                            # noqa: E402
 from lower import POOL, THOR                        # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/lowerport')
 lower.OUT = OUT
@@ -184,7 +185,7 @@ def desk():
     home, copy = OUT / 'desk.folder', OUT / 'desk.mcd'
     shutil.rmtree(home, ignore_errors=True)
     home.mkdir(parents=True)
-    shutil.copy(lower.BEST, copy)
+    own_card(lower.BEST, copy)
     play = OUT / 'desk.play'
     play.write_text('include port/tests/load.play\nwait 60\npress l3+r3\nwait 20\nfinger-lower row 9\nwait 20\nfinger-lower row 1\nwait 60\nsay ready\n'
                     'wait 240\nshot-lower $name-name-lower.png\nshot $name-name.png\nfinger-lower deed 1\nwait 60\nsay ready\nwait 240\n'

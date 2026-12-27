@@ -34,7 +34,6 @@ lists of the trick.
 import bisect
 import os
 import re
-import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -45,6 +44,7 @@ import compare                                      # noqa: E402
 import resolution                                   # noqa: E402
 import settings                                     # noqa: E402
 from deck import CARD, PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import BEST, FIELD, SCENES, read    # noqa: E402
 
 OUT = Path('build/port/quickbattle')
@@ -72,7 +72,7 @@ CLOCKS = {'layerTilePrims', 'voiceFrames', 'voiceSlots', 'voiceSfx', 'frameTimer
 
 def run(title, play, *options, card=CARD, slot=FIELD, limit=60, fast=True, env=None, **names):
     copy = OUT / (title + '.mcd')
-    shutil.copy(card, copy)
+    own_card(card, copy)
     names = dict(names, slot=slot, name=OUT / title)
     done = subprocess.run(['timeout', str(limit), PROGRAM, *([] if env else ['--headless']), '--skip-intro', '--log=sys', '--card2=none',
                            '--card1=%s' % copy, '--play=%s,%s' % (play, ','.join('%s=%s' % pair for pair in names.items())),
@@ -417,7 +417,7 @@ def before():
             files = [OUT / ('%s-%d%s' % (title, frame, end)) for end in ('.dump', '.vram.png') for frame in moments]
             half = len(moments)
             play, card = SCENES[scene][0].replace('$', str(OUT / title)), OUT / (title + '.mcd')
-            shutil.copy(SCENES[scene][1], card)
+            own_card(SCENES[scene][1], card)
             done = subprocess.run(['timeout', '100', program, '--headless', '--fast', '--log=sys,cd', '--card2=none', '--skip-intro',
                                    '--card1=%s' % card, '--play=' + play,
                                    '--dump=' + ','.join('%d:%s' % pair for pair in zip(moments, files[:half])),

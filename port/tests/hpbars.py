@@ -46,6 +46,7 @@ import compare                                      # noqa: E402
 import quickbattle                                  # noqa: E402
 import resolution                                   # noqa: E402
 from deck import PROGRAM                      # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import BEST, action, read           # noqa: E402
 
 OUT = Path('build/port/hpbars')
@@ -68,7 +69,7 @@ def run(title, play, *options, card=BEST, program=PROGRAM, keep=None, **names):
     """a play of port/tests/hpbars/; names: what it wants to know. keep: a card that stays, with what is beside it"""
     copy = keep or OUT / (title + '.mcd')
     if not keep:
-        shutil.copy(card, copy)
+        own_card(card, copy)
     done = subprocess.run(['timeout', '200', program, '--headless', '--fast', '--skip-intro', '--log=sys', '--card1=%s' % copy, '--card2=none',
                            '--play=port/tests/hpbars/%s.play,name=%s%s' % (play, OUT / title, ''.join(',%s=%s' % pair for pair in names.items())),
                            *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

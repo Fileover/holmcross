@@ -49,6 +49,7 @@ import patches                                      # noqa: E402
 import quickbattle                                  # noqa: E402
 import states                                       # noqa: E402
 from deck import PROGRAM                            # noqa: E402
+from owncard import own_card                        # noqa: E402
 from resolution import BEST, CARD, FIELD, read      # noqa: E402
 
 OUT = Path('build/port/quicksave')
@@ -67,7 +68,7 @@ def folder_of(title):
 def run(title, play, *options, folder=None, card=CARD, slot=FIELD, start='--skip-intro', limit=100, program=PROGRAM, **names):
     """without a window; gives (the log, the folder of its states)"""
     copy, folder = OUT / (title + '.mcd'), folder or folder_of(title)
-    shutil.copy(card, copy)
+    own_card(card, copy)
     names = dict(names, slot=slot, name=OUT / title)
     done = subprocess.run(['timeout', str(limit), program, '--headless', '--fast', start, '--log=sys', '--card2=none', '--card1=%s' % copy,
                            '--states=%s' % folder, '--play=%s%s,%s' % ('' if '/' in str(play) else PLAYS, play, ','.join('%s=%s' % pair for pair in names.items())), *options],
@@ -151,7 +152,7 @@ def replaced():
     # by the real clock, and with a folder where the second file is to be made; it is away again for the third, right before the end
     folder = folder_of('replaced-not')
     copy = OUT / 'replaced-not.mcd'
-    shutil.copy(CARD, copy)
+    own_card(CARD, copy)
     game = subprocess.Popen([PROGRAM, '--headless', '--skip-intro', '--log=sys', '--card2=none', '--card1=%s' % copy, '--states=%s' % folder,
                              '--play=%sreplaced.play,slot=%d,want=1' % (PLAYS, FIELD)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log, first = '', None
@@ -330,7 +331,7 @@ def smooth_pair():
     found = []
     for title, press in ('smooth-without', 0), ('smooth-with', 1):
         card, folder = OUT / (title + '.mcd'), folder_of(title)
-        shutil.copy(BEST, card)
+        own_card(BEST, card)
         game = deck.Game(title, '--log=win,sys', '--sixty', '--states=%s' % folder, '--resolution=3',
                          play=PLAYS + 'smooth.play,slot=0,press=%d' % press, card=card, hz=60, draw='none')
         try:
