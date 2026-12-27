@@ -1,0 +1,30 @@
+# visit.play -- Rudy has his ammunition refilled in Adlehyde
+#     slot=N, a save of Rudy alone   word=N: what stands at the console's address 4   money=N   answer=1 for yes, 0 for no   name=PATH
+include port/tests/load.play
+wait 40
+let toMap = 4
+let toX = 1152
+let toZ = 1264
+let toDir = 0
+include port/tests/goto.play
+wait 60
+let mode : shopMode:s2
+let bullets : gameState+0x378:2
+let gella : gameState+0x404:4
+let bios : 0x80000004:4
+show bios
+poke gameState+0x378:2 = 1
+poke gameState+0x404:4 = money
+poke 0x80000004:4 = word
+script 0x80157014                                    # what the man who reloads ARMs says
+until screens != 0 max 100
+until mode == 1 max 200                              # his question is there, and Yes and No open
+wait 30
+shot $name.png
+if answer == 0
+    press down
+end
+press cross
+mash cross 20 until screens == 0 and running == 0 max 1200
+show bullets gella
+stop

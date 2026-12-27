@@ -182,7 +182,14 @@ Opens the text box on str, with as many lines as rect is high (16 pixels each).
 void Menu_OpenTextBox( menuTextBox_t *box, char *str, RECT *rect, s32 color )
 {
     runFlags |= RUNF_TEXTBOX;
+#ifdef PORT
+    // PORT: the shops give no rect. The console then takes the height from address 6, where a word of
+    // its BIOS stands that is enough for all 5 lines. Once something has written there, the box gets
+    // no line: its text never comes, nor its Yes and No, and the shop waits for ever
+    Menu_StartText( box, str, color, ( rect ) ? ( rect->h - 16 ) / 16 : 5 );
+#else
     Menu_StartText( box, str, color, ( rect->h - 16 ) / 16 );
+#endif
     box->open = 1;
     box->state = TEXTBOX_TYPING;
     box->choice = 0;
