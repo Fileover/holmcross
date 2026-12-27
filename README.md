@@ -24,6 +24,8 @@ By changing your aspect ratio, the entire game can fill out your widescreen tv, 
 
 By raising the internal resolution, you get a sharper image that's mostly visible during combat. You can also raise the framerate to 60 fps (interpolated) for more fluid combat scenes. The game was already running at 60 on the field and world map.
 
+Prefer the look of an old television? There is a CRT filter with scanlines, or with the colours and glow of the tube as well, and a curved screen if you like.
+
 ![The same battle in the original and in 16:9 at four times the resolution](docs/pictures/before-after.jpg)
 
 ![A battle in 4:3, 16:10, 16:9 and 21:9](docs/pictures/shapes.jpg)

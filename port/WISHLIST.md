@@ -351,6 +351,10 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
 - One button is enough, L3 (F5 and F9 on the keyboard): a short press saves, held for a second it loads while a bar fills. Let go while the bar fills it does nothing, or whoever thinks better of loading would lose the quick save.
 - A quick save with other mods, or one that cannot be read, is not loaded by the button: it says "Look at the page Save states". The page asks, as it does for every state.
 
+**A CRT filter** (user, 2026-12-27). Done: "CRT filter" (off, scanlines, television) and "Curved screen" on the page "Screen", both off by default; see `README.md`, "As on an old television".
+
+**Other languages** (user, 2026-12-27): French, German, Italian and Spanish, from the player's own European disc. Being looked into: `reports/eu-port.md`. Other forms of the American disc (CHD) are not wanted.
+
 **The music of Alter Code: F** (user, 2026-12-25; the last of the list). The music of the remake for the PlayStation 2 in place of the original's. Built in, or a mod? Proposed: both halves where they belong.
 - *The port* has learned one general thing: **done** (2026-12-26). A mod may bring a sound file for a piece of music, by its name (`README.md`, "Music of your own"). It serves every other arrangement as well, and nothing of it is about this game or
   that one. FLAC was left out.
