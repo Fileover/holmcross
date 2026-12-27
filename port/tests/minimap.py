@@ -1044,7 +1044,7 @@ def kept():
     # with the maps off the save that is made has what the loaded one had
     log = kept_run('kept-after', found['kept-off'][2], *FLAT, slot=7)
     assert grounds('kept-after') == seen, 'a save made with the maps off has lost them'
-    assert re.search(r'maps: .* 2 saves, 1 of them new', found['kept-off'][0]), 'not two saves in the file'
+    assert re.search(r'maps: .* for 2 saves, 1 of them new', found['kept-off'][0]), 'not two saves in the file'
     return 'the same two maps after a new start, after a way to the choice of a save and back, from another card and after a save ' \
            'with the maps off; empty without the file and for an older save; %d bytes for a save' % (len(maps) - 24)
 

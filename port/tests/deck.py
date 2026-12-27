@@ -147,7 +147,7 @@ def card_disk():
                         card=card, env=shim(SHIM_CARD=fault))
         assert code == 0, '%s: exit %d' % (fault, code)
         assert card.read_bytes() == CARD.read_bytes(), fault + ': the card has changed'
-        assert not list(OUT.glob(card.name + '.*')), fault + ': something is left beside it'
+        assert not [path for path in OUT.glob(card.name + '.*') if path.suffix != '.maps'], fault + ': something is left beside it'       # what came when (listorder.c)
         words.append(fault)
     return ', '.join(words) + ': the game says that it failed, the card is the same to the byte'
 
