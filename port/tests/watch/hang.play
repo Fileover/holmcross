@@ -1,0 +1,10 @@
+# hang.play -- the game's thread stands still on the field:  slot=N   seconds=N   how=loop, sleep or wait
+include port/tests/load.play
+wait 60
+say now
+hang seconds $how
+say after
+wait 120
+hang seconds $how
+wait 60
+stop

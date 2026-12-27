@@ -317,6 +317,7 @@ void Package_SayStop( const char *text )
 {
     static char message[2 * PATH_MAX + 1024];
 
+    Watch_End();
     if ( boxes ) {
         unsigned    room = sizeof( message ) - PATH_MAX - 20;
 

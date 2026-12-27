@@ -7,6 +7,7 @@
 #include "film.h"
 #include "middle.h"
 #include "../include/moment.h"
+#include "../include/watch.h"
 #include "state.h"
 
 static void (*vsyncCallback)( void );
@@ -151,6 +152,9 @@ int VSync( int mode )
     Port_Apart( EndFrame );
     // The game has done its work for a frame and waits: the moment for the port's own maps and menu.
     State_Look( __builtin_frame_address( 0 ) );
+    if ( State_IsInLoop() ) {
+        Port_Apart( Watch_Boxes );
+    }
     MiniMap_Frame( !running && !Film_IsPlaying() );
     HpBars_Frame();
     Lower_Frame();

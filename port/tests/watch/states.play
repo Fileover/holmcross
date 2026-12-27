@@ -1,0 +1,12 @@
+# states.play -- on the field: a quick save and a quick load, a state in memory kept and taken up, the settings menu left alone:  slot=N
+include port/tests/load.play
+wait 60
+press f5
+wait 60
+explore 200 3
+press f9
+wait 120
+state keep 0
+explore 200 4
+state take 0
+explore 100000 5

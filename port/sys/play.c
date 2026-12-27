@@ -58,6 +58,8 @@
 //     slowmaps 0|1                 the page of the world reads one map of the disc in a frame, as on a slow machine
 //     maplook LOOK ALL             the player's maps in another look (mapdraw.h: 0 or 1); ALL 1: also what has not been seen
 //     include FILE                 stop         fail TEXT
+//     hang SECONDS HOW             the game's thread stands still, for port/sys/watch.c: HOW is loop (it works for nothing), sleep, or wait (for
+//                                  another thread that does not come)
 //
 // VALUE is a number, a name, a place in memory or sums of them (a + b - c, no brackets). PLACE is SYMBOL[+N...]:SIZE
 // (N a number or a name) with the size 1, 2, 4 or, for numbers that can be negative, s1, s2; an @ goes through the pointer at the place so far
@@ -65,10 +67,12 @@
 // COND is VALUE OP VALUE with == != < > <= >= & (a common bit) or !& (none), joined by "and".  $NAME in a file name or a text is
 // the value of NAME; NAME=TEXT after --play=FILE gives one that is a text.
 #include <ctype.h>
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "port.h"
 #include "state.h"
 #include "../include/controller.h"
@@ -790,6 +794,36 @@ static void KeepMiddlePicture( const char *path )
     }
 }
 
+// Not inline: the log is to have its name.
+static __attribute__(( noinline )) void Hang( int seconds, const char *how )
+{
+    pthread_mutex_t nobody = PTHREAD_MUTEX_INITIALIZER;
+    pthread_cond_t  comes = PTHREAD_COND_INITIALIZER;
+    unsigned        from = Clock_Microseconds();
+    volatile int    rounds = 0;
+    struct timespec until;
+
+    clock_gettime( CLOCK_REALTIME, &until );
+    until.tv_sec += seconds;
+    if ( !strcmp( how, "wait" ) ) {
+        pthread_mutex_lock( &nobody );
+        while ( !pthread_cond_timedwait( &comes, &nobody, &until ) ) {
+        }
+        pthread_mutex_unlock( &nobody );
+    } else if ( !strcmp( how, "sleep" ) || !strcmp( how, "loop" ) ) {
+        while ( Clock_Microseconds() - from < seconds * 1000000u ) {
+            if ( *how == 's' ) {
+                Clock_Pause();
+            } else {
+                for ( rounds = 0; rounds < 1000000; rounds++ ) {
+                }
+            }
+        }
+    } else {
+        Fail( "hang SECONDS loop, sleep or wait" );
+    }
+}
+
 // Does the command at `at`; 1 when it is over, so that the next one can begin in the same frame.
 static int Step( const char *text )
 {
@@ -1091,6 +1125,11 @@ static int Step( const char *text )
             Fail( "0x%08X is not in the console's memory", addr );
         }
         memcpy( (void *)addr, &value, size );
+        return 1;
+    }
+    if ( !strcmp( word, "hang" ) ) {
+        Expand( TakeValue( p, &value ), other, sizeof( other ) );
+        Hang( value, other );
         return 1;
     }
     if ( !strcmp( word, "weaknesses" ) ) {

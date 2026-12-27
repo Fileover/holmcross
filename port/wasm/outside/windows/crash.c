@@ -77,24 +77,20 @@ static void PrintPlace( const char *place )
 
 static _Thread_local const CONTEXT *faulted;            // the registers at a fault
 
-void Crash_PrintCalls( void )
+typedef void take_t( const char *place );               // what is done with each place that is found
+
+static void TakeCalls( CONTEXT regs, take_t *take )
 {
-    CONTEXT                     regs;
     MEMORY_BASIC_INFORMATION    info;
     int                         count;
 
-    if ( faulted ) {
-        regs = *faulted;
-    } else {
-        RtlCaptureContext( &regs );
-    }
     for ( count = 0; count < CALLS_MOST; count++ ) {
         const RUNTIME_FUNCTION  *known;
         ULONG64                 base, frame;
         void                    *data;
 
         if ( regs.Rip || !count ) {
-            PrintPlace( (const char *)regs.Rip );
+            take( (const char *)regs.Rip );
         }
         known = RtlLookupFunctionEntry( regs.Rip, &base, NULL );
         if ( !VirtualQuery( (const void *)regs.Rsp, &info, sizeof( info ) ) || info.State != MEM_COMMIT || ( info.Protect & ( PAGE_NOACCESS | PAGE_GUARD ) ) ) {
@@ -112,12 +108,62 @@ void Crash_PrintCalls( void )
             break;
         }
     }
+}
+
+void Crash_PrintCalls( void )
+{
+    CONTEXT regs;
+
+    if ( faulted ) {
+        regs = *faulted;
+    } else {
+        RtlCaptureContext( &regs );
+    }
+    TakeCalls( regs, PrintPlace );
     fflush( stderr );
 }
 
 void w2c_env_Host_PrintCalls( struct w2c_env *unused )
 {
     Crash_PrintCalls();
+}
+
+/* ===== The calls of the game's thread, asked by another one (port/sys/watch.c) ===== */
+
+static HANDLE       gameThread;
+static const char   *asked[CALLS_MOST];
+static int          askedCount;
+
+static void Keep( const char *place )
+{
+    asked[askedCount++] = place;                        // TakeCalls has no more than there is room for
+}
+
+void w2c_env_Host_NameGame( struct w2c_env *unused )
+{
+    DuplicateHandle( GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &gameThread, 0, FALSE, DUPLICATE_SAME_ACCESS );
+}
+
+// While the thread is held only its calls are collected: it may have a lock that printing needs.
+void w2c_env_Host_PrintGame( struct w2c_env *unused )
+{
+    CONTEXT regs = { .ContextFlags = CONTEXT_FULL };
+    int     i;
+
+    askedCount = 0;
+    if ( gameThread && SuspendThread( gameThread ) != (DWORD)-1 ) {
+        if ( GetThreadContext( gameThread, &regs ) ) {
+            TakeCalls( regs, Keep );
+        }
+        ResumeThread( gameThread );
+    }
+    if ( !askedCount ) {
+        fprintf( stderr, "    (Windows does not say it)\n" );
+    }
+    for ( i = 0; i < askedCount; i++ ) {
+        PrintPlace( asked[i] );
+    }
+    fflush( stderr );
 }
 
 /* ===== Faults ===== */

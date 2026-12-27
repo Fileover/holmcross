@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <signal.h>
+#include <dlfcn.h>
 #include <elf.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -12,6 +13,7 @@
 #include <sys/stat.h>
 #include <ucontext.h>
 #include "port.h"
+#include "callers.h"
 
 static const Elf32_Sym  *symbols;
 static int              symbolCount;
@@ -96,6 +98,67 @@ void Crash_PrintCalls( void )
     PrintFrames( __builtin_frame_address( 0 ) );
 }
 
+/* ===== The calls of the game's thread, asked by another one (watch.c) ===== */
+
+#define ASKS            SIGURG              // nobody else uses it, and a program that does not know it is not ended by it
+
+extern const char       __executable_start[], etext[], low_from[], _end[];     // of the linker, and of layout.ld: where the variables begin
+
+static pthread_t        gameThread;
+static int              hasGame;
+static const char       *stackFrom, *stackTo;       // the thread's own; the game's and the port's are in the program
+static unsigned         asked[CALLERS_MOST];
+static volatile int     askedCount;                 // 0: no answer yet
+
+static int IsCode( unsigned place )
+{
+    return place >= (unsigned)__executable_start && place < (unsigned)etext;
+}
+
+static int IsStack( const unsigned *word )
+{
+    const char *at = (const char *)word;
+
+    return ( at >= stackFrom && at < stackTo ) || ( at >= low_from && at < _end );
+}
+
+static void OnAsked( int number, siginfo_t *info, void *context )
+{
+    static const callersOf_t    program = { IsCode, IsStack };
+    const greg_t                *regs = ( (ucontext_t *)context )->uc_mcontext.gregs;
+
+    if ( pthread_equal( pthread_self(), gameThread ) && !askedCount ) {
+        askedCount = Callers_Collect( &program, regs[REG_EIP], (const unsigned *)regs[REG_ESP], (const unsigned *)regs[REG_EBP], asked );
+    }
+}
+
+void Crash_PrintGame( void )
+{
+    struct sigaction    action = { .sa_sigaction = OnAsked, .sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART };
+    int                 i;
+
+    askedCount = 0;
+    if ( hasGame && !sigaction( ASKS, &action, NULL ) && !pthread_kill( gameThread, ASKS ) ) {
+        for ( i = 0; i < 1000 && !askedCount; i++ ) {
+            Clock_Pause();
+        }
+    }
+    if ( !askedCount ) {
+        fprintf( stderr, "    (its thread does not answer)\n" );
+    }
+    for ( i = 0; i < askedCount; i++ ) {
+        Dl_info info;
+
+        if ( !IsCode( asked[i] ) && dladdr( (void *)asked[i], &info ) && info.dli_fname ) {
+            const char *file = strrchr( info.dli_fname, '/' );
+
+            fprintf( stderr, "    0x%08X  %s (%s)\n", asked[i], info.dli_sname ? info.dli_sname : "?", file ? file + 1 : info.dli_fname );
+        } else {
+            Crash_PrintPlace( asked[i] );
+        }
+    }
+}
+
 static void OnSignal( int number, siginfo_t *info, void *context )
 {
     const greg_t    *regs = ( (ucontext_t *)context )->uc_mcontext.gregs;
@@ -129,8 +192,19 @@ void Crash_InitThread( void )
 {
     static char     stack[65536];
     stack_t         alternate = { .ss_sp = stack, .ss_size = sizeof( stack ) };
+    pthread_attr_t  its;
+    void            *from;
+    size_t          size;
 
     sigaltstack( &alternate, NULL );
+    if ( !pthread_getattr_np( pthread_self(), &its ) ) {
+        pthread_attr_getstack( &its, &from, &size );
+        pthread_attr_destroy( &its );
+        stackFrom = from;
+        stackTo = stackFrom + size;
+        gameThread = pthread_self();
+        hasGame = 1;
+    }
 }
 
 // With a window the program ends the same way whether the player closes it, Steam stops it or its terminal goes away.

@@ -1,0 +1,24 @@
+# same.play -- everything a run can do, to compare the memory at its end:  slot=N   name=PATH
+include port/tests/load.play
+explore 1500 7
+press triangle
+wait 60
+monkey 900 7
+dump $name-1.ram
+explore 1500 8
+loop 40                                              # the exploring player ends a talk, a menu, a battle
+    if running & 0x60000107
+        explore 250
+    end
+    if screens != 0
+        explore 250
+    end
+end
+until running !& 0x60000107 and changing == 0 and screens == 0 max 3000
+battle 40 3
+menu max 2500
+heal
+fight max 9000
+explore 600 10
+dump $name-2.ram
+stop

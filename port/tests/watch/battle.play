@@ -1,0 +1,10 @@
+# battle.play -- one battle after another:  slot=N
+include port/tests/load.play
+loop 20
+    until running !& 0x60000107 and changing == 0 and screens == 0 max 3000
+    wait 40
+    battle 40 3
+    menu max 2500
+    heal
+    fight max 9000
+end

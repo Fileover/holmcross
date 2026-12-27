@@ -184,9 +184,15 @@ void Crash_Init( void );
 void Crash_InitThread( void );                      // the game's own thread needs its own stack for faults
 void Crash_EndOnSignal( void );                     // before other threads: SIGTERM and its like end the program in order
 void Crash_PrintCalls( void );                      // who called whom, up to here
+void Crash_PrintGame( void );                       // the same of the game's thread (the one of Crash_InitThread), which goes on after it. From another thread
 void Crash_PrintPlace( unsigned addr );             // the function at an address, by name
 // lowmem.c: whether the signal came from an access through NULL or just past the console's memory, and is settled
 int  LowMem_OnSignal( int number, unsigned addr, void *context );
+
+/* ===== Whether the game goes on (watch.c) ===== */
+
+void Watch_Turn( void );                            // from the window's thread, all the time
+void Watch_End( void );                             // the program ends or says why it has stopped: from now on it is no wonder
 
 /* ===== What has run (cover.c) ===== */
 
@@ -293,6 +299,7 @@ unsigned Clock_BlankTime( int hostVBlank );         // in microseconds
 void Clock_SetSpeed( int to );                      // so many vertical blanks for each real one (at most 150); more than 1: fast forward
 int  Clock_Speed( void );
 void Clock_StandStill( int on, int blanks );        // nobody sees the game: after so many vertical blanks more it stops where it next waits for one, and misses nothing
+int  Clock_StandsStill( void );                     // so it is told to, if it does
 void Clock_Pause( void );                           // sleeps for a millisecond
 unsigned Clock_Microseconds( void );                // the host's time, to measure with
 unsigned Clock_Worked( void );                      // microseconds of this thread's own work
@@ -893,6 +900,7 @@ void ButtonArt_DrawTitle( int set, titlePicture_t game, titlePicture_t to );    
 
 void State_Init( void );                            // before the first program
 void State_Look( const void *frame );               // the game waits for the screen, in the function with this frame
+int  State_IsInLoop( void );                        // and that was the game's main loop
 void Mods_Frame( void );                            // the same moment: the game begins anew when the player wants other mods. It may not return
 int  State_Frame( int mode );                       // the same moment, after the menu; what the game waits for. It may not return
 void State_KeepSlot( int slot );                    // for play.c, in memory, at the next moment that is good for it

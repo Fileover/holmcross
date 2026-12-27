@@ -191,6 +191,11 @@ void Clock_StandStill( int on, int blanks )
     pthread_mutex_unlock( &standing );
 }
 
+int Clock_StandsStill( void )
+{
+    return standsStill;
+}
+
 static void WaitWhileUnseen( void )
 {
     int before = Clock_HostVBlanks(), missed;

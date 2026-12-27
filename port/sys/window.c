@@ -1589,6 +1589,7 @@ void Window_Run( void )
     SDL_Event           event;
 
     for ( ;; ) {
+        Watch_Turn();
         while ( sdl.PollEvent( &event ) ) {
             OnEvent( &event );
         }

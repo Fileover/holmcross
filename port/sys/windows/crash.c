@@ -11,6 +11,7 @@
 #include <ucontext.h>
 #include <unistd.h>
 #include "../port.h"
+#include "../callers.h"
 #include "host.h"
 
 /* ===== Names ===== */
@@ -146,6 +147,46 @@ void Crash_PrintCalls( void )
     PrintFrames( __builtin_frame_address( 0 ) );
 }
 
+/* ===== The calls of the game's thread, asked by another one (watch.c) ===== */
+
+static HANDLE   gameThread;
+
+static int IsCode( unsigned place )
+{
+    const IMAGE_OPTIONAL_HEADER *program = &ProgramHeaders()->OptionalHeader;
+
+    return place - ( (unsigned)__ImageBase + program->BaseOfCode ) < program->SizeOfCode;
+}
+
+static int IsStack( const unsigned *word )
+{
+    MEMORY_BASIC_INFORMATION info;
+
+    return VirtualQuery( word, &info, sizeof( info ) ) && info.State == MEM_COMMIT && ( info.Protect & ( PAGE_READWRITE | PAGE_WRITECOPY ) )
+           && !( info.Protect & PAGE_GUARD );
+}
+
+void Crash_PrintGame( void )
+{
+    static const callersOf_t    program = { IsCode, IsStack };
+    CONTEXT                     regs = { .ContextFlags = CONTEXT_FULL };
+    unsigned                    places[CALLERS_MOST];
+    int                         i, count = 0;
+
+    if ( gameThread && SuspendThread( gameThread ) != (DWORD)-1 ) {
+        if ( GetThreadContext( gameThread, &regs ) ) {
+            count = Callers_Collect( &program, regs.Eip, (const unsigned *)regs.Esp, (const unsigned *)regs.Ebp, places );
+        }
+        ResumeThread( gameThread );
+    }
+    if ( !count ) {
+        fprintf( stderr, "    (Windows does not say it)\n" );
+    }
+    for ( i = 0; i < count; i++ ) {
+        Crash_PrintPlace( places[i] );
+    }
+}
+
 /* ===== Faults ===== */
 
 static void ToLinux( const EXCEPTION_RECORD *fault, const CONTEXT *from, greg_t *to )
@@ -246,6 +287,7 @@ static LONG WINAPI OnLostFault( EXCEPTION_POINTERS *fault )
 void Crash_InitThread( void )
 {
     // Windows calls OnFault on the stack the fault was on
+    DuplicateHandle( GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &gameThread, 0, FALSE, DUPLICATE_SAME_ACCESS );
 }
 
 void Crash_Init( void )

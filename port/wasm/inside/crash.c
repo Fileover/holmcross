@@ -17,6 +17,12 @@ void Crash_PrintCalls( void )
     Host_PrintCalls();
 }
 
+void Crash_PrintGame( void )
+{
+    fflush( stderr );
+    Host_PrintGame();
+}
+
 // What the outside calls when it has written down a fault, on whichever thread that was.
 __attribute__(( export_name( "Inside_Stopped" ) )) void Inside_Stopped( void )
 {
@@ -25,6 +31,7 @@ __attribute__(( export_name( "Inside_Stopped" ) )) void Inside_Stopped( void )
 
 void Crash_InitThread( void )
 {
+    Host_NameGame();                // the rest is done out there for every thread
 }
 
 void Crash_Init( void )

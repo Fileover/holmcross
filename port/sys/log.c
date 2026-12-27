@@ -90,6 +90,7 @@ void Port_Stop( const char *format, ... )
     va_start( args, format );
     vsnprintf( text, sizeof( text ), format, args );
     va_end( args );
+    Watch_End();
     fprintf( stderr, "[%5d] STOP %s\n", frameCount, text );
     Crash_PrintCalls();
     Record_Stop();
@@ -127,6 +128,7 @@ void Port_Exit( int code )
 {
     int i;
 
+    Watch_End();
     Log_Always( "end after %d frames, %d vertical blanks", frameCount, Clock_VBlanks() );
     for ( i = 0; i < MAX_STUBS && stubs[i].name; i++ ) {
         Log_Always( "stub %-24s %6d calls", stubs[i].name, stubs[i].calls );

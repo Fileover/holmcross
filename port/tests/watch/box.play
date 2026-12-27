@@ -1,0 +1,66 @@
+# box.play -- the question of the man who reloads ARMs, with something damaged:  slot=N, a save of Rudy alone   name=PATH
+#     what=0 nothing   1 the length of the list of boxes   2 a place in the list   3 the step that opens a box does nothing   4 nor the one that closes it
+#     5 the text box has no line   what=6: the box is damaged over and over, more often than the log takes
+include port/tests/load.play
+wait 40
+let toMap = 4
+let toX = 1152
+let toZ = 1264
+let toDir = 0
+include port/tests/goto.play
+wait 60
+let mode : shopMode:s2
+let bullets : gameState+0x378:2
+let gella : gameState+0x404:4
+let count : panelCount:4
+let opens : panelStateHandlers+8:4
+let closes : panelStateHandlers+20:4
+let sound = count
+let opener = opens
+let closer = closes
+poke gameState+0x378:2 = 1
+poke gameState+0x404:4 = 500
+script 0x80157014                                    # what the man who reloads ARMs says
+until screens != 0 max 100
+if what == 5
+    until textBox+0x9C:s2 == 1 max 100               # open
+    poke textBox+0xA2:2 = 0                          # lineCount
+end
+until mode == 1 max 400
+if what == 1
+    poke panelCount:4 = 10
+end
+if what == 3
+    poke panelStateHandlers+8:4 = 0x8005523C         # func_8005523C, which does nothing
+end
+if what == 2
+    poke panelList+80:4 = panelList+0:4
+end
+say asked
+until shopEntryPanel:s2 == 3 max 100                 # open
+say open
+show count
+if what == 3
+    poke panelStateHandlers+8:4 = opener
+end
+if what == 4
+    poke panelStateHandlers+20:4 = 0x8005523C
+end
+if what == 6
+    loop 15
+        poke panelCount:4 = 10
+        wait 2
+    end
+end
+wait 30
+shot $name.png
+press cross
+until mode != 1 max 100
+say answered
+poke panelStateHandlers+20:4 = closer
+mash cross 20 until screens == 0 and running == 0 max 1200
+if count != sound
+    fail the list has another length
+end
+show bullets gella
+stop

@@ -497,6 +497,11 @@ void State_Look( const void *frame )
     Port_Apart( Look );
 }
 
+int State_IsInLoop( void )
+{
+    return isInLoop;
+}
+
 const char *State_CannotKeep( void )
 {
     return isInLoop ? State_NotNow( NULL ) : Program_IsPlayed() ? "the game is in the middle of something" : "no game has begun";

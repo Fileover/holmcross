@@ -22,6 +22,8 @@ int  HOST( Host_Wake )( volatile int *word, int count );
 void HOST( Host_LendThread )( void );                                   // never returns: SDL's thread for the sound takes the place of this one (sdl.c)
 
 void HOST( Host_PrintCalls )( void );                                   // to stderr: the functions that are running, the last first
+void HOST( Host_NameGame )( void );                                     // this thread is the game's, for
+void HOST( Host_PrintGame )( void );                                    // the same of that thread, asked by another one; it goes on after it
 void HOST( Host_HoldSignals )( void );                                  // SIGTERM and its like, in this thread and all that it starts from now on
 void HOST( Host_WaitForSignal )( char *name, int size );                // for one of those
 void HOST( Host_Say )( const char *text, int goesOn );                  // in a box; goesOn: a warning, no end

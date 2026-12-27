@@ -210,6 +210,24 @@ system's own `kdialog` or `zenity` when SDL cannot show one). For your own use o
 Tried on virtual screens and a virtual desktop (`port/tests/deck.py`). The packages of steps 3 to 5 were also played on a Steam Deck
 through Steam; those of step 6 and 7 not yet.
 
+### The log, and a game that cannot go on
+
+The log of the last run is `log.txt`, that of the run before `log-previous.txt`: in `~/.local/share/wildarms/` on Linux, `~/Library/Application Support/Wild Arms/` on
+a Mac, `Saved Games\Wild Arms\` on Windows; on Android "Share the log" gives both. Whoever sends it with a report helps to find what went wrong. Every line is in the
+file at once, also when the player then kills the program.
+
+Two things look the same to a player: the picture stands still and the music plays on. In the first the game's thread hangs. In the second it runs, but waits for a box
+that never opens. There is a net under both; it is always on, and in a sound game it only looks.
+
+- **The thread** (`port/sys/watch.c`). The window's thread sees that there has been no frame for five seconds, and the log gets the calls that the game's thread is in
+  and the game's main variables; once, and later that it goes on, and after how long. Nothing is stopped by it. On Linux, Mac and Android the thread is asked by a signal
+  (`SIGURG`), on Windows it is held for a moment. Films, the settings menu, the maps and the screens of the port draw frames all the time, so they are no
+  alarm. Nor is a computer that slept, or a phone that shows something else. A disk that needs more than five seconds is one, and does no harm. Without a window there is no such look.
+- **The boxes** (`port/game/watch.c`), once for each round of the main loop. A box that has been opening or closing for 60 rounds is carried to where it was going, a
+  damaged list of the boxes is put back as `Game_Init` made it, a text box without a line gets its five. Each is in the log, ten at most in a run of the program.
+
+`port/tests/watch.py` damages all of these; `hang SECONDS loop` in a play script is the hanging thread.
+
 ### What to try on a real Deck
 
 1. **The start:** unpack the package over the old one, start it from Steam in gaming mode. The old saves must be there.
@@ -817,7 +835,7 @@ library: `Cd_Wait( 1 )` in `cd_file.c`, and the ones on `Cd_SectorsLeft` in `sys
   found in step 1 are guarded under `#ifdef PORT`.
 - The shops' text box reads its height through NULL, from address 6. The word there is the BIOS's, and enough for 5 lines; when something
   has written over it, the text never comes and the shop waits for ever. Under `PORT` a box without a place has 5 lines
-  (`Menu_OpenTextBox`). Test: `port/tests/reload.py`.
+  (`Menu_OpenTextBox`). Test: `port/tests/reload.py`. Whatever else keeps a box from opening: "The log, and a game that cannot go on".
 - Reads just past the 2 MB. On the console the same memory stands there again, up to 0x80800000, and so it does here (`lowmem.c`,
   `port/wasm/outside/block.c`). The game does read there: a battle's animation can go on after the file with its numbers has been
   replaced, as after a Guardian (`Btl_StepQuadAnim`); what it then draws is what the console draws. Test: `port/tests/mirror.py`.
@@ -2658,6 +2676,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `hpbars.py` | the bars for the enemies' HP: in every shape one for each enemy, at its place in the game's memory and as full as that says, and nothing else in the picture is another; a blow picture by picture, that the bar never moves before the number is whole; none before a battle and after it; what Analyze has told, kept with a save and with a save state; the same game, sound and card with it as without; `sheet.png` to look at; the party's bars in the same ways, for three, two and one of them, in a leap, on a knee, after "Formation", fallen and revived, and with a state from before the blow; `sheet-party.png` for those; two minutes with `JOBS=6`; its scripts are in `hpbars/`, and `hpbars_test.c` is the part without the game |
 | `weakness.py` | the marks of the enemies' weaknesses: for every kind of monster against the game's own arithmetic; each element, large and small ones and bosses in five shapes from 1 x to 4 x, with bars and without: each at its enemy, whole, and nothing else in the picture is another; every group of four or five; all settings beside all of the bars'; that the mark comes with the message of Analyze and not before, goes with Eraser, and stays away from bosses; before and after a battle, save states; the same game and sound; `sheet.png` and seven more to look at; three minutes with `JOBS=6`; its scripts are in `weakness/`, and the drawing without the game is in `hpbars_test.c` |
 | `reload.py` | the man who reloads ARMs asks his question whatever stands at the console's address 4, from where a shop's text box takes its height; Yes, No, too little money; an older program stops there (`BEFORE=FILE`). Ten seconds |
+| `watch.py` | what the log says when the game cannot go on: boxes that never open or close, a damaged list of them, a text box without a line, each said once and helped on; the game's thread hanging in three ways, with its calls and the main variables; the log of a program that is killed, and after the next start; no alarm in films, menus, battles, at 4 x, unseen or held; the same course as without it (`BEFORE=FILE`). Two minutes and a half with `JOBS=6` |
 | `rates.py` | how many battles come and what they give: the same way on the world map and in a cave at every rate, off and on again, in the menu and by the button for it (where that works, and which rate comes back), Curse, Invisible; Exp, Gella and the messages of 28 won battles; at the original's the same as an older program (`BEFORE=FILE`), its memory too. Two minutes |
 | `idle.py` | fighters that breathe in the menu: 27 battles, all windows and any buttons, off and on, the same to the byte at 420 moments, in the menus too; off, the same as an older program (`BEFORE=FILE`); in every eighth group of monsters (`ALL=1`: in all) they move; for every state of a unit who moves in the menu and whom the game moves outside of it; no jump when the menu closes; bars and marks stand still; save states; "60 fps"; other shapes; what it costs; `sheet.png` to look at; some ten minutes with `JOBS=6`; its scripts are in `idle/` |
 | `touch.py` | buttons on the screen: where they are on 13 screens in three sizes and what any fingers do to them (`touch_test.c`, without the game); told fingers in the program's window: every button, two thumbs, the speed and the quick save; a controller that comes and goes, a remote control; the settings menu with a finger only; the same memory and the same window with them off or with a controller; pictures of three shapes to look at; its scripts are in `touch/` |
