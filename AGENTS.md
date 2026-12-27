@@ -1546,3 +1546,5 @@ De gebruiker wil een native port, eerst Linux (Steam Deck). Alles staat in `port
 - De code in `port/` is gewone moderne C (geen R-regels, wel leesbaar, met een korte uitleg per bestand).
 - Alles draait via `port/pk` (met geheugenlimiet) en met een `timeout`; nooit een programma buiten de container starten.
 - Geen speldata, schermbeelden, SDK-tekst of BIOS in de repo. Code uit de recomp (`wildarms-recomp`) of een emulator niet overnemen.
+  **Uitzondering (besluit van de gebruiker, 2026-12-27):** de afbeeldingen van de functies in `README.md`, in `docs/pictures/`
+  (JPEG, 1280 breed, gemaakt met `port/media`). Andere schermbeelden blijven erbuiten.

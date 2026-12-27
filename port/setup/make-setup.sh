@@ -10,7 +10,7 @@
 # They come to build/port/setup/: SYSTEM/ is the folder as the player has it unpacked, Holmcross-setup-SYSTEM.zip or .tar.gz the archive to give out. Nothing of the
 # game is in them, nor of Sony: port/tests/setup.py contents looks through them for that. port/setup/pictures.txt has to be there (port/tests/setup.py pictures).
 #
-# When all four are there it also writes the text of a page for them: PAGE.md, with their sizes and checksums.
+# The text of a page for them, with their sizes and checksums, is page.sh's.
 #
 # What a download has beside Setup's program, in the folder files/, or on a Mac within the app:
 #   parts.txt       what Setup has to know of the download: build.c
@@ -222,16 +222,4 @@ for system; do
     chmod -R u+w "$tmp/$system"; rm -rf "${tmp:?}/$system"
 done
 
-# the page for the downloads (PAGE.md), when all of them are there
-cd "$to"
-if [ "$(ls Holmcross-setup-{linux,mac,mac-intel}.tar.gz Holmcross-setup-windows.zip 2> /dev/null | wc -l)" = 4 ]; then
-    say "the page"
-    sha256sum Holmcross-setup-linux.tar.gz Holmcross-setup-windows.zip Holmcross-setup-mac.tar.gz Holmcross-setup-mac-intel.tar.gz > SHA256SUMS.txt
-    sed -e '1,/-->/d' -e "s/@VERSION@/$version/g" -e '/^@SUMS@$/{r SHA256SUMS.txt
-        d}' "$root/port/setup/PAGE.md" > PAGE.md
-    for system in linux windows mac mac-intel; do
-        sed -i "s/@SIZE $system@/$(stat -c %s Holmcross-setup-$system.??* | awk '{ printf "%.0f MB", $1 / 1000000 }')/" PAGE.md
-    done
-    ! grep -n '@[A-Z]' PAGE.md
-    sed -n '/^| for/,/^$/p; /^## Checksums/,$p' PAGE.md
-fi
+# the page needs the app for Android too, which is made and signed after its kit: port/setup/page.sh

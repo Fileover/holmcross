@@ -1,5 +1,5 @@
 #!/bin/sh
-# version.sh -- prints the version of the game, "0.1.0": from port/sys/places.h, its one place
+# version.sh -- prints the version of the game, "1.0.0": from port/sys/places.h, its one place
 set -e
 places="$(dirname "$0")/../sys/places.h"
 version="$(sed -n 's/^#define GAME_VERSION  *"\([0-9.]*\)".*/\1/p' "$places")"

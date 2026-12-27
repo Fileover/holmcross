@@ -530,7 +530,7 @@ has what it reads and writes, and waits for the steps that make what it reads, a
 | `rehearse.c` | the pages without a window, by a script, for the tests |
 | `windows/`, `mac/` | the program's manifest and icon, the app's `Info.plist` |
 | `make-setup.sh`, `note.sh`, `steps.py`, `room.txt`, `licences.sh`, `README.txt` | for us: they make the downloads |
-| `PAGE.md` | the text for a page with the downloads; `make-setup.sh` fills in version, sizes and checksums |
+| `PAGE.md`, `page.sh` | the text for a page with the downloads, and what puts all of them and the signed app for Android into `build/release` and fills in version, sizes and checksums. It publishes nothing |
 
 **The interface** is `build.h`, for whoever shows it, a terminal or a window. Setup asks nothing and prints nothing by itself:
 
@@ -579,7 +579,7 @@ a newer version. While the game runs, nothing of it is replaced or removed.
 
 **The list.** A building ends with `setup-files.txt` in the game's folder:
 
-    version  0.1.0                  what the game is
+    version  1.0.0                  what the game is
     folder   licences               made by Setup
     file     SIZE MD5 README.txt    put there by Setup
     link     PATH                   (a Mac's app has some)
