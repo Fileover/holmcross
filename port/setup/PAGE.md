@@ -1,19 +1,19 @@
-<!-- The text for a page with the downloads, such as a release on GitHub. port/setup/make-setup.sh fills in the version, the sizes and the checksums and writes
-     build/port/setup/PAGE.md. Nothing publishes it. -->
+<!-- The text for a page with the downloads, such as a release on GitHub. port/setup/page.sh fills in the version, the sizes and the checksums and writes
+     build/release/PAGE.md. Nothing publishes it. -->
 # Holmcross @VERSION@
 
-Holmcross is a native port of **Wild Arms** (PlayStation, the American release, SCUS-94608) for Linux and the Steam Deck, Windows and the Mac. It is not an emulator: the game's
+Holmcross is a native port of **Wild Arms** (PlayStation, the American release, SCUS-94608) for Linux and the Steam Deck, Windows, the Mac and Android. It is not an emulator: the game's
 program has been put together again as source in C, and is compiled for your computer. It can have a higher resolution, widescreen, 60 pictures a second in battles, save states and larger maps, or be just as the
 original was.
 
-**There is no file of the game in these downloads.** No pictures, no music, no maps, no story. You need your own disc. What you load is Holmcross Setup: it has the
-source and a compiler, and builds the program on your own computer, in a few minutes. It uses no network.
+**There is no file of the game in these downloads.** No pictures, no music, no maps, no story. You need your own disc. What you load is Holmcross Setup, or on Android the app: it has the
+source and a compiler, and builds the program on your own device, in a few minutes. It uses no network for that.
 
 ## What you need
 
 - The image of your own disc of Wild Arms, the **American release**: a `.bin` file of 637,163,856 bytes, such as `Wild Arms (USA).bin`. Other releases, `.chd` and `.iso` files do not work.
-- Linux (64 bits, glibc 2.34 or newer, such as SteamOS 3 or Ubuntu 22.04), Windows 10 or 11 (64 bits), or a Mac with macOS 11 or newer.
-- About 1 GB of free disk while it builds, 10 MB afterwards, and 2 GB of free memory.
+- Linux (64 bits, glibc 2.34 or newer, such as SteamOS 3 or Ubuntu 22.04), Windows 10 or 11 (64 bits), or a Mac with macOS 11 or newer. Or a device with Android 11 or newer and a 64-bit ARM processor, as nearly all have.
+- About 1 GB of free disk while it builds, 10 MB afterwards, and 2 GB of free memory. On Android about 2 GB of free storage: the app keeps a copy of the disc image.
 
 ## Downloads
 
@@ -23,6 +23,7 @@ source and a compiler, and builds the program on your own computer, in a few min
 | Windows | `Holmcross-setup-windows.zip` | @SIZE windows@ |
 | Mac with Apple's chip (M1 and newer) | `Holmcross-setup-mac.tar.gz` | @SIZE mac@ |
 | Mac with an Intel chip | `Holmcross-setup-mac-intel.tar.gz` | @SIZE mac-intel@ |
+| Android | `Holmcross-android.apk` | @SIZE android@ |
 
 ## Steam Deck
 
@@ -51,7 +52,17 @@ As on the Steam Deck, without the first and the last step. Setup can also be sta
    - macOS 11 to 14: right-click the app, **Open**, and **Open** once more.
 3. Press **Find it** to have Setup look for the disc image, or choose it yourself. macOS asks whether Setup may look into that folder. Press **Build the game**, and then **Play**.
 
+## Android
+
+1. Load the file on the device and open it. Android asks whether your browser or file manager may install apps: allow it for this once. Play Protect may say that it does not know the app; it is in no shop.
+2. Open **Holmcross**, tap **Choose the disc image**, and choose the `.bin` file on the device or its memory card.
+3. The app copies and checks the image, and then builds the game. That takes some minutes, once for each version; you may do something else meanwhile.
+
+A controller works, and without one there are buttons on the screen. On a device with two screens, such as the AYN Thor, the lower one can have the map, the party and menus for your finger: it is in the settings. The AYN Thor is the only device that it has been tried on.
+
 ## What goes where
+
+On Linux, Windows and the Mac:
 
 - **The game** goes to the folder that you choose: `Games/Holmcross` in your own folder, or on a Mac `Applications/Holmcross` there.
 - **The disc image** stays where it is, and the game reads it from there. If you want, Setup puts a copy into the game's folder.
@@ -62,12 +73,16 @@ As on the Steam Deck, without the first and the last step. Setup can also be sta
 
 Load the newer download, unpack it and start Setup. It finds your game and says **Update**. Your saves and settings stay. If you have moved the game's folder since, choose it there first. Neither Setup nor the game looks for new versions by itself.
 
+On Android, install the newer file over the app that you have: do not remove that first, for your saves go with it. The app then offers to build the newer version.
+
 If the game does not start any more, start the Setup that you have: with the same version it says **Repair**, and builds the game anew.
 
 ## Removing it
 
 Start Setup and choose **Remove**. It first shows what goes and what stays. Only the files go that Setup has put there; your saves and your disc image are never deleted. If you have added the game to Steam,
 take it out of the library there yourself. Setup itself is not installed: delete the folder that you have unpacked.
+
+**On Android your saves are in the app, and go when it is removed.** Take them out first: **Files and saves**, **Copy all saves out of this app**.
 
 ## Licence
 
