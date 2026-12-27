@@ -98,6 +98,8 @@ the opening film, the title. Options, most of them for tests:
 | `--party-hp` | the same bar over each of the party (`--no-party-hp`, the default), see "Bars for the party's HP" |
 | `--enemy-weakness=KIND` | the same three: a mark at each enemy of the element that hits it double, see "The enemies' weaknesses" |
 | `--idle-in-menus` | in a battle those who wait go on breathing while a menu is open (`--no-idle-in-menus`), see "Idle in menus" |
+| `--sort-lists` | in the game's own menus too a button changes the order of a list (`--no-sort-lists`, the default), see "The order of a list" |
+| `--item-order=O`, `--spell-order=O`, `--fast-draw-order=O`, `--arm-order=O`, `--gear-order=O` | that order, `game` (the default), `name` and more; the words are there |
 | `--battle-speed=N` | 1 (the default), 2, 3 or 4: battles go so many times as fast, their menus and messages do not, see "The speed of battles" |
 | `--encounters=N` | `off`, `1/4`, `1/2`, `original` (the default), `3/2` or `2`: how many random battles come, see "How many battles, and what they give" |
 | `--exp=N`, `--gella=N` | `1/2`, `original` (the default), `3/2`, `2` or `3`: how much of it a battle gives, see there |
@@ -185,7 +187,7 @@ What keeps the saves safe (`port/sys/card.c`):
   damaged card that the player lets the game format is kept as `<image>.old`.
 
 **`card1.mcd.maps`** beside a card is no card: the port keeps there what the player has seen of each map, for its own maps (see "Maps for the
-player"), and which kinds of enemy Analyze has told the HP of (see "Bars for the enemies' HP"). The card is the same with and without it, and may be copied, swapped or deleted without it: then the maps begin empty.
+player"), which kinds of enemy Analyze has told the HP of (see "Bars for the enemies' HP"), and in which order things have come to the party and what each has used last (see "The order of a list"). The card is the same with and without it, and may be copied, swapped or deleted without it: then the maps begin empty.
 
 A crash names the function and its callers. A function that has no native version stops the program with its name.
 
@@ -283,13 +285,22 @@ controllers, settings, save states, mods, maps, achievements. A package for Linu
 
 ### The app for Android
 
-For a device of one's own: the game is compiled in it, so **it is never passed on**. The plan, with what others would get in its place, and what the user's Thor has shown: `STUDY-ANDROID.md`.
+There are two, of the same Java. The one **for a device of one's own** has the game compiled in it, so **it is never passed on**. The one with a **kit** has not one byte of the game: it builds it on the device, from the player's own disc image, as Setup does on a computer
+("It builds the game" below). The plan, and what the user's Thor has shown: `STUDY-ANDROID.md`.
 
     IMAGE=wildarms-wasm    make -C port WASM=1
     IMAGE=wildarms-android make -f port/wasm/host.mk HOST=android WASMTOOL=build/port/wasm/tools/wasmtool -j6
     IMAGE=wildarms-apk     port/android/make-apk.sh           # build/android/holmcross.apk, looked through by check-apk.py; with "zigtest" the small app that tries zig on the device
+
+    docker build -t wildarms-kit -f port/docker/Dockerfile.kit port                       # after wildarms-setup and wildarms-android
+    IMAGE=wildarms-kit     port/setup/make-setup.sh android   # build/port/setup/android: the kit, and the programs that work with it; a minute
+    IMAGE=wildarms-apk     port/android/make-apk.sh kit       # build/android/holmcross-kit.apk; with "kittest" the same under another name, for port/tests/android_build.py
+    IMAGE=wildarms-setup   port/tests/setup.py contents       # that nothing of the game, of Sony or of this machine is in it, nor in Setup's downloads
+
     IMAGE=wildarms-apk     port/android/thor.sh               # says its commands: pair, connect, busy, install, disc, start, pictures, log, speed, zigtest ...
     IMAGE=wildarms-apk     port/tests/android_app.py disc     # the app's files and network, with Java on a computer
+    IMAGE=wildarms-apk     port/tests/android_kit.py          # the building, with Java and the app's own programs under qemu; some 20 minutes for a new kit, else some minutes
+    IMAGE=wildarms-apk     port/tests/android_build.py        # the building on the device, in an app beside the player's own; says PASS or FAIL, and time, memory, disk and warmth
     IMAGE=wildarms-apk     port/tests/android_device.py       # the app on the device: away and back, ended meanwhile, the page, the picker, the network. The player's saves are not touched
 
 | `port/android/app/` | |
@@ -297,6 +308,7 @@ For a device of one's own: the game is compiled in it, so **it is never passed o
 | `Holmcross.java` | what the app begins with, and its one page: choose the disc image, saves out and in, share the log, and what the game said when it stopped. With a disc image it goes straight to the game. Plain buttons for a finger or a controller |
 | `Game.java` | the game: SDL2's own activity, unchanged, in a process of its own (`:game`), above the page. It takes the whole display |
 | `Disc.java`, `Saves.java`, `Web.java` | the copy of the disc image, cards and ZIP files, https. Nothing of Android's in them, so they are tried on a computer |
+| `Kit.java`, `Builder.java` | the building: which game there is, which is wanted, what `libsetup.so` says; and the service that keeps it going |
 | `Second.java` | the display below the game, if there is one: a window there that never takes the focus, see "A second screen" |
 | `Folders.java` | the app's folder, `Android/data/app.holmcross/files`: `disc/`, and `wildarms/` for saves, settings and log |
 
@@ -306,7 +318,20 @@ For a device of one's own: the game is compiled in it, so **it is never passed o
 - **"Files and saves"** in the settings menu opens the page over the game. After a new disc image or other settings the game's process is ended there and comes back with the state.
 - **The ZIP** holds the cards, the maps walked on (`card*.mcd.maps`) and the save states, never the login for the achievements.
 - **Tests on a device** (`android_device.py`) play in a folder of their own, `files/test/`, for half an hour after they have touched `files/test-now`; the player's saves are not opened. `thor.sh busy` says whether somebody is using the device, and nothing is started or installed then; `MINE=1` for whoever holds it.
+- **`port/android/interface.txt`**: what Java and the game's library want of each other. After an update the player may play an older library with the newer Java, so nothing is taken out of it; `check-apk.py` looks.
 - The picture is made anew if Android has thrown it away (`window.c`). The Back button opens the settings, as F1. "Screen" is not among them: there is no window.
+
+#### It builds the game
+
+- **The same steps as Setup's** (below), for one system more: `make-setup.sh android`. `port/setup/app.c` is Setup without a window, `libsetup.so` in the app, and tells `Kit.java` on a line each how far it is.
+- **What Android wants different.** An app may start only programs that came in it, by names like `lib*.so`: zig, WABT's three, `wasmtool`, ours. At each start links are laid to where Android has unpacked them (`link` in `parts.txt`). It may load a library that it has written itself, from
+  its inner folder: `files/games/libgame-KIT.so`, KIT being the first ten figures of the checksum of `parts.txt`. The trial is a program too, `libtrial.so`, which loads the library and calls its `main` in a thread with the small stack of Java's (`trial_load.c`).
+- **Ended by Android, or stopped.** Every step that is done is written into `building/done.txt`, with the sizes of what it made; the next start goes on there. If only the building was ended, for want of memory most likely, `Kit.java` starts it again by itself with half as many steps at a time, and
+  says so to the player after three times without one step more. When the whole app was ended for memory, the next start begins with half. Leaving the app is no end, Back on that page neither: a foreground service keeps it going, with a line among the notifications. While the device sleeps it stands still.
+- **An update with a newer kit.** The older game stays, and the page asks: build now, or play the older one. The new one is taken only after the trial. Until it has once been played and ended well the older one is kept, and after a message or a fault the page offers the way back; "Files and saves" leads
+  to the newer one again. An update without a change in the kit builds nothing. Saves, states, settings and mods lie elsewhere and are not touched.
+- **What it takes**: `room.txt` has the room on the disk, which is looked at before the disc image is copied. The app is 69 MB; zig alone takes 172 MB where Android unpacks it.
+- **The log** of the last building is `building-log.txt` in the app's folder, and in what "Share the log" gives.
 
 ### The program for Windows
 
@@ -494,6 +519,7 @@ has what it reads and writes, and waits for the steps that make what it reads, a
 | `ui.h`, `ui.c` | buttons, a list, and which of them has the focus |
 | `draw.h`, `draw.c`, `letters.py` | letters and boxes into plain memory: Noto Sans by stb_truetype, and GNU Unifont for file names in other scripts |
 | `find.h`, `find.c` | looks for the disc image |
+| `app.c`, `trial_load.c` | only in the app for Android: Setup without a window, and what starts the game's library for the trial ("It builds the game") |
 | `installed.h`, `installed.c` | the game that is there already: its version, the list of its files, removing it, and where the last one went |
 | `desktop.h`, `desktop_unix.c`, `desktop_windows.c` | the player's folders and drives, starting the game, Steam, the start menu |
 | `rehearse.c` | the pages without a window, by a script, for the tests |
@@ -675,6 +701,7 @@ The menu writes a factor as 1.5x (user, 2026-12-26; 2/3 and 4/3 as 0.67x and 1.3
 | | Party HP bars | `partyhp = off` or `on` | off |
 | | Enemy weakness | `enemyweakness = off`, `analyzed` or `always` | off |
 | | Idle in menus | `idleinmenus = off` or `on` | off: they stand frozen, as in the original |
+| | Sort lists | `sortlists = off` or `on` | off: the game's own lists are as in the original. The second screen has the button always |
 | | Encounter rate | `encounters = off`, `1/4`, `1/2`, `original`, `3/2` or `2` | original |
 | | Exp | `exp = 1/2`, `original`, `3/2`, `2` or `3` | original |
 | | Gella | `gella =` and the same words | original |
@@ -691,7 +718,7 @@ shown, and in the lists of achievements, save states and mods a page up or down;
 
 The other lines in italics are on the pages only, not in the whole menu: they lead to what the original has behind that entry. Closed, a page goes back to the Options window, or to its icon.
 
-Without a line here: the buttons of the speed, of the maps and of quick save and load, which are in "Controller Config.": `speedbutton`,
+Without a line here: the order of each kind of list, `itemorder`, `spellorder`, `fastdraworder`, `armorder` and `gearorder` (see "The order of a list"). And the buttons of the speed, of the maps and of quick save and load, which are in "Controller Config.": `speedbutton`,
 `mapbutton`, `quicksavebutton` and `quickloadbutton`, and each once more with a `2` behind it, with the words of the options above. And, once the player has changed one of
 the game's own there, `ownbuttons = on` with `menubutton`, `toolsbutton`, `acceptbutton`, `cancelbutton`, `rolebutton` and `dashbutton`, and each with a `2`. "All defaults" gives the first buttons back.
 
@@ -1240,6 +1267,9 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
   - **Its size** (`port/sys/lowerlist.c`): a button is 30 to 46 of the console's dots high, 7.5 to 11 mm on the Thor, by whether all of them fit; the same dots on every other screen, from 320 x 320 on. As many columns as in the game, with the empty places, so that the directions on the controller do what one sees.
   - **A long list** goes along with the game's cursor, also page by page. A finger moves it dot by dot, it runs on a little when it is let go, and a touch stops it; the cursor stays where it is, and while it is out of sight its name stands before the help. How far the list has been moved is nothing that the game or a save state knows.
   - A button is drawn once and kept, so a list that moves costs 0.3 ms for each picture on the Ryzen at 1240 x 1080.
+  - **"Last used"** (user, 2026-12-26), in a battle at the top of the ARMs, Fast Draws and spells: a button with what this one has used last of that kind, and what it costs or has left. A tap, or "up" from the first row and the button that says yes, does what choosing it in the list does. It is dark when it cannot be used now, and an
+    empty dark place as long as there has been nothing. It is kept with the save, in the file beside the card, and in a save state.
+  - **"Order"** beside it: a tap, triangle or square goes to the next order of the list, and the button says which one it is. See "The order of a list". For it the head is higher, and on a narrow screen it has no maxima and no level.
 - **Whom a skill hits** (user, 2026-12-26): while the game asks for a target, whoever is hit has a light edge, everybody else is darker, and a line says it in words: "Hits Tortoise", "Hits the group: 2 x Tortoise", "Hits all enemies", "For Jack", "For the whole party". Those of a group that are hit have one edge
   around all of them, also when the other group is of the same kind, and each of the other groups has a thin one, so one sees what else could be chosen. The cards stand as the monsters do above, a group in a row of its own where that takes no more rows. Whose turn it is has a blue edge meanwhile. A skill for which the game asks no target
   is told by the game's own help line in the list ("/group", "/all enemies"). `port/game/lower.c` (`Lower_ReadAim`) and `port/sys/lowerbattle.c`.
@@ -1248,7 +1278,7 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
     place, the time played and the Gella.
   - **Whose skills, equipment, plan or status**: the icons become dark and a member is tapped. Once in there, an arrow at each end of the head goes to the next member, as L1 and R1 do.
   - **For whom**: what is given, what it does and how many are left or what it costs, below the party; for an apple the values that it can raise. For the whole party there is one button.
-  - **Trade**: a button of the items and the skills, also in a battle. The next two that are tapped change places. "Back" lets the first one go. "Arrange" is where the game has it: behind "Back" from the items.
+  - **Trade**: a button of the items and the skills, also in a battle. The next two that are tapped change places. "Back" lets the first one go. In another order than the game's it is dark, and a tap says why. "Arrange" is where the game has it: behind "Back" from the items.
   - **The tools** are a page of rows, one for each member: their card and their tools. A tap on a tool puts it into its owner's hand and makes them the leader, in one go; a tap on a card makes that one the leader with the tool they have (user, 2026-12-26). Whoever stays on a tool reads what it is for, and
     nobody else leads. The leader's card has a blue edge and says so, the tools they hold have one too, and the light edge is the controller's cursor. What the game refuses, it refuses here with its sound: the member who cannot lead now has a dark card. Somebody who is elsewhere has a card with the place, and a tap goes there.
   - **The field above has a quarter less light meanwhile** (user, 2026-12-26: "only a little"), softly within ten pictures and back the same way, on every page of the main menu, the tools and those of the port that were opened from it. What is to be read there, the name of a place on the world and messages, keeps its light,
@@ -1277,6 +1307,8 @@ Its page in the settings has four lines (user, 2026-12-26), and is there only wi
   | a tool | its owner holds it and leads. Held, only its help and nobody else leads |
   | the arrows beside a name | the same window for the member before, or the next |
   | "Trade" | the next two that are tapped change places; once more, and they do not |
+  | "Order" | the list in its next order |
+  | "Last used" | what this one used last, as if it were tapped in the list. Held, the cursor goes there |
   | "Back" | what the game's button for back does |
 
   A finger that was down before the menu came, one that begins within a millimetre of the edge, a second finger, and one under which the list has become another one do nothing. Two items also change places as in the game, with the controller, and then the second may be a tap.
@@ -1641,6 +1673,33 @@ mark from the next battle on.
 
 *A "?" before the spell,* as in Octopath, is made but off: `weaknessAsks` in `hpbars.c`, `--weakness-asks` to try it. It stands at the enemies that have a weakness Analyze could still tell, and not at bosses. It would give away
 which enemies have one.
+
+## The order of a list
+
+The lists of items, spells, Fast Draws, ARMs and the equipment for a slot can stand in another order (user, 2026-12-26), in a battle and in the main menu. On the second screen the button "Order" is always there; in the game's own windows, on every system, only with "Sort lists"
+in the settings, and without it they are what they were to the dot and to the button. The button is square there ("Tools", if it has been given another one), and which order it is stands on the free line above the first row. It is not triangle, for that one shows the game's help in these lists as long as it is held.
+On the second screen the help is always in sight, so there triangle does it as well.
+
+| list | orders | in `settings.txt` |
+|---|---|---|
+| items | the game's, A to Z, newest, amount, by kind | `itemorder = game`, `name`, `newest`, `amount` or `kind` |
+| spells | the game's, A to Z, newest, MP cost, by kind | `spellorder = game`, `name`, `newest`, `cost` or `kind` |
+| Fast Draws | the game's, A to Z, newest, MP cost | `fastdraworder = game`, `name`, `newest` or `cost` |
+| ARMs | the game's, A to Z, bullets left, power | `armorder = game`, `name`, `bullets` or `power` |
+| equipment for a slot | the game's, A to Z, newest | `gearorder = game`, `name` or `newest` |
+
+Each kind keeps its own order, the same in a battle, in the main menu and on both screens, and the next start of the program has it too. What is marked stays marked when the order changes.
+
+- **It is only a view** (`port/game/listorder.c`). The game's list stays as it is, and so does the save: a thing is chosen by its place in the game's list, whatever row it stands in. `lists.py` goes to every row of every list in every order and compares what is shown, what is marked and what is chosen.
+- *A to Z* goes by the names as they are shown, a mod's too. *By kind*: the items as the game's "Arrange" groups them; the spells by the game's two pictures of them, first those for one's own side, then those against enemies. The Fast Draws have no such sign, so they have no such order.
+- *Newest.* The game does not know it: something new goes to the first empty place. So the port notes what it sees for the first time, from now on, in the file beside the memory card. What was there before counts as oldest and stays in the game's order. Something that was used up and comes again keeps its first place.
+  The ARMs do not have it. Without that file it begins anew.
+- *Power* is the attack as the list on the second screen shows it, with what has been added to it.
+- The empty places between the things are in the game's order only.
+- **"Trade" and "Arrange".** Two things that change places have a meaning only in the game's order. In another one an item can be held and used as ever, but whoever then moves the cursor lets go of it; on the second screen "Trade" is dark and says so. "Arrange" does what it always does to the game's order, in any view.
+- The lists of the shops, the smith and the guild are not among them: each is a window of its own (`menu_shop.c`) with a list and a cursor of its own.
+
+"Last used" on the second screen is what the player has had a member do, once it is carried out: not what was taken back, not what Auto Battle chose, nor a blow in return.
 
 ## Idle in menus
 
@@ -2267,7 +2326,7 @@ game saves, just before the card, and read when it loads. So:
 - a card without the file, from another emulator for instance, loads as ever, and the maps begin empty; a file without its card harms nothing;
 - parts that no save on the card has are kept too, the newest 15, for a card may be swapped for an older one and back;
 - a file that is damaged counts for nothing and the next save writes a new one; when it cannot be written the save itself goes on. The log says so;
-- with the maps off nothing is noted, but what a save had is kept through the next one. The world is noted too, with either choice of "Locations on map".
+- with the maps off nothing of them is noted, but what a save had is kept through the next one. The file is there all the same: it also has what the lists need (see "The order of a list"), some 60 bytes for a save. The world is noted too, with either choice of "Locations on map".
 
 **When** (`port/sys/minimap.c`). Only while the party walks about: `MapView_IsShown` looks at the game's own state, so there is none in battles
 and on the way into them, menus, scripts, fades, a change of maps, and where a scene shows only a part of the picture. None in the programs
@@ -2529,6 +2588,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `lower.py` | the second screen: the same game and the same pictures above with it; that it tells only what the settings tell, also after Analyze and with a save state from before it; its line in the settings menu; sizes from 320 x 320 to 2160 x 1920; that the arrow goes on in every frame of a walk by even steps, also where the map goes along; told fingers in a battle's ring, at targets and on the buttons, and those that have to do nothing; the bar: on the same dots on every page at six sizes, what is dark when, two taps that save and load and all that must not, the battery; the pace; with the image `wildarms-test` the window on a desktop. Three minutes with `JOBS=6`; its scripts in `lower/` show every kind of scene |
 | `touchlists.py` | the large lists of the second screen: something chosen in every window by a finger and by the buttons gives the same commands, equipment, plan and order; the options that need a second tap; finger and buttons by turns, the marks of who is hit in two battles of two groups; unusable options, a list that changes and a window that closes under a finger, a save state, a screen that goes and comes back; a picture of every window at six sizes, in `build/port/touchlists/`. A minute with `JOBS=4` |
 | `lowerport.py` | the port's own pages on the second screen: every page as a picture at five sizes, and none of them above; each value of each setting by a finger, against the file of the settings; the save states and the quick save, what one tap does not do and two do; logging in, the buttons, the mods; opened from everywhere; the screen gone, back and another one with a page open. With the image `wildarms-test` a real keyboard. A minute with `JOBS=4` |
+| `lists.py` | the lists in another order and "Last used": every row of every list in every order, in the game's own windows by the buttons and on the second screen by both; the same command and the same party whatever the order; the button for it, and the file of the settings; nothing without the setting; "Trade" and "Arrange"; what was used last, after a save and a new start too. Less than ten minutes with `JOBS=4` |
 | `mainmenu.py` | the main menu on the second screen: something done in every window of it by a finger and by the buttons gives the same party, items, skills and settings; what needs a second tap; finger and buttons by turns, "Trade", a save state, another size meanwhile; what stays above, with the pad alone; "Main menu" changed while it is open; every page at six sizes |
 | `sixty.py` | battles at 60: `same`, the console's memories, sound, card and course with it and without, to the last bit, in 190 battles; `middle`, over all 1108 battles whether a dot of a picture between has a like one near it in one of its neighbours, the worst first; `sheets` to look at, each row a picture, the one between and the next; `time`; `late`, the same as `same` by the real clock, for pictures that come late; `pace` in a window at 60, 90 and 40 Hz and on slow machines, some of them like a Steam Deck; `ways`, into and out of late pictures: the settings menu, a state, fast forward, the end of a battle and the next one; `found`, how many shapes are found again |
 | `cores.py` | pictures drawn by several cores, and in fast forward only when they are looked at: `scenes` and `battles`, a sum of every picture with one core, two, four and at 4 x, at every resolution, in every shape; `before`, the same pictures as another program makes; `speed`, how fast fast forward really is, also with drawing two and three times as slow |
@@ -2615,7 +2675,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
 
 - `port/docker/`: the build image `wildarms-port` (GCC 12, 32-bit SDL2, and for `achieve.py` curl and openssl); `port/pk` runs a command in it. `Dockerfile.test` adds a
   desktop for `deck.py`, `Dockerfile.windows` the compiler for Windows, `Dockerfile.wine` Wine for `windows.py`, `Dockerfile.wasm` what the 64-bit program needs,
-  `Dockerfile.zig` zig, for the one for Windows, `Dockerfile.test64` its desktop, `Dockerfile.mac` a compiler that knows a Mac, `Dockerfile.android` one that knows Android, `Dockerfile.apk` what makes and looks at an app, without Google's SDK.
+  `Dockerfile.zig` zig, for the one for Windows, `Dockerfile.test64` its desktop, `Dockerfile.mac` a compiler that knows a Mac, `Dockerfile.android` one that knows Android, `Dockerfile.kit` what the app builds the game with, `Dockerfile.apk` what makes and looks at an app, without Google's SDK.
 - `port/android/`: what zig lacks for Android, made of Android's open source, SDL2 for it, the app (`app/`), the test of zig in an app (`zigtest/`), and what makes, checks and sends them; see "The app for Android".
 - `port/names.txt`: where everything of the game lies in the console's memory ("Build and run").
 - `port/layout.ld`: where the variables lie (decision 3).

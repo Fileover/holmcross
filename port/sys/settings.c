@@ -24,11 +24,12 @@
 #include "port.h"
 #include "touch.h"
 #include "../include/controller.h"
+#include "../include/listorder.h"
 #include "../include/option.h"
 
 /* ===== The options ===== */
 
-int                     quickWipe, itemFix, sixty, idleInMenus;
+int                     quickWipe, itemFix, sixty, idleInMenus, sortLists, listOrders[ORDERS_LISTS];
 int                     encounterRate = 3, expRate = 1, gellaRate = 1;      // the original's; port/sys/before.S knows these numbers too
 
 // Each list of choices is in the order of the variable's values: 0, 1, ...
@@ -110,6 +111,15 @@ static const choice_t weaknesses[] = {
 static const choice_t idles[] = {
     { "off", "Off", "--no-idle-in-menus" }, { "on", "On", "--idle-in-menus" }, {}
 };
+static const choice_t sorts[] = {
+    { "off", "Off", "--no-sort-lists" }, { "on", "On", "--sort-lists" }, {}
+};
+// in the order of port/game/listorder.c
+static const choice_t itemOrders[] = { { "game" }, { "name" }, { "newest" }, { "amount" }, { "kind" }, {} };
+static const choice_t spellOrders[] = { { "game" }, { "name" }, { "newest" }, { "cost" }, { "kind" }, {} };
+static const choice_t drawOrders[] = { { "game" }, { "name" }, { "newest" }, { "cost" }, {} };
+static const choice_t armOrders[] = { { "game" }, { "name" }, { "bullets" }, { "power" }, {} };
+static const choice_t gearOrders[] = { { "game" }, { "name" }, { "newest" }, {} };
 static const choice_t itemFixes[] = {
     { "off", "Off", "--no-item-fix" }, { "on", "On", "--item-fix" }, {}
 };
@@ -278,6 +288,8 @@ static const setting_t settings[] = {
       .help = { "The element that hits an enemy double.", "Or only once Analyze has told it." } },
     { .name = "idleinmenus", .page = PAGE_SETTINGS, .label = "Idle in menus", .value = &idleInMenus, .choices = idles,
       .help = { "In a battle, those who stand and wait", "keep moving while a menu is open." } },
+    { .name = "sortlists", .page = PAGE_SETTINGS, .label = "Sort lists", .value = &sortLists, .choices = sorts,
+      .help = { "In a menu, # changes the order of items,", "skills and gear. The save keeps its own." } },
     { .name = "encounters", .page = PAGE_SETTINGS, .label = "Encounter rate", .value = &encounterRate, .choices = encounterRates,
       .help = { "How often monsters attack on the way.", "Battles of the story always come." } },
     { .name = "exp", .page = PAGE_SETTINGS, .label = "Exp", .value = &expRate, .choices = expRates,
@@ -303,6 +315,12 @@ static const setting_t settings[] = {
     { .name = "quicksavebutton2", .value = &quickSaveButtons[1], .choices = buttonNames, .option = "--quick-save-button2=" },
     { .name = "quickloadbutton", .value = &quickLoadButtons[0], .choices = buttonNames, .option = "--quick-load-button=" },
     { .name = "quickloadbutton2", .value = &quickLoadButtons[1], .choices = buttonNames, .option = "--quick-load-button2=" },
+    // what was chosen last in the lists themselves, above or on the second screen
+    { .name = "itemorder", .value = &listOrders[ORDERS_ITEMS], .choices = itemOrders, .option = "--item-order=" },
+    { .name = "spellorder", .value = &listOrders[ORDERS_SPELLS], .choices = spellOrders, .option = "--spell-order=" },
+    { .name = "fastdraworder", .value = &listOrders[ORDERS_DRAWS], .choices = drawOrders, .option = "--fast-draw-order=" },
+    { .name = "armorder", .value = &listOrders[ORDERS_ARMS], .choices = armOrders, .option = "--arm-order=" },
+    { .name = "gearorder", .value = &listOrders[ORDERS_GEAR], .choices = gearOrders, .option = "--gear-order=" },
     // the game's own six rows: only with the first one on do they count (actions.c)
     { .name = "ownbuttons", .value = &ownActions, .choices = owns },
 #define ACTION( which, word ) \

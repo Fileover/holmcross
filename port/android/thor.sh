@@ -11,7 +11,7 @@
 #                               Without them: looks itself for the port at the last address (up to some minutes; it stops at the first that answers). No new "pair" is needed for it
 #     busy                      whether somebody is using the device, or has a game open that would be lost
 #     look                      what the device is: Android, processors, memory, displays, controllers, warmth
-#     install                   build/android/holmcross.apk, over an older one with the same key; the saves stay
+#     install [kit]             build/android/holmcross.apk, over an older one with the same key; the saves stay. With "kit" holmcross-kit.apk, the one that builds the game on the device
 #     disc [FILE]               sends the disc image to the app's folder (637 MB); without FILE the .bin in disc/
 #     disc-inside [FILE]        the same to the app's inner folder, when the app says that it cannot read the first one
 #     start [OPTION...]         starts the game, with options of the program ("--resolution=2") for this time; with options it begins anew, but for RESUME=1
@@ -153,7 +153,7 @@ look)
         | tee $own/look.txt
     ;;
 install)
-    free; put build/android/holmcross.apk
+    free; put build/android/holmcross${1:+-$1}.apk
     # the app itself makes its folder, so that it is its own
     started > /dev/null; sleep 3; sh_ am force-stop $APP
     sh_ ls -ld "$THERE/disc" || fail "the app has not made its folder: thor.sh log"
@@ -200,7 +200,7 @@ away)
     ;;
 log)
     reach
-    for file in start.txt wildarms/log.txt wildarms/log-previous.txt; do a pull "$THERE/$file" $own/ > /dev/null 2>&1; done
+    for file in start.txt building-log.txt wildarms/log.txt wildarms/log-previous.txt; do a pull "$THERE/$file" $own/ > /dev/null 2>&1; done
     uid=$(sh_ pm list packages -U $APP | sed -n "s/^package:$APP uid:\([0-9]*\).*/\1/p" | head -1)
     a logcat -d -v time --uid="$uid" > $own/logcat.txt 2>/dev/null || a logcat -d -v time Holmcross:V SDL:V SDLThread:V ZigTest:V '*:S' > $own/logcat.txt
     sh_ dumpsys activity exit-info $APP > $own/ended.txt

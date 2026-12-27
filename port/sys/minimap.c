@@ -29,6 +29,7 @@
 #include "../include/controller.h"
 #include "mappage.h"
 #include "seen.h"
+#include "../include/listorder.h"
 #include "trail.h"
 #include "../include/state.h"
 
@@ -362,6 +363,9 @@ static void Frame( void )
         }
     }
     wasStarting = isStarting;
+    if ( !isStarting ) {
+        ListOrder_Note();
+    }
     if ( smallMap != lastSmallMap || largeMap || !MiniMap_Buttons() ) {     // who sets it, or could not get it back, is to see it
         isHidden = 0;
     }

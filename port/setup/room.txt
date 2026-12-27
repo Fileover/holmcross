@@ -3,3 +3,4 @@ linux	900	60
 windows	900	60
 mac	900	60
 mac-intel	900	60
+android	650	10

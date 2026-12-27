@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """steps.py -- makes Setup's list of steps out of what note.sh has noted of the makefiles' recipes
 
-    port/setup/steps.py NOTES TREE > steps.txt          (port/setup/setup.mk does it)
+    port/setup/steps.py NOTES TREE [NAME=VALUE...] > steps.txt          (port/setup/make-setup.sh does it)
 
-TREE is the source as it is in the download. The list (port/setup/steps.c reads it) has one line for each thing, its words apart by tabs:
+TREE is the source as it is in the download; NAME=VALUE goes to the variables. The list (port/setup/steps.c reads it) has one line for each thing, its words apart by tabs:
 
     longest N               the longest name of a file that comes to be, for systems that have a limit
     variable NAME=VALUE     what every program finds in its environment
@@ -98,7 +98,7 @@ def main():
     head = [['longest', str(max(map(len, everything)))]]
     head += [['variable', 'SOURCE_DATE_EPOCH=' + epoch] for epoch in sorted({step[2] for step in steps})]
     # zig keeps what it builds of its own in there, and all the rest: nothing goes to the player's home
-    head += [['variable', name] for name in ('ZIG_GLOBAL_CACHE_DIR=cache', 'ZIG_LOCAL_CACHE_DIR=cache', 'TMPDIR=tmp', 'TMP=tmp', 'TEMP=tmp')]
+    head += [['variable', name] for name in ('ZIG_GLOBAL_CACHE_DIR=cache', 'ZIG_LOCAL_CACHE_DIR=cache', 'TMPDIR=tmp', 'TMP=tmp', 'TEMP=tmp', *sys.argv[3:])]
     head += [['set', str(number)] + list(names) for names, number in sets.items()]
     assert steps and not any('\t' in word or '\n' in word for line in head + text for word in line)
     print('# Written by port/setup/steps.py from the makefiles: what builds the game, step by step')

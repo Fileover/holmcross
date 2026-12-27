@@ -15,6 +15,8 @@ typedef enum { WHY_OTHER, WHY_FULL, WHY_DENIED, WHY_BUSY, WHY_MISSING } why_t;  
 
 typedef struct file file_t;
 
+#define OPEN_MORE   2
+
 there_t     System_Look( const char *path, long long *size );               // size may be NULL
 int         System_MakeFolders( const char *path );                         // it and those above it
 int         System_RemoveTree( const char *path );                          // a file, or a folder with all there is in it; good as well when there is none
@@ -23,10 +25,11 @@ int         System_RemoveFolder( const char *path );                        // o
 int         System_Move( const char *from, const char *to );                // on the same disk; what is at "to" goes
 int         System_MakeLink( const char *path, const char *to );            // on a Mac and Linux
 int         System_List( const char *folder, void (*each)( const char *name, void *data ), void *data );
-file_t      *System_Open( const char *path, int write, int program );       // program: it may be run
+file_t      *System_Open( const char *path, int write, int program );       // write: anew, or behind what is there with OPEN_MORE. program: it may be run
 int         System_Read( file_t *file, void *to, int size );                // the bytes; less only at the end, -1: failed
 int         System_Write( file_t *file, const void *from, int size );
 int         System_Seek( file_t *file, long long to );
+int         System_Sync( file_t *file );                                    // what was written is on the disk itself, for when the power goes
 int         System_Close( file_t *file );                                   // 0: something of what was written is lost
 file_t      *System_Claim( const char *path );                              // a file that only one Setup can have open; NULL: another one has it, or it cannot be made
 long long   System_FreeDisk( const char *folder );                          // bytes; -1: it does not say

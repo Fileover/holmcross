@@ -760,7 +760,7 @@ lowerSpot_t Lower_At( const lowerPage_t *of, int x, int y )
 // By looking everywhere, as a finger would: so a test presses what is shown and where it is shown.
 int Lower_FindSpot( const char *what, int number, int *x, int *y )
 {
-    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "tool", "menu", "tools", "key", "row", "value", "deed", "leave" };
+    static const char *const    names[] = { "", "icon", "line", "card", "back", "yes", "speed", "states", "save", "load", "previous", "next", "trade", "order", "last", "tool", "menu", "tools", "key", "row", "value", "deed", "leave" };
     int                         kind = 0, count = 0, sumX = 0, sumY = 0, i, atX, atY;
 
     for ( i = 1; i < sizeof( names ) / sizeof( *names ); i++ ) {

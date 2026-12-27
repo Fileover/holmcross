@@ -136,7 +136,7 @@ def same(scene, kinds=KINDS):
         for path in files:
             path.unlink()
         tidy(title)
-        lines = [re.sub(r'0x[0-9a-f]{5,}', '', line) for line in log.splitlines()
+        lines = [re.sub(r'0x[0-9a-fA-F]{5,}', '', line) for line in log.splitlines()
                  if not re.search('resolution: |drawing: |between: |picture[: ]|memory |port battle: |disc/', line)]
         return found, lines
 

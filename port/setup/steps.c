@@ -3,6 +3,9 @@
 // A step can begin when all that it reads is there. How many run together is for the processors and the memory to say: the number is chosen at the start, and none begins
 // while there is little memory left. A step that fails is tried once more, alone, when all others have ended: too little memory, or a virus scanner that holds a file,
 // are gone then.
+//
+// In an app everything may be ended at any moment, and goes on later. So each step that is done gets a line in DONE_FILE: how many bytes it has written, and the first file of them.
+// Whoever goes on takes it for done only when all of its files are there and have as many: after the power has gone a file may be there and empty.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +14,7 @@
 #define MOST_JOBS       16
 #define MOST_VARIABLES  16
 #define LITTLE_MEMORY   ( 600LL << 20 )
+#define DONE_FILE       "done.txt"
 
 typedef struct {
     char    **words;                            // the first says what it is: "run" or "list"; a NULL behind the last
@@ -166,7 +170,7 @@ static int ReadList( build_t *build, const char *path, list_t *list )
             step->lineCount++;
         } else {
             FreeList( list );
-            return Build_Fail( build, "The download is damaged (\"%.100s\" in its list of steps). Please load it once more.", to->words[0] );
+            return Build_FailDownload( build, "The download is damaged (\"%.100s\" in its list of steps). Please load it once more.", to->words[0] );
         }
     }
 
@@ -201,7 +205,7 @@ static int HasSource( build_t *build, list_t *list, const char *work )
             snprintf( whole, sizeof( whole ), "%s/%s", work, line->words[k] );
             if ( *key.name != '@' && ( i < list->stepCount || k > 1 ) && !bsearch( &key, list->made, list->madeCount, sizeof( made_t ), CompareMade )
                  && System_Look( whole, NULL ) != THERE_FILE ) {
-                return Build_Fail( build, "The download is not complete: \"%s\" is missing. Please load it once more.", key.name );
+                return Build_FailDownload( build, "The download is not complete: \"%s\" is missing. Please load it once more.", key.name );
             }
         }
     }
@@ -266,6 +270,9 @@ static int Next( build_t *build, const list_t *list, const char *work, job_t *jo
         words[0] = program;
         job->process = System_Start( words, work, list->variables, job->output );
         free( words );
+        if ( !job->process && System_WhyKind() == WHY_DENIED && Build_IsInApp( build ) ) {
+            return Build_Fail( build, "This device lets the app start no program (%s), so the game cannot be built on it.", System_Why() );
+        }
         if ( !job->process && System_WhyKind() == WHY_DENIED ) {
             return Build_Fail( build, "The system lets no program start in this folder (%s). It may be on a card or a disk that is for files only, or a virus scanner may "
                                "have stopped it. Please choose another folder:\n%s", System_Why(), work );
@@ -296,19 +303,63 @@ static int BeginStep( build_t *build, list_t *list, const char *work, job_t *job
     return Next( build, list, work, job );
 }
 
-static int IsAllThere( const step_t *step, const char *work )
+// How many bytes a step has written; -1: some of its files are not there
+static long long SizeOf( const step_t *step, const char *work )
 {
-    int i;
+    long long   all = 0, size;
+    int         i;
 
     for ( i = 1; i < step->writes.count; i++ ) {
         char whole[PATH_MOST];
 
         snprintf( whole, sizeof( whole ), "%s/%s", work, step->writes.words[i] );
-        if ( System_Look( whole, NULL ) != THERE_FILE ) {
-            return 0;
+        if ( System_Look( whole, &size ) != THERE_FILE ) {
+            return -1;
+        }
+        all += size;
+    }
+    return all;
+}
+
+// What an earlier building has done: how many steps
+static int ReadDone( build_t *build, list_t *list, const char *work )
+{
+    char    path[PATH_MOST], *text, *line, *next;
+    int     count = 0;
+
+    snprintf( path, sizeof( path ), "%s/" DONE_FILE, work );
+    text = System_Look( path, NULL ) == THERE_FILE ? Build_ReadText( build, path ) : NULL;
+    for ( line = text; line && *line; line = next ) {
+        made_t  key, *made;
+        char    *name = strchr( line, ' ' );
+
+        next = line + strcspn( line, "\n" );
+        if ( !*next || !name || name > next ) {
+            break;                              // the last one is not whole
+        }
+        *next++ = 0;
+        key.name = name + 1;
+        made = bsearch( &key, list->made, list->madeCount, sizeof( made_t ), CompareMade );
+        if ( made && list->steps[made->step].state == STEP_WAITS && SizeOf( &list->steps[made->step], work ) == atoll( line ) ) {
+            list->steps[made->step].state = STEP_DONE;
+            count++;
         }
     }
-    return 1;
+    free( text );
+    if ( count ) {
+        Build_Log( build, "%d of %d steps are done already\n", count, list->stepCount );
+    }
+    return count;
+}
+
+static void SayDone( file_t *done, const step_t *step, long long size )
+{
+    char line[PATH_MOST + 40];
+
+    if ( done ) {                               // without the line it is done once more, and that is all
+        snprintf( line, sizeof( line ), "%lld %s\n", size, step->writes.words[1] );
+        System_Write( done, line, strlen( line ) );
+    }
 }
 
 // A command has ended and says something else than 0, twice, or has not made what it should.
@@ -320,41 +371,59 @@ static int FailStep( build_t *build, const step_t *step, int code, const char *w
         return Build_Fail( build, "The disk is full. Please make some room, about 1 GB, and try again. An older game is as it was." );
     }
     if ( memory >= 0 && memory < 256 << 20 ) {
-        return Build_Fail( build, "There is too little memory. Please close other programs and try again. An older game is as it was." );
+        return Build_Fail( build, "There is too little memory. Please close other %s and try again. An older game is as it was.", Build_IsInApp( build ) ? "apps" : "programs" );
+    }
+    if ( Build_IsInApp( build ) ) {
+        return Build_Fail( build, "Building the game has failed at \"%s\" (%d). An older game is as it was.\n\nThis should not happen. Please try again; if that does not help, "
+                           "share the log with us.", step->says, code );
     }
     return Build_Fail( build, "Building the game has failed at \"%s\" (%d). An older game is as it was.\n\nThis should not happen. Please send us the file with all that was said:\n%s",
                        step->says, code, log );
 }
 
-static int ChooseJobs( build_t *build )
+static int ChooseJobs( build_t *build, int halves )
 {
-    int         processors = System_Processors(), jobs = processors - processors / 4;
-    long long   memory = System_FreeMemory();
+    int         processors = System_Processors(), jobs = processors - processors / 4, most = MOST_JOBS;
+    long long   memory = System_FreeMemory(), spare = 1LL << 30;
 
-    if ( memory >= 0 && ( memory - ( 1LL << 30 ) ) / ( 350 << 20 ) < jobs ) {       // so much one takes at most, and 1 GB stays free
-        jobs = ( memory - ( 1LL << 30 ) ) / ( 350 << 20 );
+    if ( Build_IsInApp( build ) ) {
+        most = 8;                                                                   // Android ends the programs of apps when there are more than 32, and one here may be two or three
+        spare >>= 1;                                                                // it does not count what the apps have that nobody looks at, and ends those first
     }
-    jobs = jobs < 1 ? 1 : jobs > MOST_JOBS ? MOST_JOBS : jobs;
+    if ( memory >= 0 && ( memory - spare ) / ( 350 << 20 ) < jobs ) {               // so much one takes at most, and some stays free
+        jobs = ( memory - spare ) / ( 350 << 20 );
+    }
+    jobs = ( jobs > most ? most : jobs < 1 ? 1 : jobs ) >> halves;
+    jobs = jobs < 1 ? 1 : jobs;
     Build_Log( build, "%d processors, %lld MB of memory, %lld free: %d at a time\n", processors, System_Memory() >> 20, memory >> 20, jobs );
     return jobs;
 }
 
-int Steps_Run( build_t *build, const char *path, const char *work, int jobs )
+int Steps_Run( build_t *build, const char *path, const char *work, int jobs, int halves )
 {
     list_t      list;
     job_t       running[MOST_JOBS] = {};
     process_t   *processes[MOST_JOBS];
     int         i, k, count = 0, done = 0, again = -1, good;
     char        log[PATH_MOST];
+    file_t      *said = NULL;                   // DONE_FILE
+    long long   size, memory, least = -1;       // of free memory, for the log
 
     if ( !ReadList( build, path, &list ) ) {
         return 0;
     }
     snprintf( log, sizeof( log ), "%s/log.txt", work );
-    jobs = jobs > 0 ? jobs < MOST_JOBS ? jobs : MOST_JOBS : ChooseJobs( build );
+    jobs = jobs > 0 ? jobs < MOST_JOBS ? jobs : MOST_JOBS : ChooseJobs( build, halves );
     Build_Jobs( build, jobs );
-    Build_Count( build, 0, list.stepCount );
     good = HasSource( build, &list, work );
+    if ( good && Build_IsInApp( build ) ) {
+        char name[PATH_MOST];
+
+        done = ReadDone( build, &list, work );
+        snprintf( name, sizeof( name ), "%s/" DONE_FILE, work );
+        said = System_Open( name, OPEN_MORE, 0 );
+    }
+    Build_Count( build, done, list.stepCount );
     while ( good && done < list.stepCount && !Build_IsStopped( build ) ) {
         // new ones, in the order of the list; the one that is tried again comes alone
         for ( i = 0; good && i < list.stepCount && count < jobs; i++ ) {
@@ -390,6 +459,8 @@ int Steps_Run( build_t *build, const char *path, const char *work, int jobs )
             }
         }
         System_Wait( processes, k, 100 );
+        memory = System_FreeMemory();
+        least = least < 0 || memory < least ? memory : least;
         for ( i = 0; good && i < MOST_JOBS; i++ ) {
             job_t   *job = &running[i];
             step_t  *step = &list.steps[job->step];
@@ -407,8 +478,10 @@ int Steps_Run( build_t *build, const char *path, const char *work, int jobs )
                 }
             }
             count--;
-            if ( !code && IsAllThere( step, work ) ) {
+            size = code ? -1 : SizeOf( step, work );
+            if ( size >= 0 ) {
                 step->state = STEP_DONE;
+                SayDone( said, step, size );
                 Build_Log( build, "%7.2f s  %s\n", System_Now() - job->begun, step->says );
                 Build_LogFile( build, job->output );
                 Build_Count( build, ++done, list.stepCount );
@@ -437,6 +510,10 @@ int Steps_Run( build_t *build, const char *path, const char *work, int jobs )
         }
     }
     good = good && done == list.stepCount;
+    if ( said ) {
+        System_Close( said );
+    }
+    Build_Log( build, "at the least %lld MB of memory were free; now %lld MB of the disk are\n", least >> 20, System_FreeDisk( work ) >> 20 );
     FreeList( &list );
     return good;
 }

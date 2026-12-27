@@ -25,6 +25,8 @@ int  Actions_Number( int symbol );                  // the button to be shown fo
 
 int  Buttons_DrawExtra( int number, unsigned char picture[12][40] );
 void ButtonArt_Colours( unsigned short *to );
+int  ButtonArt_Width( int symbol );
+void Buttons_Place( int symbol, int *x, int *y );
 int  Forward_FoundButton( void );
 int  Settings_Default( const int *value );
 extern int  speedButtons[2], quickSaveButtons[2], quickLoadButtons[2];

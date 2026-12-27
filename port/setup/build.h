@@ -12,8 +12,10 @@ typedef struct {
     const char  *disc;                          // the disc image, or its .cue; NULL: the game is not tried out
     int         copyDisc;                       // the disc image is copied to the game's folder; else the game remembers where it lies
     int         jobs;                           // programs at a time; 0: as many as the machine has processors and memory for
+    int         halves;                         // the number that is chosen for 0 is halved so many times: the system has ended an earlier building
     int         overNewer;                      // the player knows that a newer game is there, and wants this one all the same
     int         keep;                           // the folder where it was built stays as it is, for who looks for a fault
+    const char  *programs;                      // NULL, but in the app for Android: the folder with the programs that came in it. See below
 } order_t;
 
 typedef enum {
@@ -39,6 +41,12 @@ typedef struct {
 } progress_t;
 
 typedef struct build build_t;
+
+// In an app (port/setup/app.c) the system may end everything at any moment, may start only programs that came in the app, and an update of the app takes its older files away. So there:
+// - "game" is a folder of our own with nothing in it but libgame-KIT.so, a game for each kit that has built one, KIT being the first letters of the checksum of parts.txt. A new one
+//   gets its name in one move when it has been tried out; the older one stays, and whoever ordered this takes it away;
+// - "work" stays when the building was stopped or ended from outside, and the next one with the same kit goes on where it was;
+// - the log is GAME/setup-log.txt at the end, however it ended.
 
 build_t     *Build_Start( const order_t *order );       // copies what it needs of the order
 void        Build_Look( build_t *build, progress_t *to );

@@ -4,6 +4,9 @@
 #     docker build -t wildarms-setup -f port/package/Dockerfile.setup port/package
 #     WILDARMS_IMAGE=wildarms-setup port/pk port/setup/make-setup.sh [SYSTEM...]          linux, windows, mac, mac-intel: all without one
 #
+#     docker build -t wildarms-kit -f port/docker/Dockerfile.kit port
+#     WILDARMS_IMAGE=wildarms-kit port/pk port/setup/make-setup.sh android                what the app for Android builds the game with, for port/android/make-apk.sh
+#
 # They come to build/port/setup/: SYSTEM/ is the folder as the player has it unpacked, Holmcross-setup-SYSTEM.zip or .tar.gz the archive to give out. Nothing of the
 # game is in them, nor of Sony: port/tests/setup.py contents looks through them for that. port/setup/pictures.txt has to be there (port/tests/setup.py pictures).
 #
@@ -16,6 +19,8 @@
 #                   the system by zig. They are brought ready made, for Setup itself has to be, and so a player's machine has only the game to compile
 #   SDL2, font.ttf, letters.xz      for the window: there before anything is unpacked
 # What is called game/ in the archives goes to the game's folder as it is.
+# For Android the folder is no download, but what the app has in it: assets/ (parts.txt, the archives, licences/) and programs/. Android unpacks programs only when they are called
+# lib*.so and come beside the app's own libraries, so zig and the others are not in the archive, and parts.txt says what the steps call them.
 set -e
 cd "$(dirname "$0")/../.."
 root="$PWD"; to="$root/build/port/setup"; tmp="$(mktemp -d)"
@@ -42,6 +47,51 @@ tar cf - --exclude=port/tests --exclude=port/pk --exclude=__pycache__ port | tar
 cp port/tests/names.play "$source/port/tests/"
 cp port/setup/pictures.txt "$source/"
 
+# The rest for Android, when the tools are there and nothing is packed yet: our own programs for it, the C library's kit, and the folder that make-apk.sh takes.
+make_android() {
+    say "android: the programs and the C library"
+    export ZIG_LIBC=/opt/android/libc.txt
+    own="-target $target -dynamic -std=gnu11 -O2 -s -fPIC -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -L/opt/android/lib -Wl,-z,max-page-size=16384"
+    zig cc $own -o "$out/programs/libsetup.so" port/setup/{app,build,installed,unpack,steps,trial,system_unix,desktop_unix}.c port/sys/unxz.c port/rcheevos/src/rhash/md5.c \
+        -Iport/setup -Iport/sys -Iport/rcheevos/include -ldl
+    zig cc $own -o "$out/programs/libtrial.so" port/setup/trial_load.c -ldl
+    zig cc $own -o "$out/programs/libwasmtool.so" port/tools/wasmtool.c port/tools/symbols.c
+    unset ZIG_LIBC
+    mv "$TOOLS/zig/zig" "$out/programs/libzig.so"
+    for name in wasm2wat wat2wasm wasm2c; do mv "$TOOLS/wabt/bin/$name" "$out/programs/lib$name.so"; done
+    chmod 755 "$out"/programs/*
+    # only what our own files outside include: the C library, and Java's
+    mkdir -p "$TOOLS/android/lib"
+    cp -r /opt/android/include "$TOOLS/android/"
+    ( cd "$TOOLS/android/include" && rm -rf SLES GLES* EGL KHR aaudio cpu-features.h )
+    cp /opt/android/lib/{libc,libm,libdl}.so /opt/android/lib/crt*.o "$TOOLS/android/lib/"
+    sed 's|/opt/android|tools/android|' /opt/android/libc.txt > "$TOOLS/android/libc.txt"
+    mkdir "$files/licences"
+    sh port/android/licences.sh "$files/licences" "$TOOLS/zig"
+    pack "$tools" "$files/tools.tar.xz" &
+    pack "$tree" "$files/source.tar.xz"
+    wait
+    write_parts > "$files/parts.txt"
+    cat "$files/parts.txt"; ls -l "$files" "$out/programs"; du -sm "$tools" "$tree" | sed "s|$tmp||"
+}
+# parts.txt
+write_parts() {
+    longest=$( { sed -n 's/^longest\t//p' "$tree/steps.txt"; ( cd "$tree" && find . -printf '%P\n'; cd "$tools" && find . -printf '%P\n' ) | awk '{ print length }'; } | sort -n | tail -1)
+    printf 'system\t%s\nversion\t%s\nlongest\t%d\ndisk\t%s\n' "$system" "$version" "$longest" "$(cat port/setup/room.txt | sed -n "s/^$system	//p")"
+    for file in tools source; do printf 'archive\t%s\t%s\t%s\n' $file.tar.xz "$(stat -c %s "$files/$file.tar.xz")" "$(md5sum < "$files/$file.tar.xz" | cut -d' ' -f1)"; done
+    case "$system" in
+    mac*)   printf 'program\tbuild/port/wasm/mac/wildarms\tHolmcross.app/Contents/MacOS/Holmcross\n'
+            printf 'finish\t/usr/bin/codesign\t--force\t--sign\t-\tHolmcross.app\n' ;;
+    android)
+            printf 'program\tbuild/port/wasm/android/libgame.so\tlibgame.so\n'
+            for name in zig/zig wabt/bin/wasm2wat wabt/bin/wat2wasm wabt/bin/wasm2c wasmtool; do printf 'link\ttools/%s\tlib%s.so\n' $name "${name##*/}"; done
+            printf 'trial\tlibtrial.so\n'
+            # with the programs' checksum in it, another compiler makes another kit as well
+            printf 'programs\t%s\n' "$(cat "$out/programs"/lib{zig,wasm2wat,wat2wasm,wasm2c,wasmtool}.so | md5sum | cut -d' ' -f1)" ;;
+    *)      printf 'program\tbuild/port/wasm/%s/wildarms%s\tHolmcross%s\n' $host "$exe" "$exe" ;;
+    esac
+}
+
 [ $# -gt 0 ] || set -- linux windows mac mac-intel
 for system; do
     exe=; host="$system"; more=
@@ -60,11 +110,17 @@ for system; do
     mac-intel)  target=x86_64-macos.11.0; host=mac
                 cc="tools/zig/zig cc -target $target -msse4.1 -g0"
                 libc="darwin include/any-darwin-any" ;;
+    android)    target=aarch64-linux-android.30
+                cc="tools/zig/zig cc -target $target -g0 -fPIC"
+                more="HOST_LD_android=-dynamic -Ltools/android/lib -ldl -rdynamic -lunwind -Wl,-z,max-page-size=16384"
+                libc= ;;
     *)          echo "which system is $system?" >&2; exit 2 ;;
     esac
+    result="wildarms$exe"; [ "$system" != android ] || result=libgame.so
     out="$to/$system"; rm -rf "$out"; mkdir -p "$out"
     case "$system" in
     mac*)       app="$out/Holmcross Setup.app/Contents"; files="$app/Resources"; mkdir -p "$app/MacOS" "$app/Frameworks" ;;
+    android)    files="$out/assets"; mkdir -p "$out/programs" ;;
     *)          files="$out/files" ;;
     esac
     mkdir -p "$files"
@@ -77,8 +133,9 @@ for system; do
     ( cd "$tree" && make -s -f port/Makefile WASM=1 HOST="$host" STEPS="$notes" HOST_CC="$cc" ${more:+"$more"} \
         WCC="tools/zig/zig clang --sysroot=tools/wasi -resource-dir tools/zig/lib -isystem tools/zig/lib/include --target=wasm32-wasip1-threads -pthread -msimd128 -matomics -mbulk-memory -fwrapv -fno-strict-aliasing -fsigned-char -Qunused-arguments" \
         WASM_LD="tools/zig/zig wasm-ld" WASI_ROOT=tools/wasi WASI_RT=tools/wasi/lib/libclang_rt.builtins.a WABT=tools/wabt WASMTOOL=tools/wasmtool \
-        LIB_H=tools/include SDL_H=tools/include "build/port/wasm/$host/wildarms$exe" )
-    port/setup/steps.py "$notes" "$tree" > "$tree/steps.txt"
+        LIB_H=tools/include SDL_H=tools/include "build/port/wasm/$host/$result" )
+    set --; [ "$system" != android ] || set -- ZIG_LIB_DIR=tools/zig/lib ZIG_LIBC=tools/android/libc.txt         # zig itself lies elsewhere there
+    port/setup/steps.py "$notes" "$tree" "$@" > "$tree/steps.txt"
 
     say "$system: the tools"
     TOOLS="$tools/tools"
@@ -89,7 +146,7 @@ for system; do
     esac
     mv "$tmp/$system/zig"/* "$TOOLS/zig"
     ( cd "$TOOLS/zig" && rm -rf doc README.md lib/docs lib/init lib/build-web lib/lldb lib/libcxx lib/libcxxabi lib/libtsan lib/fuzzer.zig
-      [ "$system" = linux ] || rm -rf lib/libunwind
+      case "$system" in linux|android) ;; *) rm -rf lib/libunwind ;; esac
       mv lib/libc lib/all; mkdir -p lib/libc/include
       for part in $libc; do mv "lib/all/$part" "lib/libc/$part"; done
       rm -rf lib/all )
@@ -102,9 +159,14 @@ for system; do
     cp "/opt/setup/wabt/$system"/* "$TOOLS/wabt/bin/"
     mkdir "$TOOLS/include"
     cp -r /opt/wabt/include/wasm-rt*.h /usr/include/simde /opt/sdl/include/SDL2 "$TOOLS/include/"
-    zig cc -target $target -O2 -s -o "$TOOLS/wasmtool$exe" port/tools/wasmtool.c port/tools/symbols.c
+    [ "$system" = android ] || zig cc -target $target -O2 -s -o "$TOOLS/wasmtool$exe" port/tools/wasmtool.c port/tools/symbols.c
     if [ "$system" = windows ]; then
         ( cd "$tree" && SOURCE_DATE_EPOCH=0 zig rc /i . -- port/sys/windows/wildarms.rc "$TOOLS/resource.res" )
+    fi
+    if [ "$system" = android ]; then
+        make_android
+        chmod -R u+w "$tmp/$system"; rm -rf "${tmp:?}/$system"
+        continue
     fi
     case "$system" in mac*) kind=mac ;; *) kind="$system" ;; esac
     sh port/package/game-files.sh "$kind" "$tools/game"
@@ -141,16 +203,7 @@ for system; do
     pack "$tree" "$files/source.tar.xz"
     wait
 
-    longest=$( { sed -n 's/^longest\t//p' "$tree/steps.txt"; ( cd "$tree" && find . -printf '%P\n'; cd "$tools" && find . -printf '%P\n' ) | awk '{ print length }'; } | sort -n | tail -1)
-    {
-        printf 'system\t%s\nversion\t%s\nlongest\t%d\ndisk\t%s\n' "$system" "$version" "$longest" "$(cat port/setup/room.txt | sed -n "s/^$system	//p")"
-        for file in tools source; do printf 'archive\t%s\t%s\t%s\n' $file.tar.xz "$(stat -c %s "$files/$file.tar.xz")" "$(md5sum < "$files/$file.tar.xz" | cut -d' ' -f1)"; done
-        case "$system" in
-        mac*)   printf 'program\tbuild/port/wasm/mac/wildarms\tHolmcross.app/Contents/MacOS/Holmcross\n'
-                printf 'finish\t/usr/bin/codesign\t--force\t--sign\t-\tHolmcross.app\n' ;;
-        *)      printf 'program\tbuild/port/wasm/%s/wildarms%s\tHolmcross%s\n' $host "$exe" "$exe" ;;
-        esac
-    } > "$files/parts.txt"
+    write_parts > "$files/parts.txt"
     # README.txt has paragraphs that are for one system only, under a line that names it
     awk -v name="${system%%-*}" '/^\[.*\]$/ { skip = $0 != "[all]" && index( $0, name ) == 0; next } !skip' port/setup/README.txt > "$out/README.txt"
     cp -r "$tree/game/licences" "$files/licences" 2> /dev/null || cp -r "$tools/game/Holmcross.app/Contents/Resources/licences" "$files/licences"

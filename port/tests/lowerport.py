@@ -95,7 +95,7 @@ def table():
     """group -> [(name, label, the texts of its values)], from the port's own table"""
     text = Path('port/sys/settings.c').read_text()
     found, texts = {}, {}
-    for name, body in re.findall(r'^static const choice_t (\w+)\[\] = \{(.*?)^\};', text, re.M | re.S):
+    for name, body in re.findall(r'^static const choice_t (\w+)\[\] = \{\n(.*?)^\};', text, re.M | re.S):
         texts[name] = re.findall(r'\{ "[^"]*", "([^"]*)"', body)
     for name, group, label, choices in re.findall(r'\.name = "(\w+)", \.page = PAGE_(\w+),.*?\.label = "([^"]+)".*?(?:\.choices = (\w+)|\.most)', text):
         found.setdefault(group, []).append((name, label, texts.get(choices, ['-', '+'])))

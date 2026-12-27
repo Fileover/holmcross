@@ -124,7 +124,14 @@ public class Game extends SDLActivity {
 
     @Override
     protected String getMainSharedObject() {
-        return getApplicationInfo().nativeLibraryDir + "/libgame.so";
+        File library = Folders.kit( this ).toPlay();
+
+        if ( library == null ) {
+            return "libgame.so";            // SDL2 says that there is none; the page starts no game without one
+        }
+        library.setReadOnly();              // Android 17 wants that of a library that an app has made itself
+        Log.i( NAME, "the game: " + library );
+        return library.getPath();
     }
 
     @Override

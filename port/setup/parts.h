@@ -16,6 +16,8 @@ void        Build_LogFile( build_t *build, const char *path );                  
 // Each gives 0, to be handed on. Only the first message stays.
 int         Build_Fail( build_t *build, const char *fmt, ... ) __attribute__(( format( printf, 2, 3 ) ));
 int         Build_FailFile( build_t *build, const char *what, const char *path );       // after a function of system.h has: "what" as in "cannot be written"
+int         Build_FailDownload( build_t *build, const char *fmt, ... ) __attribute__(( format( printf, 2, 3 ) ));       // it is not whole; for an app there are other words
+int         Build_IsInApp( const build_t *build );                                      // build.h
 char        *Build_ReadText( build_t *build, const char *path );                        // with a 0 behind it, and without returns; NULL: failed, and said
 
 /* ===== unpack.c ===== */
@@ -25,11 +27,12 @@ int         Unpack( build_t *build, const char *archive, const char *folder, con
 
 /* ===== steps.c ===== */
 
-// Runs the steps of a list (steps.py says how it looks) in the folder "work", at most "jobs" at a time.
-int         Steps_Run( build_t *build, const char *list, const char *work, int jobs );
+// Runs the steps of a list (steps.py says how it looks) in the folder "work", at most "jobs" at a time. In an app those that an earlier building has done are not done again.
+int         Steps_Run( build_t *build, const char *list, const char *work, int jobs, int halves );
 
 /* ===== trial.c ===== */
 
-int         Trial_Run( build_t *build, const char *program, const char *work, const char *disc, const char *pictures );
+// loader: NULL, or the program that starts the game, which is a library then (trial_load.c)
+int         Trial_Run( build_t *build, const char *loader, const char *program, const char *work, const char *disc, const char *pictures );
 
 #endif

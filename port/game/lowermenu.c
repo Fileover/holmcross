@@ -19,6 +19,11 @@
 // Below, those among whom to choose stand beside each other and not below each other, and from left to right as in a battle (Lower_ReadParty), not as in the game's list.
 // So there the controller's directions go to whoever one sees at that side (StepBeside), and the button for the next member goes to the right. In a battle the game has it so itself.
 //
+// A list can be in another order (listorder.c). A line is a row then, and the game's cursor a place in its own list.
+//
+// Above a member's skills is what they have used last (lowerlist.c). The controller comes there by the button for up, from the first row: the game's cursor goes on that
+// skill in the list, so its button that says yes takes it, and only here it is known that one came from above.
+//
 // Without a finger all of it only looks on.
 #include "common.h"
 #include "main/main.h"
@@ -32,9 +37,11 @@
 #include "../include/lower.h"
 #include "../include/option.h"
 #include "../include/state.h"
+#include "listorder.h"
 
 // the game's bits for what the player wants (Sys_ReadPads)
-#define WANTS_ICONS         0xF
+#define WANTS_ICONS         0xF             // held: up, down, left, right
+#define HOLDS_UP            0x1
 #define WANTS_HELP          0x10
 #define WANTS_UP            0x4000
 #define WANTS_DOWN          0x8000
@@ -95,6 +102,11 @@ static struct {
     const menuWindow_t  *win;               // NULL: nothing is to change places
     s32                 slot;
 } trading;
+
+static struct {
+    s32             which, slot;            // the cursor is on what was used last, and the page shows it there; which 0: no
+    s32             wasUp;                  // the button for up was down: one that stays down stops at the first row
+} onLast;
 
 static struct {
     s32             isThere, deed, number, which;
@@ -195,7 +207,8 @@ static s32 Which( const list_t *of )
     if ( isField && KindOf( of->win ) != ASKS_MEMBER ) {        // there that is what the cursor is on
         which |= mainMenuState.slot << 3;
     }
-    // and by the two flags of the window of the skills that ask for something else: an ARM to load, a second spell
+    // and by the two flags of the window of the skills that ask for something else: an ARM to load, a second spell. The modes of the lists that have orders are below 256
+    which ^= ListOrder_Key( of->win ) << 24;
     return which | ( of->win - ( isField ? mainMenuWindows : battleMenuWindows ) ) << 12 | of->win->mode << 16 | ( of->win->flags >> 12 & ( isField ? 8 : 9 ) ) << 27;
 }
 
@@ -217,8 +230,8 @@ void LowerMenu_Read( lowerAsked_t *to )
         to->what = KindOf( asked.win );
         to->canGoBack = 1;
         to->isAll = ( asked.win->flags & WINF_SELECT_ALL ) != 0;
-        to->canTrade = CanTrade( asked.win );
-        to->isTrading = to->canTrade && ( trading.win != NULL || IsHeld( asked.win ) );
+        to->canTrade = CanTrade( asked.win ) ? 1 + ListOrder_IsOther( asked.win ) : 0;
+        to->isTrading = to->canTrade == 1 && ( trading.win != NULL || IsHeld( asked.win ) );
         to->canSwitch = CanSwitch( asked.win );
     }
     to->which = to->what ? Which( &asked ) : 0;
@@ -326,11 +339,19 @@ static s32 WithWish( s32 pad )
 // The next tap is the button for one of two that change places, and not to use it.
 static s32 IsForTrade( const menuWindow_t *win, s32 line )
 {
+    if ( ListOrder_IsOther( win ) ) {
+        return 0;
+    }
     return IsHeld( win ) ? line != win->cursor[0] : trading.win == win;
 }
 
 static void Trade( void )
 {
+    if ( ListOrder_IsOther( asked.win ) ) {
+        wish.isThere = 0;
+        Snd_Play( 3 );
+        return;
+    }
     if ( IsHeld( asked.win ) ) {
         wish.deed = DEED_BACK;                  // that one goes back to its place
         trading.win = NULL;
@@ -342,23 +363,60 @@ static void Trade( void )
     Snd_Play( 1 );
 }
 
+int LowerMenu_IsOnLast( void )
+{
+    return onLast.which != 0 && asked.win && LowerMenu_Now() == MENU_OF_BATTLE && onLast.which == Which( &asked ) && asked.win->cursor[asked.idx] == onLast.slot;
+}
+
+// What was used last is taken, or only gets the cursor. 0: there is nothing.
+static s32 GoOnLast( menuWindow_t *win, lowerDeed_t deed )
+{
+    s32 row = ListOrder_LastUsed( win );
+
+    if ( row < 0 ) {
+        return 0;
+    }
+    wish.deed = deed;
+    wish.number = row;
+    onLast.which = Which( &asked );
+    onLast.slot = ListOrder_Slot( win, row );
+    return 1;
+}
+
 // Of a window with lines: what becomes of a wish by what the window is about.
 static void InWindow( void )
 {
     menuWindow_t *win = asked.win;
 
+    if ( wish.deed == DEED_ORDER ) {
+        ListOrder_Next( win );
+        trading.win = NULL;
+        wish.isThere = 0;
+        return;
+    }
+    if ( wish.deed == DEED_LAST ) {
+        wish.isThere = GoOnLast( win, wish.number ? DEED_CHOOSE : DEED_TAKE );
+    } else if ( wish.deed == DEED_CHOOSE || wish.deed == DEED_TAKE ) {
+        onLast.which = 0;
+        if ( IsHeld( win ) && ListOrder_IsOther( win ) && wish.number != ListOrder_Row( win, win->cursor[0] ) ) {
+            ListOrder_LetGo( win );
+            asked.idx = 0;
+            wish.which = Which( &asked );
+        }
+    }
     if ( wish.deed == DEED_TRADE ) {
         Trade();
     } else if ( wish.deed == DEED_BACK && trading.win != NULL ) {
         wish.isThere = IsHeld( win );
         trading.win = NULL;
     } else if ( wish.deed == DEED_TAKE ) {
-        s32 isThere = pointed.which == wish.which && pointed.line == wish.number && win->cursor[asked.idx] == wish.number, isTrade = IsForTrade( win, wish.number );
+        s32 slot = ListOrder_Slot( win, wish.number ), isTrade = IsForTrade( win, wish.number );
+        s32 isThere = pointed.which == wish.which && pointed.line == wish.number && win->cursor[asked.idx] == slot;
 
         if ( trading.win != NULL && IsHeld( win ) && !isTrade ) {       // with itself
             wish.deed = DEED_BACK;
             trading.win = NULL;
-        } else if ( !isTrade && ( ( LowerList_IsLast( wish.number ) && !isThere ) || !LowerList_IsToTake( wish.number ) ) ) {
+        } else if ( !isTrade && ( ( LowerList_IsLast( slot ) && !isThere ) || !LowerList_IsToTake( slot ) ) ) {
             wish.deed = DEED_CHOOSE;
         }
     }
@@ -379,6 +437,28 @@ static void StepBeside( s32 of, s32 pad )
     to = isRow ? Lower_Beside( asked.win->cursor[asked.idx], by ) : LowerMain_ToolsBeside( partyMenuRing.icon, by );
     if ( to >= 0 ) {
         LowerMenu_Do( isRow ? DEED_CHOOSE : DEED_TRY, isRow ? to : to * LOWER_TOOLS + LOWER_TOOLS - 1, Which( &asked ) );
+    }
+}
+
+// The same for up from the first row of a member's skills, and down from there.
+static void StepToLast( void )
+{
+    menuWindow_t    *win = asked.win;
+    s32             isFresh = ( padActions & WANTS_UP ) && !onLast.wasUp, isOn = LowerMenu_IsOnLast();
+
+    if ( wish.isThere || !ListOrder_HasLastUsed( win ) || !( padActions & WANTS_MOVES ) || ( win->flags & WINF_SELECT_ALL ) ) {
+        return;
+    }
+    if ( isOn ) {
+        if ( padActions & WANTS_DOWN ) {
+            LowerMenu_Do( DEED_CHOOSE, 0, Which( &asked ) );
+            onLast.which = 0;
+        }
+        padActions &= ~WANTS_MOVES;
+    } else if ( isFresh && ListOrder_Row( win, win->cursor[asked.idx] ) < asked.cols && GoOnLast( win, DEED_CHOOSE ) ) {
+        wish.isThere = 1;
+        wish.which = Which( &asked );
+        padActions &= ~WANTS_MOVES;
     }
 }
 
@@ -408,6 +488,7 @@ s32 LowerMenu_Begin( lowerMenu_t of, s32 pad )
             wish.isThere = 0;
             asked.win = NULL;
             trading.win = NULL;
+            onLast.which = 0;
         }
         return pad;
     }
@@ -432,11 +513,14 @@ s32 LowerMenu_Begin( lowerMenu_t of, s32 pad )
         turn.wasHeld = IsHeld( asked.win );
         if ( wish.isThere ) {
             InWindow();
+        } else if ( of == MENU_OF_BATTLE ) {
+            StepToLast();
         }
     } else if ( asked.win && of == MENU_OF_FIELD && KindOf( asked.win ) == ASKS_MEMBER ) {
         StepBeside( of, padActions );
         padActions &= ~WANTS_MOVES;
     }
+    onLast.wasUp = ( turn.padBefore & HOLDS_UP ) != 0;
     if ( wish.isThere ) {
         pad = WithWish( pad );
         padActions = WithWish( padActions );
@@ -535,15 +619,18 @@ s32 __wrap_Menu_MoveCursor( menuWindow_t *win, s32 count, s32 rows, s32 cols, s3
     list_t  of = { win, count, rows, cols, idx };
     s32     result = CURSOR_NONE;
 
-    if ( turn.of == MENU_OF_NONE ) {
-        return __real_Menu_MoveCursor( win, count, rows, cols, idx );
+    of.count = count = ListOrder_Count( win, count );
+    ListOrder_Enter( win, idx );
+    if ( turn.of != MENU_OF_NONE ) {
+        asking = of;
+        if ( wish.isThere ) {
+            wish.isThere = 0;
+            result = Choose( &of, wish.number );
+        }
     }
-    asking = of;
-    if ( wish.isThere ) {
-        wish.isThere = 0;
-        result = Choose( &of, wish.number );
-    }
-    return result != CURSOR_NONE ? result : __real_Menu_MoveCursor( win, count, rows, cols, idx );
+    result = result != CURSOR_NONE ? result : __real_Menu_MoveCursor( win, count, rows, cols, idx );
+    ListOrder_Leave( win, idx, result );
+    return result;
 }
 
-STATE_OUT( "seen again in the next frame of the menu", asking, asked, turn, pointed, trading, wish );
+STATE_OUT( "seen again in the next frame of the menu", asking, asked, turn, pointed, trading, onLast, wish );
