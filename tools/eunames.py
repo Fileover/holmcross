@@ -141,6 +141,13 @@ def main():
     names, ends, areas = read_names()
     progs, pointers, state, funcs = {}, [], {}, []
     ours, library = our_words(), {l.split()[1] for l in open("port/names.txt") if l.startswith("library ")}
+
+    def owner(p, at):
+        """the program that has the name; what an overlay only names (kind a) may be main's"""
+        if p.name in ("main", "boot", "opening") or at in p.names and (p.names[at][0] != "a" or at not in progs["main"].names):
+            return p
+        return progs["main"]
+
     for line in open("build/euaddr.txt"):
         k = line.split()
         if k[0] == "m":
@@ -155,11 +162,11 @@ def main():
                 p.votes[int(k[3], 16)][how][int(k[4], 16)].add("itself")
         elif k[0] == "r":
             at, eu = int(k[3], 16), int(k[4], 16)
-            own = p if at in p.names and p.names[at][0] != "a" or k[1] in ("main", "boot", "opening") else progs["main"]
+            own = owner(p, at)
             own.votes[at]["code" if k[5] == "exact" else "near"][eu].add(k[1] + ":" + k[6])
         elif k[0] == "p":
             at = int(k[4], 16)
-            own = p if at in p.names and p.names[at][0] != "a" or k[1] in ("main", "boot", "opening") else progs["main"]
+            own = owner(p, at)
             pointers.append((p, int(k[2], 16), own, at, int(k[5], 16)))
 
     for p in progs.values():
@@ -266,6 +273,8 @@ def main():
 
 def sort_of(kind, own, ours, library):
     """what the port wants of it"""
+    if kind == "a":
+        return "places in our C" if set(own) & ours else "other places"
     if kind == "f":
         return "library functions" if set(own) & library else "game functions"
     return "data in our C" if set(own) & ours else "other data"
@@ -283,8 +292,6 @@ def report(progs, state, ours, library):
         g = re.sub(r"\d+$", "", p.name) + ("" if state[p.name] == "rebuilt" or not p.name.startswith("cdstg") else
                                            " (relinked)" if state[p.name] == "relinked" else " (same file)")
         for at, (kind, _, own) in p.names.items():
-            if kind == "a":
-                continue
             c = groups.setdefault((g, sort_of(kind, own, ours, library)), collections.Counter())
             eu = p.found.get(at)
             c["all"] += 1
