@@ -2,7 +2,7 @@
 # goes along, and counts at once:  slot=N name=PATH.  Pictures: $name-wait.png, $name-1.png, $name-2.png
 include masks.play
 include open.play
-loop 9                                          # from "Exit" to "Accept"
+loop 10                                          # from "Exit" to "Accept"
     press up
 end
 press cross

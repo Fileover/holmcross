@@ -92,9 +92,9 @@ def run(title, play, *options, intro=False, limit=100):
 
 
 # where symbols may be, in the console's dots: x0, y0, x1, y1
-CONTROLLER = [(148 + 64 * column, 42 + 13 * row, 196 + 64 * column, 54 + 13 * row)
-              for column in range(2) for row in range(10)]
-CONTROLLER.append((36, 205, 284, 217))                      # the line that says what the buttons do
+CONTROLLER = [(148 + 64 * column, 40 + 13 * row, 196 + 64 * column, 52 + 13 * row)
+              for column in range(2) for row in range(11)]
+CONTROLLER.append((36, 213, 284, 225))                      # the line that says what the buttons do
 TITLE = [(144, 392, 370, 410), (32, 450, 100, 478), (206, 450, 244, 478)]    # the line and its shadow; triangle for the port's settings, square for the save states
 
 
@@ -314,8 +314,8 @@ ACTIONS = 'menu', 'tools', 'accept', 'cancel', 'role', 'dash'
 NUMBERS = dict(l2=1, r2=2, l1=3, r1=4, triangle=5, circle=6, cross=7, square=8, select=9, l3=10, r3=11, start=12, back1=14, misc=18, tab=20, f=21,
                f5=23, f9=24)
 WORDS = {number: word for word, number in NUMBERS.items()}
-FIRST = [[5, 0], [8, 0], [7, 0], [6, 0], [12, 0], [7, 0], [11, 20], [9, 0], [10, 23], [10, 24]]        # the rows of the screen as they are at first
-PORTS = 'speedbutton', 'mapbutton', 'quicksavebutton', 'quickloadbutton'
+FIRST = [[5, 0], [8, 0], [7, 0], [6, 0], [12, 0], [7, 0], [11, 20], [0, 0], [9, 0], [10, 23], [10, 24]]        # the rows of the screen as they are at first
+PORTS = 'speedbutton', 'encountersbutton', 'mapbutton', 'quicksavebutton', 'quickloadbutton'
 
 
 def kept_in(file):
@@ -380,11 +380,11 @@ class Screen:
     def __init__(self):
         self.rows = [list(row) for row in FIRST]
         self.isChosen = False
-        self.row, self.column = 11, 0
+        self.row, self.column = 12, 0
         self.script = []
 
     def shares(self, a, b):
-        return (a == 5 and b < 5) or (b == 5 and a < 5) or {a, b} == {8, 9}
+        return (a == 5 and b < 5) or (b == 5 and a < 5) or {a, b} == {9, 10}
 
     def press(self, number):
         self.script.append('press ' + (number if isinstance(number, str) else WORDS[number]))
@@ -397,9 +397,9 @@ class Screen:
         while self.row != row:
             self.press('down' if row > self.row else 'up')
             self.row += 1 if row > self.row else -1
-            if self.row >= 10:
+            if self.row >= 11:
                 self.column = 0
-        if row < 10 and column != self.column:
+        if row < 11 and column != self.column:
             self.press('right' if column else 'left')
             self.column = column
 
@@ -416,10 +416,10 @@ class Screen:
 
     def finish(self, rows):
         self.follow(rows)
-        for row in range(6, 10):
+        for row in range(6, 11):
             for i in range(2):
                 if (row, i) != (self.row, self.column) and any(
-                        rows[row][i] and rows[row][i] in rows[to] for to in range(10) if to != row and not self.shares(row, to)):
+                        rows[row][i] and rows[row][i] in rows[to] for to in range(11) if to != row and not self.shares(row, to)):
                     rows[row][i] = 0
         if not all(any(row) for row in rows[:6]):
             return False
@@ -432,7 +432,7 @@ class Screen:
             return False
         rows = [list(row) for row in self.rows]
         old = rows[self.row][self.column]
-        for row in range(10):
+        for row in range(11):
             for i in range(2):
                 if rows[row][i] == number and not self.shares(self.row, row):
                     rows[row][i] = 0 if row < 6 and (old > 12 or old in (10, 11)) else old
@@ -455,7 +455,7 @@ class Screen:
             self.finish(rows)
 
     def reset(self):
-        self.go(10, 0)
+        self.go(11, 0)
         self.press(self.button(2))
         self.rows = [list(row) for row in FIRST]
         self.isChosen = True
@@ -466,7 +466,7 @@ def rules():
     def one(seed):
         chance, screen = random.Random(seed), Screen()
         for _ in range(40):
-            row, column, what = chance.randrange(10), chance.randrange(2), chance.random()
+            row, column, what = chance.randrange(11), chance.randrange(2), chance.random()
             if what < 0.72:
                 screen.assign(row, column, chance.choice(list(WORDS)))
             elif what < 0.98:
@@ -474,7 +474,7 @@ def rules():
             else:
                 screen.reset()
         if seed % 2:
-            screen.go(11, 0)
+            screen.go(12, 0)
             screen.press(screen.button(2))
         else:
             screen.press(screen.button(3))

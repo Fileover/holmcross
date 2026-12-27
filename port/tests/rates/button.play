@@ -1,0 +1,56 @@
+# button.play -- the button of "Encounters", the left one on the back, where it works and where it does not:  slot=N name=PATH down=N, so many steps to "Off" in the menu
+# Pictures: $name-off.png, $name-on.png, $name-row.png (settings), $name-battle.png
+include port/tests/load.play
+wait 60
+say field
+press back1
+wait 10
+shot $name-off.png
+wait 100
+press back1
+wait 10
+shot $name-on.png
+wait 100
+say the menu
+press l3+r3
+wait 10
+press back1                                     # nothing, on a page of the port
+wait 10
+row Encounter rate
+loop down
+    press left
+end
+wait 4
+shot $name-row.png
+press circle
+wait 20
+say back from it
+press back1
+wait 100
+say Controller Config.
+include port/tests/buttons/reopen.play
+press back1
+wait 10
+press circle
+wait 40
+mash circle 12 until running !& 0x20000004 and screens == 0 max 900
+wait 60
+say a state
+state keep 0
+wait 10
+press back1
+wait 10
+state take 0                                    # it is a setting: a state has nothing of it
+wait 100
+say after it
+press back1
+wait 30
+say a battle
+random 3
+battle 1 1
+menu
+press back1
+wait 10
+shot $name-battle.png
+wait 100
+stop

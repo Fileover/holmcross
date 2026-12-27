@@ -1,7 +1,7 @@
 # refuse.play -- no action is left without a button:  slot=N name=PATH.  Pictures: $name-1.png ..
 include masks.play
 include open.play
-loop 11                                         # to "Menu"
+loop 12                                         # to "Menu"
     press up
 end
 press square                                    # its only one is taken away

@@ -4,7 +4,7 @@ include port/tests/load.play
 wait 60
 state keep 0
 include reopen.play
-loop 9                                          # "Accept"
+loop 10                                          # "Accept"
     press up
 end
 press cross

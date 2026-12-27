@@ -173,17 +173,12 @@ void QuickSave_Ask( int isLoad )
     Want( isLoad ? LOAD : SAVE );
 }
 
-static unsigned ButtonsOf( const int numbers[2] )
-{
-    return Input_ButtonOf( numbers[0] ) | Input_ButtonOf( numbers[1] );
-}
-
 // Without those that the maps or the speed have too, by an older settings.txt, and those that the game cannot do without. Outside of the game itself,
 // as on the title, all that the game knows are the game's.
 static unsigned Mine( void )
 {
-    unsigned others = MiniMap_Buttons() | ButtonsOf( speedButtons );
-    unsigned mine = ( ButtonsOf( quickSaveButtons ) | ButtonsOf( quickLoadButtons ) ) & ~others;
+    unsigned others = MiniMap_Buttons() | Input_ButtonsOf( speedButtons );
+    unsigned mine = ( Input_ButtonsOf( quickSaveButtons ) | Input_ButtonsOf( quickLoadButtons ) ) & ~others;
 
     return mine & ~( Program_IsPlayed() ? Controller_Needs( ( mine | others ) & GAME_BUTTONS ) : GAME_BUTTONS );
 }
@@ -196,8 +191,8 @@ unsigned QuickSave_Look( unsigned held )
     if ( !setMenuOpen && !controllerOpen && ( held & TO_TITLE ) != TO_TITLE ) {
         mine = Mine();
     }
-    saves = ButtonsOf( quickSaveButtons ) & mine;
-    loads = ButtonsOf( quickLoadButtons ) & mine;
+    saves = Input_ButtonsOf( quickSaveButtons ) & mine;
+    loads = Input_ButtonsOf( quickLoadButtons ) & mine;
     isNew = held & ~before & mine;
     before = held;
     if ( isNew ) {

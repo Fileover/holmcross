@@ -235,7 +235,7 @@ static const setting_t settings[] = {
     { .name = "mainmenu", .page = PAGE_SECOND, .label = "Main menu", .value = &secondMenus, .choices = mainMenus,
       .help = { "The main menu: the game's own above,", "or a large one to touch below." } },
     { .name = "secondbuttons", .page = PAGE_SECOND, .label = "Extra buttons", .value = &secondButtons, .choices = secondRows,
-      .help = { "Speed, save states, quick save and the", "menus as buttons on the lower screen." } },
+      .help = { "Speed, encounters, states, quick save", "and the menus as buttons below." } },
     { .name = "volume", .page = PAGE_SOUND, .label = "Volume", .value = &soundVolume, .most = VOLUME_FULL, .option = "--volume=",
       .help = { "The loudness of everything together.", "" } },
     { .name = "buttons", .page = PAGE_CONTROLLER, .label = "Button symbols", .value = &buttonSymbols, .choices = symbols,
@@ -290,7 +290,7 @@ static const setting_t settings[] = {
       .help = { "In a battle, those who stand and wait", "keep moving while a menu is open." } },
     { .name = "sortlists", .page = PAGE_SETTINGS, .label = "Sort lists", .value = &sortLists, .choices = sorts,
       .help = { "In a menu, # changes the order of items,", "skills and gear. The save keeps its own." } },
-    { .name = "encounters", .page = PAGE_SETTINGS, .label = "Encounter rate", .value = &encounterRate, .choices = encounterRates,
+    { .name = "encounters", .page = PAGE_SETTINGS, .label = "Encounter rate", .value = &encounterRate, .choices = encounterRates, .apply = Encounters_Changed,
       .help = { "How often monsters attack on the way.", "Battles of the story always come." } },
     { .name = "exp", .page = PAGE_SETTINGS, .label = "Exp", .value = &expRate, .choices = expRates,
       .help = { "How much Exp you get from a battle.", "The message after it counts it in." } },
@@ -315,6 +315,10 @@ static const setting_t settings[] = {
     { .name = "quicksavebutton2", .value = &quickSaveButtons[1], .choices = buttonNames, .option = "--quick-save-button2=" },
     { .name = "quickloadbutton", .value = &quickLoadButtons[0], .choices = buttonNames, .option = "--quick-load-button=" },
     { .name = "quickloadbutton2", .value = &quickLoadButtons[1], .choices = buttonNames, .option = "--quick-load-button2=" },
+    { .name = "encountersbutton", .value = &encounterButtons[0], .choices = buttonNames, .option = "--encounters-button=" },
+    { .name = "encountersbutton2", .value = &encounterButtons[1], .choices = buttonNames, .option = "--encounters-button2=" },
+    // the rate that this button gives back (encounters.c)
+    { .name = "encountersbefore", .value = &encountersBefore, .choices = encounterRates, .option = "--encounters-before=" },
     // what was chosen last in the lists themselves, above or on the second screen
     { .name = "itemorder", .value = &listOrders[ORDERS_ITEMS], .choices = itemOrders, .option = "--item-order=" },
     { .name = "spellorder", .value = &listOrders[ORDERS_SPELLS], .choices = spellOrders, .option = "--spell-order=" },

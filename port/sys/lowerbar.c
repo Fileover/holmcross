@@ -1,10 +1,11 @@
-// lowerbar.c -- the bar of the second screen: four buttons and the battery, at the same dots of it whatever page is below
+// lowerbar.c -- the bar of the second screen: five buttons and the battery, at the same dots of it whatever page is below
 //
 // The user's wish (2026-12-26): the battery always to be seen, and the speed, the save states and the quick save always in the same place, large enough for a thumb. So
 // the bar is no part of a page. It has the first rows of the screen, and the pages have the rest (lower.c). It is at the top for what a page has for the hands
 // is at its foot: "Back", "OK", "Menu", "Tools". Whoever wants one of those is not to hit "Quick load".
 //
 //   "Speed"            what the Speed button does: fast forward on and off, in a battle the next speed. When fast forward is "Off" it becomes twice as fast
+//   "Encounters"       random battles off and on, and says which it is now (encounters.c)
 //   "States"           opens the page of the save states
 //   "Quick save", "Quick load"     want a second tap on the same button within three seconds, and say so. A finger on anything else, another page or the time takes it back
 //
@@ -28,10 +29,10 @@
 // The console's dots; one of them is a quarter of a millimetre on the AYN Thor
 #define GAP             2
 #define PRESS_H         37                      // 9 mm
-#define PRESS_MOST      96                      // wide
+#define PRESS_MOST      94                      // wide
 #define BAR_H           ( PRESS_H + 2 )
 #define THIN_H          15
-#define BATTERY_W       48
+#define BATTERY_W       37                      // a bolt and "100%"
 #define BODY_W          24                      // of its picture
 #define BODY_H          12
 
@@ -48,9 +49,12 @@
 #define ALMOST_EMPTY    0xF04038
 #define BOLT            0xFFE070
 
-#define BUTTONS         4
+#define OFF             0xC84850                // no battles come
 
-static const lowerOn_t  what[BUTTONS] = { ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD };
+#define BUTTONS         5
+
+static const lowerOn_t  what[BUTTONS] = { ON_SPEED, ON_ENCOUNTERS, ON_STATES, ON_SAVE, ON_LOAD };
+static const int        least[BUTTONS] = { 43, 78, 50, 43, 43 };    // wide: a frame and the longest word. With their gaps they just fit into 310 dots, the narrowest screen there is
 
 static enum { NO_BAR, THIN, WHOLE } kind;
 static int              isDark[BUTTONS];
@@ -141,11 +145,19 @@ static void DrawBattery( const lowerSheet_t *to )
 
 /* ===== The buttons ===== */
 
-static int ButtonW( const lowerSheet_t *whole )             // from one to the next, in the console's dots
+// Where one begins and how wide it is, in the console's dots. What room there is beyond the least they share.
+static void Place( const lowerSheet_t *whole, int which, int *x, int *w )
 {
-    int w = ( whole->w / whole->by - GAP - BATTERY_W - 2 * GAP ) / BUTTONS;
+    int more = whole->w / whole->by - GAP - BATTERY_W - 2 * GAP, i;
 
-    return w > PRESS_MOST ? PRESS_MOST : w;
+    for ( i = 0; i < BUTTONS; i++ ) {
+        more -= least[i] + GAP;
+    }
+    more = more > 0 ? more / BUTTONS : 0;
+    for ( i = 0, *x = GAP, *w = 0; i <= which; i++ ) {
+        *x += i ? *w + GAP : 0;
+        *w = least[i] + more > PRESS_MOST ? PRESS_MOST : least[i] + more;
+    }
 }
 
 int LowerBar_Choose( const lowerSheet_t *whole )
@@ -195,10 +207,13 @@ void LowerBar_Frame( void )
 lowerSpot_t LowerBar_At( const lowerSheet_t *whole, int x, int y )
 {
     lowerSpot_t on = { ON_NOTHING, 0 };
-    int         i = ( x / whole->by - GAP ) / ButtonW( whole );
+    int         i, left, w;
 
-    if ( kind == WHOLE && y >= 0 && y < BAR_H * whole->by && x >= GAP * whole->by && i < BUTTONS && !isDark[i] ) {
-        on.what = what[i];
+    for ( i = 0; i < BUTTONS && kind == WHOLE && y >= 0 && y < BAR_H * whole->by; i++ ) {
+        Place( whole, i, &left, &w );
+        if ( x >= left * whole->by && x < ( left + w + GAP ) * whole->by && !isDark[i] ) {
+            on.what = what[i];
+        }
     }
     return on;
 }
@@ -229,6 +244,10 @@ void LowerBar_Tap( lowerOn_t on )
             Forward_Toggle();
         }
         break;
+    case ON_ENCOUNTERS:
+        Say( "encounters" );
+        Encounters_Toggle();
+        break;
     case ON_STATES:
         Say( "states" );
         SetMenu_AskPage( PAGE_STATES );
@@ -258,10 +277,10 @@ static int SpeedNow( void )
 unsigned LowerBar_Key( const lowerSheet_t *whole )
 {
     lowerSpot_t on = LowerTouch_Pressed();
-    int         all[] = { whole->w, whole->by, kind, battery, LowerBar_Has( on.what ) ? on.what : ON_NOTHING, SpeedNow(), armed, 0 }, i;
+    int         all[] = { whole->w, whole->by, kind, battery, LowerBar_Has( on.what ) ? on.what : ON_NOTHING, SpeedNow(), armed, encounterRate != 0, 0 }, i;
 
     for ( i = 0; i < BUTTONS; i++ ) {
-        all[7] |= isDark[i] << i;
+        all[8] |= isDark[i] << i;
     }
     return Lower_Sum( LOWER_SUM, all, sizeof( all ) ) | 1;
 }
@@ -273,9 +292,9 @@ static void WriteMiddle( const lowerSheet_t *to, int x, int y, int w, int letter
 
 static void DrawButton( const lowerSheet_t *to, int i )
 {
-    static const char *const    words[BUTTONS][2] = { { "Speed", NULL }, { "States", NULL }, { "Quick", "save" }, { "Quick", "load" } };
-    static const char *const    again[BUTTONS] = { [2] = "to save", [3] = "to load" };
-    int                         by = to->by, w = ( ButtonW( to ) - GAP ) * by, h = PRESS_H * by, x = ( GAP + i * ButtonW( to ) ) * by, y = by, isArmed = armed == what[i];
+    static const char *const    words[BUTTONS][2] = { { "Speed", NULL }, { "Encounters", NULL }, { "States", NULL }, { "Quick", "save" }, { "Quick", "load" } };
+    static const char *const    again[BUTTONS] = { [3] = "to save", [4] = "to load" };
+    int                         by = to->by, w, h = PRESS_H * by, x, y = by, isArmed = armed == what[i], isOff = what[i] == ON_ENCOUNTERS && !encounterRate;
     int                         top, letters = LETTERS_WHITE;
     char                        speed[8];
     const char                  *second = isArmed ? again[i] : words[i][1];
@@ -284,7 +303,16 @@ static void DrawButton( const lowerSheet_t *to, int i )
         snprintf( speed, sizeof( speed ), "%dx", SpeedNow() );
         letters = SpeedNow() > 1 ? LETTERS_DONE : LETTERS_WHITE;
         second = speed;
+    } else if ( what[i] == ON_ENCOUNTERS ) {
+        letters = isOff ? LETTERS_RED : LETTERS_WHITE;
+        second = isOff ? "off" : "on";
     }
+    Place( to, i, &x, &w );
+    if ( isArmed && (int)strlen( second ) * MENU_LETTER_STEP > w - 4 ) {
+        second = words[i][1];                       // "Again", "save"
+    }
+    x *= by;
+    w *= by;
     top = y + ( PRESS_H - ( second ? 2 * MENU_LETTER_H + 1 : MENU_LETTER_H ) ) * by / 2;
     SetMenu_WriteWindow( to->dots, to->w, to->h, x, y, by, w / by, h / by );
     WriteMiddle( to, x, top, w, isArmed ? LETTERS_DONE : LETTERS_WHITE, isArmed ? "Again" : words[i][0] );
@@ -296,6 +324,8 @@ static void DrawButton( const lowerSheet_t *to, int i )
         Lower_Dim( to, x, y, w, h );
     } else if ( isArmed ) {
         Lower_Edge( to, x, y, w, h, 3 * by, ARMED );
+    } else if ( isOff ) {
+        Lower_Edge( to, x, y, w, h, by, OFF );
     }
     if ( LowerTouch_IsPressed( what[i] ) ) {
         Lower_Edge( to, x, y, w, h, 2 * by, PRESSED );

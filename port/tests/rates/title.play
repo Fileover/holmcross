@@ -1,0 +1,7 @@
+# title.play -- the button of "Encounters" on the title  (with --intro)
+include port/tests/start/title.play
+wait 60
+say on the title
+press back1
+wait 60
+stop

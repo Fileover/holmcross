@@ -555,11 +555,11 @@ def states():
     list(POOL.map(take, jobs))
     compare.sheet(OUT / 'sheet-states.png', 2, OUT / 'states-berry-none.png', OUT / 'states-longer-none.png')
     old, said = os.environ.get('BEFORE'), ''
-    if old:                                         # a port from before there were mods
-        for name, words in ('none', 'is taken up'), ('berry', 'from a newer port|was made with other mods'):          # the second from one that has mods too
+    if old:                                         # an older port: it takes the state, or says that a part of it is newer, and never anything else
+        for name, words in ('none', 'is taken up|from a newer port'), ('berry', 'from a newer port|was made with other mods'):          # the second from one that has mods too
             log = run('states-old-' + name, TAKE + 'press cross\nwait 30\n', '--states=%s' % kept[name], program=(old,))
             assert re.search(words, log), 'the port from before: not "%s"' % words
-        said = '; the port from before takes one without mods, and says of the other that it is newer'
+        said = '; the port from before takes one without mods or says that it is newer, and says why it does not take the other at once'
     return '%d ways: at once with the same mods, after being told with others, not at all where the files lie elsewhere%s' % (len(jobs), said)
 
 

@@ -154,7 +154,7 @@ void SetMenu_AskNow( void );                        // the same, but not even fo
 #define MENU_LETTER_STEP 7                          // the game's own menus set them that close
 void SetMenu_Write( unsigned *dots, int w, int h, int x, int y, int by, const char *text );
 void SetMenu_WriteIn( unsigned *dots, int w, int h, int x, int y, int by, int letters, const char *text );  // in another colour:
-enum { LETTERS_WHITE = 1, LETTERS_DONE = 4 };       // the game's numbers for them
+enum { LETTERS_WHITE = 1, LETTERS_RED, LETTERS_DONE = 4 };       // the game's numbers for them
 int  SetMenu_WriteButton( unsigned *dots, int w, int h, int x, int y, int by, int number );    // of a button (Input_ButtonOf); its width
 
 /* ===== Holding the game for them (pause.c) ===== */
@@ -339,6 +339,16 @@ void BattleSpeed_Frame( void );                     // the game waits for the sc
 void BattleSpeed_NextPicture( void );               // the screen gets the picture of the frame before
 void BattleSpeed_DrawSign( unsigned *dots, int row, int w, int h, int more, int by );
 
+/* ===== Random battles off and on (encounters.c) ===== */
+
+extern int  encounterButtons[2];                    // settings: they switch them off and on (Input_ButtonOf)
+extern int  encountersBefore;                       // a setting: the place of the rate that comes back
+
+unsigned Encounters_Look( unsigned held );          // the buttons now, on the game's thread; without those it keeps from the game
+void Encounters_Toggle( void );
+void Encounters_Changed( void );                    // "Encounter rate" has another value
+void Encounters_VBlank( void );
+
 /* ===== Quick save and quick load (quicksave.c) ===== */
 
 extern int  quickSaveButtons[2], quickLoadButtons[2];       // settings (Input_ButtonOf). One that is in both saves, or held for a moment loads
@@ -422,6 +432,7 @@ unsigned Input_ButtonByName( const char *name, int length );    // 0 when there 
 #define NUMBER_F9           24
 #define NUMBERS             24
 unsigned Input_ButtonOf( int number );              // 0 for 0
+unsigned Input_ButtonsOf( const int numbers[2] );   // of a row of "Controller Config."
 
 int  Play_Load( const char *argument );             // --play=FILE[,NAME=VALUE...] (play.c); 0 when it is wrong
 void Play_Frame( void );

@@ -14,14 +14,14 @@ press r3                                             # that of "Speed", which ge
 wait 10
 shot $name-1.png
 press left
-loop 6                                               # to "Tools"
+loop 7                                               # to "Tools"
     press up
 end
 press cross
 press select                                         # and the map has square for it, and the stick
 wait 10
 shot $name-2.png
-loop 10
+loop 11
     press down
 end
 press cross

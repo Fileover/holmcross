@@ -531,7 +531,8 @@ def before():
     a, b = statetests.read_record(a)[0], statetests.read_record(b)[0]
     wrong = {part: statetests.words_differ(a[part], b[part]) for part in a if part in b and a[part] != b[part]}
     leftovers = wrong.pop('memory', 0)
-    wrong = {part: words for part, words in wrong.items() if part != 'seen maps'}          # a newer port keeps more there
+    # a newer port keeps more in the seen maps, and a part that has only become longer has no word that differs
+    wrong = {part: words for part, words in wrong.items() if part != 'seen maps' and (words or len(a[part]) >= len(b[part]))}
     assert set(a) <= set(b) and leftovers < 200 and not wrong, 'the parts of a state: %s, %s' % (set(a) - set(b), wrong)
     return 'the field and a battle, also with a patch: the same sound to the sample, the same calls; a state has the same %d parts (%d words of the memory differ); memory and video memory: %s' % (
         len(a), leftovers, memory)

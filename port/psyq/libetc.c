@@ -95,6 +95,7 @@ static void HostVBlank( void )
     Screen_VBlank( Clock_VBlanks() >= wantedVBlank );
     Card_VBlank();
     Settings_VBlank();
+    Encounters_VBlank();
 }
 
 static void WaitVBlank( void )

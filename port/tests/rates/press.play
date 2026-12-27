@@ -1,0 +1,6 @@
+# press.play -- the button of "Encounters" once, on a map:  slot=N
+include port/tests/load.play
+wait 60
+press back1
+wait 100
+stop

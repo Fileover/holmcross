@@ -1,5 +1,5 @@
-// controller.c -- the game's "Controller Config." with four rows more: the buttons of the speed (fast forward, and in battles theirs), of the
-// maps, and of quick save and quick load
+// controller.c -- the game's "Controller Config." with five rows more: the buttons of the speed (fast forward, and in battles theirs), of
+// random battles off and on, of the maps, and of quick save and quick load
 //
 // The screen is src/main/menu_controller.c's in its looks, written again here, as the rows need room: they stand below "Dash", the window is that
 // much higher and a little wider, and the places for the buttons lie further to the right. (The linker leads the calls here: WRAPPED in
@@ -19,7 +19,7 @@
 //
 // The game's rows go into its table of actions and with that into the save, as they always did. Once the player has changed one they are in the settings
 // too, and are put into that table before each look at the controller, whatever a save or a state has brought (port/sys/actions.c). The others
-// are settings of the port (forward.c, minimap.c, quicksave.c).
+// are settings of the port (forward.c, encounters.c, minimap.c, quicksave.c).
 //
 // While the main menu is on a second screen, this one is there too, for a finger (menuview.h, at the end here), and nothing of it is above.
 #include "common.h"
@@ -31,11 +31,12 @@
 
 extern int snprintf( char *text, unsigned size, const char *format, ... );
 
-#define PORT_ROWS       4
+#define PORT_ROWS       5
 
 enum {                                          // the game's first, CTRLROW_MENU to CTRLROW_DASH
     ROW_PORTS = CTRLROW_DASH + 1,
     ROW_SPEED = ROW_PORTS,
+    ROW_ENCOUNTERS,
     ROW_MAP,
     ROW_SAVE,
     ROW_LOAD,
@@ -45,13 +46,13 @@ enum {                                          // the game's first, CTRLROW_MEN
 };
 
 #define PANEL_X         36                      // the game's: 48, 40, 224 x 160
-#define PANEL_Y         10
+#define PANEL_Y         10                      // of the 240 lines the picture has those from 8 to 231
 #define PANEL_W         248
-#define PANEL_H         213
+#define PANEL_H         221
 #define COLUMN_X        104                     // 80
 #define COLUMN_W        64
-#define ROW_Y( row )    ( ( row ) * 13 + ( ( row ) >= ROW_RESET ? 35 : 32 ) )
-#define LINE_Y          195                     // what the buttons do
+#define ROW_Y( row )    ( ( row ) * 13 + ( ( row ) >= ROW_RESET ? 32 : 30 ) )
+#define LINE_Y          203                     // what the buttons do
 
 #define COLOUR_DIM      6
 
@@ -75,6 +76,7 @@ static const struct {
     const int   *on[2];                         // both 0: what they are for is off in the settings; NULL: it never is
 } portRows[PORT_ROWS] = {
     { "Speed", speedButtons },
+    { "Encounters", encounterButtons },
     { "Map", mapButtons, { &largeMap, &smallMap } },
     { "Quick save", quickSaveButtons },
     { "Quick load", quickLoadButtons },
@@ -225,7 +227,7 @@ void __wrap_Menu_DrawController( u_long *ot, s32 buf )
     }
     Menu_SetDrawTarget( ot, &screenPanel );
     textSpacing.advance = -7;
-    Menu_Printf( 8, 8, textColour, 0, controllerTexts[CTRLTEXT_TITLE] );
+    Menu_Printf( 8, 6, textColour, 0, controllerTexts[CTRLTEXT_TITLE] );
     for ( i = 0; i < ROW_COUNT; i++ ) {
         if ( i >= ROW_RESET ) {
             Menu_Printf( COLUMN_X, ROW_Y( i ), textColour, 0, controllerTexts[CTRLTEXT_RESET + i - ROW_RESET] );
@@ -243,7 +245,7 @@ void __wrap_Menu_DrawController( u_long *ot, s32 buf )
         }
     }
     for ( j = 0; j < 2; j++ ) {
-        Menu_Printf( j * COLUMN_W + COLUMN_X + 2, 20, textColour, 0, controllerTexts[CTRLTEXT_OPTIONS + j] );
+        Menu_Printf( j * COLUMN_W + COLUMN_X + 2, 18, textColour, 0, controllerTexts[CTRLTEXT_OPTIONS + j] );
     }
     DrawLine( 0 );
     Menu_SetTPage( 0x3C0, 0x100 );
@@ -332,6 +334,7 @@ static void ReadRows( void )
         }
     }
     // An older settings.txt may give the map a button that the speed has by itself now, or both of them one of the later rows'. It stays theirs.
+    ClearDouble( buttons, ROW_ENCOUNTERS, ROW_SPEED, ROW_RESET );
     ClearDouble( buttons, ROW_SPEED, ROW_MAP, ROW_MAP + 1 );
     ClearDouble( buttons, ROW_SAVE, ROW_SPEED, ROW_SAVE );
     ClearDouble( buttons, ROW_LOAD, ROW_SPEED, ROW_SAVE );
@@ -736,7 +739,17 @@ u32 Controller_Needs( u32 wanted )
 
 /* ===== Save states (state.h) ===== */
 
+void Controller_RowsWere( s32 count )
+{
+    if ( controllerRow >= count ) {
+        controllerRow += ROW_RESET - count;             // "Reset", "Exit", or none yet
+    } else if ( controllerRow > ROW_SPEED && count == ROW_RESET - 1 ) {
+        controllerRow++;                                // only "Encounters" was not there
+    }
+}
+
+
 STATE_PART( 1, controllerOpen );
 STATE_PART( 1, waiting, heldBefore, refused, refusedFor );
-STATE_PART( 4, buttons );                       // 1 had two rows for fast forward, 2 one more for the speed of battles, 3 no quick save
+STATE_PART( 5, buttons );                       // 1 had two rows for fast forward, 2 one more for the speed of battles, 3 no quick save, 4 no encounters
 STATE_OUT( "primitives: made for each picture", tiles, lastTile, tileCount );
