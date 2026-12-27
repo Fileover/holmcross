@@ -28,6 +28,7 @@ import language                                     # noqa: E402
 import mods                                         # noqa: E402
 import music                                        # noqa: E402
 import patches                                      # noqa: E402
+import settings                                     # noqa: E402
 import words                                        # noqa: E402
 from deck import PROGRAM                            # noqa: E402
 
@@ -201,15 +202,213 @@ def talk(program=(PROGRAM,), count=30, more=''):
     return '%d texts of a map on %d pages to the dot, %d of them longer than ours: sheet-talk%s.png' % (len(picked), sum(pages.values()), longer, more)
 
 
-def menus():
+def menus(program=(PROGRAM,), more=''):
     scenes = 'items', 'skills', 'equip', 'status', 'auto', 'options', 'tools', 'fight', 'use'
-    list(words.POOL.map(lambda job: shown('menus-%s-%s' % job, (names() if job[1] == 'ours' else '') + SCENES[job[0]], job[1]), [(name, which) for name in scenes for which in ('turned', 'ours')]))
+    list(words.POOL.map(lambda job: shown('menus%s-%s-%s' % (more, *job), (names() if job[1] == 'ours' else '') + SCENES[job[0]], job[1], program), [(name, which) for name in scenes for which in ('turned', 'ours')]))
     count = 0
     for name in scenes:
-        for one in OUT.glob('menus-%s-turned-*.png' % name):
+        for one in OUT.glob('menus%s-%s-turned-*.png' % (more, name)):
             words.same(one, OUT / one.name.replace('turned', 'ours'))
             count += 1
     return '%d pictures of the main menu and of battles to the dot' % count
+
+
+# ===== States, saves, and nothing of the other disc in the game's memory =====
+
+HERS = b' wolf', b'z\x94lf'                          # what only the made discs say
+FIELDS = 'field', 'talk', 'menus', 'battle', 'save'
+KEPT = 0, 14, 26, 38, 50, 75, 120                   # frames after a talk has begun; 0: in the list of the items instead
+
+
+def clean(name):
+    memory = (OUT / (name + '.ram')).read_bytes()[:0x200000]
+    assert not any(word in memory for word in HERS), name + ': a text of the other disc is in the memory'
+    return memory
+
+
+def a_text(which):
+    """the script that says a long text of the map on several pages"""
+    ours, theirs = (list(TEXT.finditer(disc.read(language.MAPS, MAP, MAP_SIZE))) for disc in (patches.Disc(language.OURS), patches.Disc(OUT / which / 'europe.bin')))
+    k = max(range(len(ours)), key=lambda k: b'wolf' in theirs[k].group(1) and theirs[k].group(1).count(words.WAIT) == 2 and len(theirs[k].group(1)))
+    return SHOP_TOWN + words.pokes(words.SCRIPT, b'\x03\0\x09' + struct.pack('<H', MAP_AT + ours[k].start() & 0xFFFF)) + 'script 0x%08x\n' % words.SCRIPT
+
+
+def states(program=(PROGRAM,), more=''):
+    frames = KEPT if not more else KEPT[::3]
+    kept, text = {}, a_text('turned')
+    rest = ''.join('wait 300\nshot $name-%d.png\npress cross\n' % page for page in range(3))
+    page = menu(0).replace('shot $name-1.png\n', '')
+
+    def keep(job):
+        which, frame = job
+        title = 'keep%s-%s-%d' % (more, which, frame)
+        kept[job] = words.fresh(title)
+        shown(title, (text + 'wait %d\n' % frame if frame else page) + mods.STATES + 'press cross\nwait 4\n', which, program, '--states=%s' % kept[job])
+
+    def take(job):
+        which, frame, now = job
+        title = 'take%s-%s-%d-%s' % (more, which, frame, now)
+        shown(title, SHOP_TOWN + mods.TAKE + 'dump $name.ram\n' + (rest if frame else 'wait 60\nshot $name-1.png\n'), now, program, '--states=%s' % shutil.copytree(kept[which, frame], words.fresh(title), dirs_exist_ok=True))
+
+    ways = 'turned', 'plain'
+    list(words.POOL.map(lambda which: shown('straight%s-%s' % (more, which), text + rest, which, program), ways))
+    list(words.POOL.map(lambda which: shown('straight%s-list-%s' % (more, which), page + 'wait 60\nshot $name-1.png\n', which, program), ways))
+    list(words.POOL.map(keep, [(which, frame) for which in ways for frame in frames]))
+    takes = [(which, frame, now) for which in ways for frame in frames for now in ways]
+    list(words.POOL.map(take, takes))
+    for which, frame, now in takes:
+        name = 'take%s-%s-%d-%s' % (more, which, frame, now)
+        for page in (1,) if not frame else (0, 1, 2) if which == now else (1, 2):       # the page that was half there has some of both
+            one, other = box_of('%s-%s' % (name, page)), box_of('straight%s-%s%s-%s' % (more, '' if frame else 'list-', now, page))
+            assert sum(map(sum, one)) > 200 and one == other, '%s-%s.png is not as without a state' % (name, page)
+        if now == 'plain':
+            clean(name)
+    compare.sheet(OUT / ('sheet-states%s.png' % more), 4, *(OUT / ('take%s-%s-%d-%s-%d.png' % (more, *job, page)) for job in takes if job[0] != job[2] and job[1] for page in (0, 1)))
+    return '%d states taken up, with the language and without: the same pages and menus, and none of its texts in one' % len(takes)
+
+
+def box_of(name):
+    """the letters in the upper box, or in a list"""
+    return [[min(dot) > 144 for dot in row[30:290]] for row in compare.read_png(OUT / (name + '.png'))[30:90]]
+
+
+def course():
+    """monkeys on a map, talks, menus, a battle and a save, with the English disc, the made one and without"""
+    def one(job):
+        scene, which = job
+        slot = 1 if scene == 'save' else 12
+        title = 'course-%s-%s' % job
+        play = 'let scene = %d\nlet seed = 1\nlet every = 0\nlet slot = %d\ninclude port/tests/settings/same.play\n' % (settings.SCENES.index(scene), slot)
+        copy = OUT / (title + '-card.mcd')
+        music.own_card(settings.CARD, copy)
+        done = subprocess.run(['timeout', '100', PROGRAM, '--headless', '--fast', '--skip-intro', '--card1=%s' % copy, '--card2=none', '--log=sys', *WITH[which],
+                               '--settings=%s' % (words.fresh(title + '-keeps') / 'settings.txt'), '--play=%s,name=%s' % (written(title, play), OUT / title)],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        assert done.returncode == 0, '%s: exit %d, %s' % (title, done.returncode, done.stdout.decode('latin1')[-300:])
+        return (OUT / (title + '.ram')).read_bytes()[:0x200000], copy.read_bytes(), (OUT / (title + '.png')).read_bytes()
+
+    jobs = [(scene, which) for scene in FIELDS for which in ('plain', 'english', 'turned')]
+    found = dict(zip(jobs, words.POOL.map(one, jobs)))
+    said = []
+    for scene in FIELDS:
+        plain = found[scene, 'plain']
+        for which in 'english', 'turned':
+            clean('course-%s-%s' % (scene, which))
+            differ = sum(a != b for a, b in zip(plain[0], found[scene, which][0]))
+            said.append('%s %s %d' % (scene, which, differ))
+            other = {k // 4 for k, (a, b) in enumerate(zip(plain[1], found[scene, which][1])) if a != b}
+            assert len(other) <= (which == 'turned'), '%s, %s: another memory card, at %s' % (scene, which, other)      # the time that was played, after a longer text
+            assert goods(plain[0]) == goods(found[scene, which][0]), '%s, %s: the party has other things' % (scene, which)
+    return 'the same party, goods and memory card at the end; bytes of the memory that are others: ' + ', '.join(said)
+
+
+def goods(memory):
+    at = 0x133DD8
+    return memory[at + 8:at + 0x420], memory[0x11ABC:0x11B00]
+
+
+def written(title, play):
+    path = OUT / (title + '.play')
+    path.write_text(play)
+    return path
+
+
+# ===== With other things, and without =====
+
+def mod():
+    """a mod's words go into the other disc's texts; and where they are not in there, the American text is shown with them"""
+    folder = words.mod('hers', ('Hiel', 'Rapid'), ('Jeck', 'Bob'))
+    ours = words.mod('mine', ('Heal', 'Rapid'))
+    more = {'hers': '--mods=%s' % folder, 'mine': '--mods=%s' % ours}
+    both = OUT / 'both-mods'
+    shutil.rmtree(both, ignore_errors=True)
+    for name in more:
+        shutil.copytree(OUT / (name + '-mods/words'), both / name)
+    (both / 'europe.bin').symlink_to((OUT / 'turned/europe.bin').resolve())
+    for name in more:
+        for scene in 'items', 'buy':
+            title = 'mod-%s-%s' % (name, scene)
+            keeps = words.fresh(title + '-keeps') / 'settings.txt'
+            music.run('../translation/' + title, SCENES[scene], '--settings=%s' % keeps, '--mods=%s' % both, '--mod=' + name, ENGLISH, save=('SCEVMC0-SCUS94608', 0),
+                      begin='' if SCENES[scene].startswith(SHOP_TOWN) else music.BEGIN)
+    compare.sheet(OUT / 'sheet-mod.png', 4, *(OUT / ('mod-%s-%s-%d.png' % (name, scene, k)) for name in more for scene in ('items', 'buy') for k in (0, 1)))
+    return 'look at sheet-mod.png: Rapid Birry, and Rapid Berry between the turned names'
+
+
+def gone():
+    """the disc is there, is chosen in the menu, disappears, and is there again; the line in the settings file stays"""
+    folder = words.fresh('gone')
+    file, disc = folder / 'settings.txt', folder / 'europe.bin'
+    disc.symlink_to((OUT / 'turned/europe.bin').resolve())
+
+    def one(title, script):
+        return music.run('../translation/' + title, script, '--settings=%s' % file, '--mods=%s' % folder)[0]
+
+    row = settings.line_of('language')
+    log = one('gone-chosen', 'wait 30\npress l3+r3\nwait 8\n' + 'press down\n' * row + 'press right\nwait 4\nshot $name-0.png\npress circle\nwait 8\npress circle\nwait 20\n' + menu(0).replace(
+        '$name-', '$name-m'))
+    assert re.search(r'^language = english ', file.read_text(), re.M) and 'the texts are those of the English release' in log, file.read_text()
+    now = file.read_text()
+    disc.unlink()
+    log = one('gone-gone', 'wait 30\npress l3+r3\nwait 8\n' + 'press down\n' * row + 'shot $name-0.png\npress circle\nwait 8\npress circle\nwait 20\n' + menu(0).replace('$name-', '$name-m'))
+    assert 'is not there any more' in log and file.read_text() == now, log[-500:]
+    disc.symlink_to((OUT / 'turned/europe.bin').resolve())
+    one('gone-back', 'wait 30\n' + 'wait 8\nwait 20\n' + menu(0).replace('$name-', '$name-m'))
+    disc.unlink()
+    shown('gone-plain', menu(0), 'plain')
+    pictures = {name: box_of('gone-%s-m1' % name) for name in ('chosen', 'gone', 'back')}
+    assert pictures['chosen'] == pictures['back'] != pictures['gone'], 'the list of items is not in the language that there is'
+    compare.sheet(OUT / 'sheet-gone.png', 3, *(OUT / ('gone-%s.png' % one) for one in ('chosen-0', 'gone-0', 'gone-m1', 'chosen-m1', 'back-m1')))
+    return 'chosen in the menu it shows at once and is kept; without the disc the texts are American and the line stays; sheet-gone.png'
+
+
+def apart(a, b):
+    """places of two memories that differ, but for the addresses of the program's own functions, which are elsewhere in each program (32 bits only)"""
+    def isOwn(at):
+        return all(0x400000 <= struct.unpack_from('<I', one, at)[0] < 0x800000 for one in (a, b))
+
+    return [hex(k) for k in range(len(a)) if a[k] != b[k] and not any(isOwn(k - n) for n in range(3) if k >= n)]
+
+
+def before():
+    """BEFORE=PROGRAM, one from before the port had languages: without the setting the whole memory, the pictures and the card are the same, with a second disc and without"""
+    old = os.environ.get('BEFORE', 'build/before/wildarms')
+    if not Path(old).exists():
+        return 'left out: no BEFORE'
+    count = 0
+    for scene in FIELDS:
+        def one(job):
+            name, program, options = job
+            title = 'before-%s-%s' % (scene, name)
+            copy = OUT / (title + '-card.mcd')
+            music.own_card(settings.CARD, copy)
+            play = 'let scene = %d\nlet seed = 2\nlet every = 0\nlet slot = %d\ninclude port/tests/settings/same.play\n' % (settings.SCENES.index(scene), 1 if scene == 'save' else 12)
+            subprocess.run(['timeout', '100', program, '--headless', '--fast', '--skip-intro', '--card1=%s' % copy, '--card2=none', *options,
+                            '--settings=%s' % (words.fresh(title + '-keeps') / 'settings.txt'), '--play=%s,name=%s' % (written(title, play), OUT / title)],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            memory = (OUT / (title + '.ram')).read_bytes()
+            return [memory, *((OUT / (title + end)).read_bytes() for end in ('.png', '-card.mcd'))]
+
+        first, *others = words.POOL.map(one, (('old', old, ()), ('new', PROGRAM, ()), ('disc', PROGRAM, WITH['english'][:1])))
+        for other in others:
+            assert first[1:] == other[1:] and len(first[0]) == len(other[0]), 'another picture or card: ' + scene
+            assert not apart(first[0], other[0]), '%s: %s' % (scene, apart(first[0], other[0])[:9])
+            count += 1
+    return '%d runs: memory, picture and card to the byte as with the program from before' % count
+
+
+def windows():
+    if not shutil.which('wine') or not Path(words.WINDOWS).exists():
+        return 'left out: it needs the image wildarms-wine and the program for Windows'
+    os.environ.update(WINEDEBUG='-all', WINEDLLOVERRIDES='mscoree,mshtml=', WINEPREFIX='/tmp/wine')
+    subprocess.run(['wineboot', '-i'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return '; '.join((talk(('wine', words.WINDOWS), 6, '-windows'), states(('wine', words.WINDOWS), '-windows')))
+
+
+def wasm():
+    if not Path(words.WASM).exists():
+        return 'left out: no %s' % words.WASM
+    return '; '.join((talk((words.WASM,), 12, '-wasm'), menus((words.WASM,), '-wasm'), states((words.WASM,), '-wasm')))
 
 
 def look():
@@ -223,7 +422,7 @@ def look():
     return '%d scenes: sheet-look-NAME.png' % len(wanted)
 
 
-CHECKS = foreign, talk, menus, look
+CHECKS = foreign, talk, menus, states, course, mod, gone, before, wasm, windows, look
 
 
 def main(names):

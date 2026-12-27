@@ -480,7 +480,7 @@ static void DrawRow( int i, int y )
         }
         return;
     }
-    if ( i == row ) {
+    if ( i == row && ( !s->has || Settings_Ranks( rows[i].of ) > 1 ) ) {
         int end = s->choices ? strlen( ChoiceOn( i )->text ) : s->most + 3;
 
         SetMenu_DrawText( LIST_X + VALUE_X - 10, y, WHITE, "<" );
