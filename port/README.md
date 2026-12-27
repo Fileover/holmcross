@@ -295,6 +295,7 @@ There are two, of the same Java. The one **for a device of one's own** has the g
     docker build -t wildarms-kit -f port/docker/Dockerfile.kit port                       # after wildarms-setup and wildarms-android
     IMAGE=wildarms-kit     port/setup/make-setup.sh android   # build/port/setup/android: the kit, and the programs that work with it; a minute
     IMAGE=wildarms-apk     port/android/make-apk.sh kit       # build/android/holmcross-kit.apk; with "kittest" the same under another name, for port/tests/android_build.py
+    IMAGE=wildarms-apk     KEY=FOLDER port/android/sign-apk.sh build/android/holmcross-kit.apk build/android/release/holmcross-kit.apk     # with the lasting key: what others get
     IMAGE=wildarms-setup   port/tests/setup.py contents       # that nothing of the game, of Sony or of this machine is in it, nor in Setup's downloads
 
     IMAGE=wildarms-apk     port/android/thor.sh               # says its commands: pair, connect, busy, install, disc, start, pictures, log, speed, zigtest ...
@@ -302,6 +303,8 @@ There are two, of the same Java. The one **for a device of one's own** has the g
     IMAGE=wildarms-apk     port/tests/android_kit.py          # the building, with Java and the app's own programs under qemu; some 20 minutes for a new kit, else some minutes
     IMAGE=wildarms-apk     port/tests/android_build.py        # the building on the device, in an app beside the player's own; says PASS or FAIL, and time, memory, disk and warmth
     IMAGE=wildarms-apk     port/tests/android_device.py       # the app on the device: away and back, ended meanwhile, the page, the picker, the network. The player's saves are not touched
+
+**The key.** `make-apk.sh` signs with a throwaway one, for a device of one's own. What is given away is signed with the lasting one by `sign-apk.sh`, from the first on: Android takes an app for an update only with the same key, and whoever has to remove the old one first loses the saves. The key and its password lie in a folder outside the repository, are never below `build/`, and are given to nobody; without them no player can be given an update any more. A device that has the app with the throwaway key can go over to the lasting one without removing anything (`OLD=`): tried on the user's Thor with a small app (2026-12-27): refused without it, taken with it, and after that the lasting key alone is taken and the throwaway one refused.
 
 | `port/android/app/` | |
 |---|---|
