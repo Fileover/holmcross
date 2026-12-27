@@ -1,6 +1,7 @@
 // language_test.c -- pairs the texts of two discs with nothing of the port around it, and with discs that are damaged on purpose (port/tests/language.py)
 //
 //     language_test OURS OTHER ask                       every way to ask for a text gives the same one
+//     language_test OURS MADE made                      what is found of each map of a disc of language_make.c, and whether the right texts are pairs
 //     language_test OURS OTHER hostile SEED COUNT        so many times with other bytes in the files, the American ones too; under the compiler's guards
 //
 // OURS and OTHER are images. It prints counts only.
@@ -126,6 +127,37 @@ static int Ask( language_t *of )
     return asked;
 }
 
+/* ===== made ===== */
+
+// The four letters that language_make.c puts in front: the number of the text that it was.
+static int NumberIn( const languageText_t *of )
+{
+    int i, number = 0;
+
+    for ( i = 0; i < 4; i++ ) {
+        if ( i >= of->textSize || of->text[i] < 'A' || of->text[i] > 'P' ) {
+            return -1;
+        }
+        number = number * 16 + of->text[i] - 'A';
+    }
+    return number;
+}
+
+static void PrintMade( language_t *of )
+{
+    int map, i;
+
+    for ( map = 0; map < 128; map++ ) {
+        const languageMap_t *is = Language_Map( of, map );
+        int                 wrong = 0;
+
+        for ( i = 0; i < is->list.count; i++ ) {
+            wrong += is->list.texts[i].text && NumberIn( &is->list.texts[i] ) != i;
+        }
+        printf( "%d %d %d %d %d %d %d wrong %d\n", map, is->list.count, is->others, is->paired, is->isByOrder, is->added, is->removed, wrong );
+    }
+}
+
 /* ===== hostile ===== */
 
 // A few bytes, a few words that may be addresses of that place, or a stretch of nothing or anything; in one of the parts that are read.
@@ -229,13 +261,17 @@ int main( int argc, char **argv )
     }
     Fill( &discs[0], argv[1] );
     Fill( &discs[1], argv[2] );
-    if ( !strcmp( argv[3], "ask" ) ) {
+    if ( !strcmp( argv[3], "ask" ) || !strcmp( argv[3], "made" ) ) {
         language = Language_Open( &discs[0].disc, &discs[1].disc, why, sizeof( why ) );
         if ( !language ) {
             printf( "%s\n", why );
             return 1;
         }
-        printf( "%d texts found again by every way\n", Ask( language ) );
+        if ( argv[3][0] == 'm' ) {
+            PrintMade( language );
+        } else {
+            printf( "%d texts found again by every way\n", Ask( language ) );
+        }
         Language_Close( language );
     } else if ( argc == 6 && !strcmp( argv[3], "hostile" ) ) {
         state = atoi( argv[4] );

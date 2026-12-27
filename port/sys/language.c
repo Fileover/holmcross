@@ -586,33 +586,6 @@ static void SortItems( items_t *of )
 
 /* ===== A map ===== */
 
-// The places from "at" to "end" where scripts begin. No table says how many it has: the last one ends where the first script begins.
-static void AskTable( items_t *of, const block_t *in, unsigned at, unsigned end )
-{
-    unsigned i, place;
-
-    for ( i = 0; i < of->askedCount; i++ ) {
-        if ( of->asked[i] >= at && of->asked[i] < end ) {
-            end = of->asked[i];
-        }
-    }
-    if ( end >= at + 4 && IsMark( in, end - 4 ) ) {
-        end -= 4;
-    }
-    for ( ; at + 2 <= end; at += 2 ) {
-        unsigned half = Half( in, at );
-
-        if ( half >= 2 ) {                      // 0: none, 1: one that is not started
-            place = PlaceOf( in, ( half < 0xF000 ? 0x80150000u : 0x80140000u ) + half );
-            of->lost += place == in->size;
-            Ask( of, in, place );
-            if ( place >= at && place < end ) {
-                end = place;
-            }
-        }
-    }
-}
-
 // Every address in the map's data that its program makes: an instruction for the upper half and one with the lower, and the words of its own data.
 static void AskProgram( items_t *of, const block_t *in, unsigned from )
 {
@@ -667,7 +640,27 @@ static int LooksLikeText( const block_t *in, unsigned at, int size )
             letters += letter >= 0x20;
         }
     }
-    return in->bytes[at + size] == 0 && letters > 0 && letters * 2 >= size;
+    return size > 0 && in->bytes[at + size] == 0 && letters > 0 && letters * 2 >= size;
+}
+
+// The places from "from" to "end" where scripts begin. No table says how many it has: the last one ends where the first script or text begins. So each script is
+// followed before the next place is read: when the true ones are over, all that they lead to is known.
+static void ReadTable( items_t *of, const block_t *in, unsigned from, unsigned end )
+{
+    unsigned at, half, place;
+
+    for ( at = from; at + 2 <= end && !of->isTaken[at] && !of->isTaken[at + 1] && !IsMark( in, at ); at += 2 ) {
+        half = Half( in, at );
+        if ( at > from && of->isPointedAt[at] && LooksLikeText( in, at, TextSize( in, at, in->size ) ) ) {
+            break;
+        }
+        if ( half >= 2 ) {                      // 0: none, 1: one that is not started
+            place = PlaceOf( in, ( half < 0xF000 ? 0x80150000u : 0x80140000u ) + half );
+            of->lost += place == in->size;
+            Ask( of, in, place );
+            Follow( of, in );
+        }
+    }
 }
 
 static void ReadScripts( items_t *of, const block_t *in )
@@ -690,6 +683,7 @@ static void ReadScripts( items_t *of, const block_t *in )
     while ( end >= begin + 4 && IsMark( in, end - 4 ) ) {
         end -= 4;
     }
+    AskProgram( of, in, last );
     for ( i = KIND_SCRIPTS; i <= SCRIPTS; i++ ) {       // one that begins with a mark is empty
         int k = i + 1;
 
@@ -697,11 +691,9 @@ static void ReadScripts( items_t *of, const block_t *in )
             k++;
         }
         if ( tables[i] < in->size && !IsMark( in, tables[i] ) ) {
-            AskTable( of, in, tables[i], k <= SCRIPTS ? tables[k] : end );
+            ReadTable( of, in, tables[i], k <= SCRIPTS ? tables[k] : end );
         }
     }
-    AskProgram( of, in, last );
-    Follow( of, in );
     for ( at = begin; at < end && !of->isWrong; at++ ) {
         if ( of->isPointedAt[at] && !of->isTaken[at] ) {
             item_t      item = { .at = at, .text = at, .op = POINTED_AT };

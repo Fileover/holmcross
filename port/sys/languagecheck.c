@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include "port.h"
 #include "language.h"
 #include "modimage.h"
@@ -167,7 +168,8 @@ static void PrintTables( const language_t *of )
     counts_t                sum = { 0 };
     int                     i, k, several = 0, missing = 0;
 
-    printf( "\nTexts in the tables of WILDARMS.EXE (the two default... are in UT0.OVR). \"longer\": than the American one, \"most\": by so many letters.\n\n"
+    printf( "\nTexts in the tables of WILDARMS.EXE, and in two of UT0.OVR (defaultSpellNames, defaultCharNames). \"longer\": than the American one,\n"
+            "\"most\": by so many letters.\n\n"
             "  %-20s %6s %6s %6s %6s %6s %6s\n", "table", "here", "there", "paired", "same", "longer", "most" );
     for ( i = 0; i < LANGUAGE_TABLES; i++ ) {
         counts_t    counts = { 0 };
@@ -221,7 +223,7 @@ static void PrintMaps( language_t *of )
     printf( "\nTexts in the scripts of the maps. \"order\": paired as the first with the first and so on; \"lined\": only by lining up the commands around them;\n"
             "\"none\": without a partner, so they would stay English; \"left\": texts of the other disc that stand for none. Then the commands of the scripts but for\n"
             "the texts: how many here and there, how many are more, are gone or have other numbers.\n\n"
-            "  %-5s%6s%6s%6s%6s%6s%6s%6s%6s%6s  %7s%7s%6s%6s%6s\n", "map", "here", "there", "order", "lined", "none", "left", "same", "longer", "most", "here", "there", "more",
+            "  %-5s%6s%6s%6s%6s%6s%6s%6s%7s%6s  %7s%7s%6s%6s%6s\n", "map", "here", "there", "order", "lined", "none", "left", "same", "longer", "most", "here", "there", "more",
             "gone", "other" );
     for ( i = 0; i < MAPS; i++ ) {
         unsigned            began = Clock_Microseconds();
@@ -245,7 +247,7 @@ static void PrintMaps( language_t *of )
             halves += text->text && text->textSize && IsHalf( text->text[text->textSize - 1] );
         }
         counts.others = map->others;
-        printf( "  %03d  %6d%6d%6d%6d%6d%6d%6d%6d%6d  %7d%7d%6d%6d%6d", i, counts.texts, map->others, map->isByOrder ? map->paired : 0, map->isByOrder ? 0 : map->paired,
+        printf( "  %03d  %6d%6d%6d%6d%6d%6d%6d%7d%6d  %7d%7d%6d%6d%6d", i, counts.texts, map->others, map->isByOrder ? map->paired : 0, map->isByOrder ? 0 : map->paired,
                 counts.texts - map->paired, map->othersLeft, counts.same, counts.longer, counts.most, map->commands[0], map->commands[1], map->added, map->removed, map->changed );
         if ( map->isTooFar ) {
             printf( "  too different to be lined up" );
@@ -269,7 +271,7 @@ static void PrintMaps( language_t *of )
         }
         AddCounts( &sum, &counts );
     }
-    printf( "  all  %6d%6d%6d%6d%6d%6d%6d%6d%6d  %7d%7d%6d%6d%6d\n\n", sum.texts, sum.others, byOrder, lined, none, left, sum.same, sum.longer, sum.most, commands[0], commands[1], added,
+    printf( "  all  %6d%6d%6d%6d%6d%6d%6d%7d%6d  %7d%7d%6d%6d%6d\n\n", sum.texts, sum.others, byOrder, lined, none, left, sum.same, sum.longer, sum.most, commands[0], commands[1], added,
             removed, changed );
     printf( "  %d maps. In %d all texts are paired by their order and no command differs.\n", maps, plain );
     if ( lost[0] || lost[1] ) {
@@ -284,7 +286,7 @@ static void PrintMaps( language_t *of )
 static void PrintLetters( const language_t *of )
 {
     languageFont_t  ours = Language_Font( of, 0 ), theirs = Language_Font( of, 1 );
-    int             i, column = 0, differ = 0, without = 0, kinds = 0;
+    int             i, column = 0, differ = 0, kinds = 0;
     unsigned        all = 0;
 
     for ( i = 0; i < FIRST_LETTER; i++ ) {
@@ -298,7 +300,11 @@ static void PrintLetters( const language_t *of )
             all += letters[i];
         }
     }
-    printf( column ? "\n\n  %d letters, %u times in all.\n" : "  none (%d, %u).\n", column, all );
+    if ( column ) {
+        printf( "\n\n  Different ones: %d. Times in all: %u.\n", column, all );
+    } else {
+        printf( "  none.\n" );
+    }
     printf( "\nCodes below 20, here and there:\n\n " );
     for ( i = 1, column = 0; i < FIRST_LETTER; i++ ) {
         if ( ourCodes[i] || theirCodes[i] ) {
@@ -323,7 +329,6 @@ static void PrintLetters( const language_t *of )
 
         if ( letters[i] && ( i - FIRST_LETTER >= theirs.count || !memcmp( letter, empty, sizeof( empty ) ) ) ) {
             printf( kinds++ ? " %02X:%u" : "Letters that the texts have and the font has not: %02X:%u", i, letters[i] );
-            without += letters[i];
         }
     }
     printf( kinds ? "\n" : "It has every letter that the texts have.\n" );
@@ -339,8 +344,8 @@ static const struct {
     { "SYS/SY0.BIN", 0x80164000 }, { "SYS/SY1.BIN", 0x80164000 }, { "SYS/PC0.BIN", 0x8013F000 }, { "SYS/PC1.BIN", 0x8013F000 },
     { "SYS/UT0.BIN", 0x801A8000 }, { "SYS/UT1.BIN", 0x801A8000 }, { "SYS/UT2.BIN", 0x801A8000 }, { "SYS/OP0.BIN" },
     { "SYS/CH_R.BIN" }, { "SYS/CH_T.BIN" }, { "SYS/CH_Z.BIN" }, { "SYS/CH_S.BIN" }, { "SYS/CH_H.BIN" },
-    { "BIN/CDPL00.BIN", 0x801A3000 }, { "BIN/CDPL01.BIN", 0x801A3000 }, { "BIN/CDFLR.BIN" }, { "BIN/CDEN.BIN", 0, 0x47800 }, { "BIN/CDSTG.BIN", 0, 0x91000, 0x15000 },
-};
+    { "BIN/CDPL00.BIN", 0x801A3000 }, { "BIN/CDPL01.BIN", 0x801A3000 }, { "BIN/CDFLR.BIN" }, { "BIN/CDEN.BIN", 0, 0x47800 }, { "BIN/CDSTG.BIN", 0, 0x91000, 0x15100 },
+};      // of a map: behind its texts, and behind the table of its pictures, whose end is what the makers' memory held
 
 typedef struct { unsigned char *bytes; int size; } whole_t;
 
@@ -423,7 +428,7 @@ static void PrintPictures( otherDisc_t *disc[2] )
 {
     int i, bad;
 
-    printf( "\nThe files with pictures (films, and pictures within programs, were not compared):\n\n" );
+    printf( "\nThe files with pictures (films, and pictures within programs, were not compared; a block of CDSTG.BIN is a map):\n\n" );
     for ( i = 0; i < (int)( sizeof( pictures ) / sizeof( *pictures ) ); i++ ) {
         printf( "  %-15s", pictures[i].name );
         bad = CountDamaged( disc[1], pictures[i].name );
@@ -461,16 +466,20 @@ static int Refuse( const char *why )
 static otherDisc_t *OpenDisc( const char *path, char *why, int size )
 {
     otherDisc_t *disc = OtherImage_Open( path, why, size );
+    size_t      length = strlen( path );
+    int         isZip = length > 4 && !strcasecmp( path + length - 4, ".zip" );
     unsigned    there, wanted;
 
-    if ( disc && OtherImage_IsPacked( disc ) ) {
+    if ( disc ? OtherImage_IsPacked( disc ) : isZip ) {
         snprintf( why, size, "the image is packed in a .zip: unpack it first" );
     } else if ( disc && !OtherImage_IsWhole( disc, &there, &wanted ) ) {
         snprintf( why, size, "the image is not complete: %u of %u MB. Is it still being copied?", there, wanted );
     } else {
-        return disc;
+        return disc;                            // or NULL, with the reason
     }
-    OtherImage_Close( disc );
+    if ( disc ) {
+        OtherImage_Close( disc );
+    }
     return NULL;
 }
 
@@ -519,12 +528,13 @@ int LanguageCheck_Run( const char *american )
         printf( "Nobody has had this one here: only the English release has been tried. So these counts are news, and wanted: please send them to who makes the port.\n" );
     }
     PrintTables( language );
-    printf( "  Finding and pairing them took %u ms, reading included.\n", began / 1000 );
+    printf( "  Finding and pairing them took %.1f ms, reading included.\n", began / 1000.0 );
     PrintMaps( language );
     PrintLetters( language );
     fflush( stdout );
     PrintPictures( disc );
-    printf( "\nNothing in the game has changed: this only looks.\n" );
+    printf( "\nNot counted: words that are in no table and no script. The programs of the maps 005, 036, 051 and 057 have some, and so has the code of the game itself.\n"
+            "Nothing in the game has changed: this only looks.\n" );
     Language_Close( language );
     OtherImage_Close( disc[0] );
     OtherImage_Close( disc[1] );
