@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""android_build.py -- the app builds the game on a real device: does it, in what time, and with how much memory and disk; some 10 to 30 minutes
+"""android_build.py -- the app builds the game on a real device: does it, in what time, and with how much memory and disk; two minutes on the AYN Thor, more on slower ones
 
     IMAGE=wildarms-apk ... port/tests/android_build.py [plain] [keep]       after "make-apk.sh kittest", with adb connected (port/android/thor.sh)
     MINE=1 ... port/tests/android_build.py                                  although somebody seems to be using the device (thor.sh busy)
@@ -62,7 +62,7 @@ class Look:
     """the device now: one question for all of it, for each takes a while over Wi-Fi"""
     def __init__(self):
         text = shell("run-as %s sh -c 'wc -l < files/building/done.txt; echo =/=; pidof libsetup.so; echo =/=; cat /proc/[0-9]*/smaps_rollup; echo =/=; ls files/games; echo =/=; du -sm files; echo =/=' 2>/dev/null; "
-                     " grep MemAvailable /proc/meminfo; df -m /data | tail -1; dumpsys battery | grep temperature; dumpsys thermalservice | grep -m1 'Thermal Status'" % APP)
+                     " grep MemAvailable /proc/meminfo; df -k /data | tail -1; dumpsys battery | grep temperature; dumpsys thermalservice | grep -m1 'Thermal Status'" % APP)
         done, pid, memory, games, disk, rest = (text.split('=/=') + [''] * 6)[:6] if text.count('=/=') > 4 else [''] * 5 + [text]
         number = re.search(r'\d+', done)
         self.at = time.monotonic()
@@ -73,7 +73,7 @@ class Look:
         self.library = (re.findall(r'libgame-\w+\.so', games) or [''])[0]
         self.disk = int((re.findall(r'^(\d+)', disk.strip()) or [0])[0])
         self.free = int((re.findall(r'MemAvailable:\s+(\d+)', rest) or [0])[0]) // 1024
-        self.room = int((re.findall(r'(\d+)\s+\d+%', rest) or [0])[0])
+        self.room = int((re.findall(r'(\d+)\s+\d+%', rest) or [0])[0]) // 1024
         self.warmth = int((re.findall(r'temperature: (\d+)', rest) or [0])[0]) / 10
         self.hot = (re.findall(r'Thermal Status: (\d)', rest) or ['?'])[0]
 

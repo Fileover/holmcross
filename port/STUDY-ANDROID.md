@@ -55,7 +55,7 @@ So the riskiest part, the game itself, is not one. **Nothing here has shown a pi
 | The calls to the system of WABT's programs, which bring a C library of their own | all on the lists of what an app may call, of Android 11, 13 and 17 |
 | The Java | looked through by `dex2oat` of Android 13; the pages themselves have not been seen yet |
 
-**On a device: not yet.** `port/tests/android_build.py` does it in an app beside the player's own, and measures time, memory, disk and warmth.
+**On a device: yes** (2026-12-27, the AYN Thor with 8 GB, Android's own word for the warmth 0 all along): 1:03 from the disc image to the game, of which 51 s are the building, six files at a time, and 10 s the 300 pictures of the trial. At most 708 MB of memory were seen in use and 527 MB of the disk; the app itself is 238 MB. Killed on the way, ended whole, and left for the start screen for a minute, it went on by itself or where it was. `port/tests/android_build.py` does all this in an app beside the player's own. Slower devices, and those with 4 GB, have not been tried.
 
 ## 1. How the player gets it
 
@@ -223,7 +223,7 @@ Since then, asked for by the user (2026-12-26) and **built**: buttons on the scr
 
 ## Not known
 
-- Delay of the sound and the buttons, heat, battery, both screens at once; whether the app also gets through the whole building on a device, how long it takes there, and whether Android lets it have the memory (`android_build.py`).
+- Delay of the sound and the buttons, heat, battery, both screens at once; how long the building takes on slower devices, and whether those with less memory get through it (`android_build.py`).
 - The buttons on the screen under real thumbs: whether they are large enough and well placed, on a phone with a camera in its corner and on a tablet; whether Android's gestures at the sides stay away from them as asked; how a quick double tap feels.
 - The app on Android 11, 12, 14 and later, on a display with a camera in it, and with the disc image on a memory card or in a cloud: only the copy that goes away in the middle was tried, on a computer.
 - The page by the buttons of the real controller: the test sends their key codes, not from a controller. Android's own picker opens its keyboard over everything when a name is asked for; the controller's B takes it away.
