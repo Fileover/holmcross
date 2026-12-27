@@ -650,6 +650,8 @@ the screen after Setup has ended; it has to be answered there.
 All settings are in one menu, in five parts; before them are the list of achievements and the save states, a page each. F1 or both sticks pressed (L3 + R3) open all of it, at any moment, also over the logos, the title and the choice
 of a save. On the last two a line at the bottom, "Settings" and "Save states" with a button's picture each, says that triangle does so too, and that square opens the page of the states. The game's own main menu has two icons more, above "Options": "Achievements" and "Save states", each with its page. In the game's Options window each part is a page behind the entry it belongs to; "Map" and, at the end, "Settings" are entries more.
 
+The menu writes a factor as 1.5x (user, 2026-12-26; 2/3 and 4/3 as 0.67x and 1.33x). In the file and on the command line it is still `3/2`, so files of before go on counting.
+
 | part, and entry | line | in `settings.txt` | default |
 |---|---|---|---|
 | Save states | | a page of its own, see "Save states" | |
