@@ -417,7 +417,11 @@ void ListOrder_Leave( menuWindow_t *win, s32 idx, s32 result )
 
 /* ===== The windows ===== */
 
-#define UPDATE( name )  extern s32 __real_##name( menuWindow_t *win ); s32 __wrap_##name( menuWindow_t *win ) { return Update( win, __real_##name ); }
+// The 64-bit program can call a function that is led here, but not take its address: so there is one of ours around each (port/tools/wasmtool.c).
+#define UPDATE( name ) \
+    extern s32 __real_##name( menuWindow_t *win ); \
+    static s32 Real##name( menuWindow_t *win ) { return __real_##name( win ); } \
+    s32 __wrap_##name( menuWindow_t *win ) { return Update( win, Real##name ); }
 
 typedef s32     update_t( menuWindow_t *win );
 typedef void    draw_t( menuWindow_t *win, u_long *ot );
@@ -526,20 +530,35 @@ extern s32  __real_Menu_ItemWinDraw( menuWindow_t *win, u_long *ot );
 extern void __real_Menu_SkillWinDraw( menuWindow_t *win, u_long *ot );
 extern void __real_Menu_EquipListWinDraw( menuWindow_t *win, u_long *ot );
 
+static void DrawItems( menuWindow_t *win, u_long *ot )
+{
+    __real_Menu_ItemWinDraw( win, ot );
+}
+
+static void DrawSkills( menuWindow_t *win, u_long *ot )
+{
+    __real_Menu_SkillWinDraw( win, ot );
+}
+
+static void DrawGear( menuWindow_t *win, u_long *ot )
+{
+    __real_Menu_EquipListWinDraw( win, ot );
+}
+
 s32 __wrap_Menu_ItemWinDraw( menuWindow_t *win, u_long *ot )
 {
-    Draw( win, ot, (draw_t *)__real_Menu_ItemWinDraw );
+    Draw( win, ot, DrawItems );
     return 0;
 }
 
 void __wrap_Menu_SkillWinDraw( menuWindow_t *win, u_long *ot )
 {
-    Draw( win, ot, __real_Menu_SkillWinDraw );
+    Draw( win, ot, DrawSkills );
 }
 
 void __wrap_Menu_EquipListWinDraw( menuWindow_t *win, u_long *ot )
 {
-    Draw( win, ot, __real_Menu_EquipListWinDraw );
+    Draw( win, ot, DrawGear );
 }
 
 // In a battle this one also moves what is shown to the cursor.
