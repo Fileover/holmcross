@@ -101,8 +101,8 @@ def source(scene, resolution=1):
         frame = int(re.search(r'\[ *(\d+)\].*it stands', run('--frames=5000'))[1]) + 30
         picture = OUT / (title + '.png')
         run('--frames=%d' % (frame + 2), '--shot=%d:%s' % (frame, picture))
-        # the title is given to a window with the logos, which are wider: 640 dots, not 512
-        wider = ['-resize', '%dx%d!' % (640 * resolution, 480 * resolution)] if scene == 'title' else []
+        # the title is given to a window with the logos, which are wider: 640 dots, not 512; at every resolution
+        wider = ['-resize', '640x480!'] if scene == 'title' else []
         subprocess.run(['convert', picture, *wider, '-depth', '8', path], check=True)
     return path
 
