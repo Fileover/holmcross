@@ -156,6 +156,23 @@ static const char *ShortShape( const char *shape )
 
 /* ===== Before clang optimises ===== */
 
+// Two of the wrapped functions are called in their own file only. There a call goes to the function itself, or that is put into its caller; these two go through
+// port/wasm/inside/before.c all the same. as: how the name stands in the text.
+static int IsWrappedInside( const char *text, const char *as )
+{
+    static const char *const    names[] = { "Menu_ReadChar", "Menu_GetGlyph" };
+    char                        name[NAME_MOST];
+    int                         i;
+
+    for ( i = 0; i < 2 && kind == KIND_GAME && !strcmp( module.name, "main" ); i++ ) {
+        snprintf( name, sizeof( name ), as, names[i] );
+        if ( as[0] == '%' ? !strcmp( text, name ) : strstr( text, name ) != NULL ) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static symbol_t *InModule( const char *name );
 
 typedef struct {
@@ -299,6 +316,10 @@ static void RewriteIr( const char *from, const char *to )
             }
             isIn = 1;
             isVoid = strstr( line, " void @" ) != NULL && strstr( line, " void @" ) < from;
+            if ( IsWrappedInside( line, " @%s(" ) && ( at = strstr( from, " #" ) ) ) {
+                Add( &out, "%.*s noinline%s\n", (int)( at - line ), line, at );
+                continue;
+            }
         } else if ( *line == '}' ) {
             isIn = 0;
         } else if ( isIn && ( at = strstr( line, "call " ) ) && ( at = strchr( at, '@' ) ) ) {
@@ -473,7 +494,7 @@ static void WriteCall( text_t *f, text_t *types, text_t *calls, char *name, int 
         Add( f, "\ti32.const\t%d\n\tcall_indirect\t__indirect_function_table, %s\n", (int)s->addr, to->shape );
         return;
     }
-    if ( kind != KIND_GAME || to->isHere ) {
+    if ( kind != KIND_GAME || ( to->isHere && !IsWrappedInside( name, "%s" ) ) ) {
         Add( f, "\tcall\t%s\n", Named( name ) );
         return;
     }
