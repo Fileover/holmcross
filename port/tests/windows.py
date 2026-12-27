@@ -159,7 +159,7 @@ def clean(log):
     """a log without what may differ: times, addresses in the program, and how the two C libraries write %p"""
     lines, maps = [], set()                         # what the maps say: in which frame a machine is done with reading hangs on the machine
     for line in log.decode('latin1').replace('\r', '').replace('(nil)', '00000000').split('\n'):
-        if ' ms a frame' in line or ' ms each' in line or ' without a native version' in line or line.startswith('    0x'):
+        if ' ms a frame' in line or ' ms each' in line or ' without a native version' in line or ' a step took ' in line or line.startswith('    0x'):
             continue
         line = re.sub(r'(vertical blanks in|in the window,) \d+ ms', r'\1 so many ms', line)       # rush.c
         line = re.sub(r'(, in|read in) \d+ us', r'\1 so many us', line)                                 # the maps
