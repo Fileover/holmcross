@@ -77,6 +77,7 @@ void Package_DataPath( const char *name, char *path );  // a file in $XDG_DATA_H
 void Package_MakeFolders( const char *path );           // the folders a file is in
 int  Package_IsPackaged( void );
 const char *Package_FindDisc( void );                   // the disc image when --disc= does not name one
+int  Package_DiscFolder( int number, char *to );        // the folders where it is looked for, from 0 on; 0: there is no such. to: PATH_MAX
 void Package_Start( void );                             // the log to a file, and a box when the program stops
 void Package_End( void );                               // the player has ended the game: an app has to know that
 void Package_ShowFiles( void );                         // the app's own page for the disc image, the saves and the log
@@ -224,6 +225,9 @@ int  ModMaker_WriteNew( void );                     // for the program's exit
 int  DiscFiles_Choose( const char *path );          // --disc-files=FOLDER: the files of the disc, for who wants to change one
 int  DiscFiles_On( void );
 int  DiscFiles_Run( void );                         // for the program's exit
+int  LanguageCheck_Choose( const char *path );      // --check-language[=FILE]: counts of the texts of a European disc (languagecheck.c); "": it is looked for
+int  LanguageCheck_On( void );
+int  LanguageCheck_Run( const char *american );     // the image that is played. For the program's exit
 int  ModMusic_Choose( const char *text );           // --mod-music=MOD:FOLDER: all music that a mod brings, as WAV files
 int  ModMusic_On( void );
 int  ModMusic_Run( void );                          // for the program's exit

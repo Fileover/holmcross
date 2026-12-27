@@ -2,15 +2,14 @@
 #ifndef PORT_MAPSCRIPT_H
 #define PORT_MAPSCRIPT_H
 
+#include "mapcommands.h"
+
 // The game loads a map's data here. In them, from MAP_TABLES on, are the addresses of its tables (Fld_LoadMapData).
 #define MAP_ADDRESS     0x8014F000u
 #define MAP_TABLES      0x40
 
 enum { MAP_HEADER, MAP_RECTS, MAP_AREAS, MAP_TILE_ANIMS, MAP_IMAGES, MAP_ACTOR_DEFS, MAP_KIND_SCRIPTS, MAP_RECT_SCRIPTS, MAP_SCRIPTS,
        MAP_SOUND_BANKS, MAP_SOUNDS };
-
-// the commands that somebody looks for
-enum { OP_LET = 0x08, OP_GOTO = 0x0D, OP_SHOW = 0x0F, OP_HIDE = 0x10, OP_PLACE = 0x11, OP_MENU = 0x16, OP_CODE = 0x18 };
 
 // Gets a command and the place of its operands; 1: it has found what it was looking for.
 typedef s32 (*scriptLook_t)( s32 op, u8 *operands, void *more );

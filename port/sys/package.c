@@ -176,6 +176,21 @@ static const char *TakeRemembered( char *path, const char *folder )
                "has been moved, run Holmcross Setup once more and choose it there, or copy the .bin file to:\n%s", path, folder );
 }
 
+int Package_DiscFolder( int number, char *to )
+{
+    if ( number > 1 || !( Port_OnAndroid() || Package_IsPackaged() ) ) {
+        return 0;
+    }
+    if ( Port_OnAndroid() || Port_OnMac() ) {
+        if ( number == 0 ) {
+            Package_DataPath( "disc", to );
+            return 1;
+        }
+        return Port_OnMac() && Package_Path( "../../..", to );
+    }
+    return Package_Path( number ? "disc" : ".", to ) || number == 0;
+}
+
 const char *Package_FindDisc( void )
 {
     static char path[PATH_MAX];

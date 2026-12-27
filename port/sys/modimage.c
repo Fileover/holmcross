@@ -104,7 +104,7 @@ static int LookIn( const char *folder, const char *boot, int depth, unsigned sma
         } else if ( ModFile_Size( list[i].path ) >= smallest ) {
             const char *starts = BootOf( list[i].path );
 
-            found = *starts && ( !boot || !strcasecmp( starts, boot ) );
+            found = *starts && ( !boot || !strcasecmp( starts, boot ) || !strcasecmp( OtherDisc_LeafOf( starts ), boot ) );
             if ( found ) {
                 snprintf( to, PATH_MAX, "%s", list[i].path );
             }
@@ -124,6 +124,11 @@ int ModImage_IsIn( const char *path )
 int ModImage_Find( const char *boot, const char *mod, char *to )
 {
     return LookIn( mod, boot, 2, SMALLEST, to ) || ( *Mods_Folder() && LookIn( Mods_Folder(), boot, 2, SMALLEST_LOOSE, to ) );
+}
+
+int ModImage_FindIn( const char *folder, const char *boot, char *to )
+{
+    return LookIn( folder, boot, 1, SMALLEST_LOOSE, to );
 }
 
 unsigned ModImage_Sum( const char *path )

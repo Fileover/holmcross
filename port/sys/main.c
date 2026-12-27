@@ -179,6 +179,8 @@ static void Usage( void )
         "                   repeat, and where they are heard; --list-music=FOLDER also writes each to a WAV file there\n"
         "  --new-mod=NAME   only makes a new mod in the folder, which works and says how it goes on (MODDING.md)\n"
         "  --disc-files=FOLDER   only writes the files of the disc there, but for films and speech, to make a patch for one\n"
+        "  --check-language=FILE   only looks at the .bin of a European disc of the game: how many of its texts could stand for the American ones.\n"
+        "                   It prints counts, no texts. Without FILE it looks for the disc beside the American one\n"
         "  --mod-music=MOD:FOLDER   only writes the music that a mod takes from another disc to WAV files, to listen to\n"
         "These win over the file of the settings:\n"
         "  --fullscreen, --no-fullscreen   the full screen (the default in a package) or a window (F11)\n"
@@ -334,6 +336,8 @@ int main( int argc, char **argv )
             wantWindow = 0;
         } else if ( !strncmp( a, "--new-mod=", 10 ) && ModMaker_ChooseNew( a + 10 ) ) {
         } else if ( !strncmp( a, "--disc-files=", 13 ) && DiscFiles_Choose( a + 13 ) ) {
+        } else if ( !strcmp( a, "--check-language" ) && LanguageCheck_Choose( "" ) ) {
+        } else if ( !strncmp( a, "--check-language=", 17 ) && a[17] && LanguageCheck_Choose( a + 17 ) ) {
         } else if ( !strncmp( a, "--mod-music=", 12 ) && ModMusic_Choose( a + 12 ) ) {
         } else if ( !strcmp( a, "--no-sound" ) ) {
             soundOff = 1;
@@ -390,6 +394,13 @@ int main( int argc, char **argv )
     if ( DiscFiles_On() ) {
         Disc_Open( disc ? disc : Package_FindDisc() );
         return DiscFiles_Run();
+    }
+    if ( LanguageCheck_On() ) {
+        const char *american = disc ? disc : Package_FindDisc();
+
+        Mods_Init( 1 );
+        Disc_Open( american );
+        return LanguageCheck_Run( american );
     }
     if ( checkMods ) {
         Mods_Init( 1 );

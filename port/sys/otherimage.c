@@ -19,6 +19,7 @@
 #define PLAIN_BYTES     2048                    // ...so many are a file's
 #define SKIPPED         0x10000                 // bytes at once
 #define VOLUME_SECTOR   16
+#define VOLUME_LENGTH   80                      // in it, how many sectors the disc has
 #define ROOT_ENTRY      156                     // in it, the entry of the first folder
 #define ENTRY_BYTES     33                      // without the name
 #define MOST_FOLDER     0x40000                 // bytes
@@ -182,6 +183,17 @@ unsigned OtherImage_Progress( const otherDisc_t *disc )
     return of->size ? (long long)of->at * 100 / of->size : 0;
 }
 
+int OtherImage_IsWhole( otherDisc_t *disc, unsigned *there, unsigned *wanted )
+{
+    image_t         *of = (image_t *)disc;
+    unsigned char   sectors[4] = { 0 };
+
+    Read( disc, VOLUME_SECTOR, VOLUME_LENGTH, sectors, sizeof( sectors ) );
+    *there = of->size / 1000000;
+    *wanted = (long long)Word( sectors ) * of->sectorBytes / 1000000;
+    return of->size >= (long long)Word( sectors ) * of->sectorBytes;
+}
+
 // The two kinds, by where the disc's own name is.
 static int FindVolume( image_t *of, unsigned char *volume )
 {
@@ -254,4 +266,11 @@ int OtherDisc_Boot( otherDisc_t *disc, char *to, int size )
         }
     }
     return 0;
+}
+
+const char *OtherDisc_LeafOf( const char *boot )
+{
+    const char *leaf = strpbrk( boot, "\\/" );
+
+    return leaf ? OtherDisc_LeafOf( leaf + 1 ) : boot;
 }

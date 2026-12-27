@@ -68,8 +68,10 @@ otherDisc_t *OtherImage_Open( const char *path, char *why, int size );
 void        OtherImage_Close( otherDisc_t *disc );
 int         OtherImage_IsPacked( const otherDisc_t *disc );     // then a step back in it takes long
 unsigned    OtherImage_Progress( const otherDisc_t *disc );     // how far a packed one has been read: percent
+int         OtherImage_IsWhole( otherDisc_t *disc, unsigned *there, unsigned *wanted );     // as long as the disc itself says; both in MB
 
 // The file that the console starts from the disc: "SCUS_944.84". 0: it says none.
 int         OtherDisc_Boot( otherDisc_t *disc, char *to, int size );
+const char  *OtherDisc_LeafOf( const char *boot );              // without the folder that it is in: "EXE\\SCUS_946.08"
 
 #endif

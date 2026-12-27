@@ -7,6 +7,7 @@
 int  ModImage_IsIn( const char *path );         // whether a zip has the image of a disc in it
 // The image that starts this file, "SCUS_944.84": in the mod, or in the folder of the mods. 0: there is none. to: PATH_MAX
 int  ModImage_Find( const char *boot, const char *mod, char *to );
+int  ModImage_FindIn( const char *folder, const char *boot, char *to );     // in this folder, and in the folders and .zips in it
 unsigned ModImage_Sum( const char *path );      // of the image: another number for another one
 
 typedef struct { const char *file; int isRaw; } imageNeed_t;       // a file of the disc, or its raw sectors (OTHER_XA)
