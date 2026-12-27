@@ -1,6 +1,6 @@
 <h1 align="center"><img src="docs/pictures/logo.png" alt="Holmcross" width="720"></h1>
 
-![The world of Wild Arms, seen wide](docs/pictures/top.jpg)
+[![Watch the trailer on YouTube](docs/pictures/trailer.jpg)](https://youtu.be/IOkWAF_cJ7M)
 
 Holmcross is a native port of Wild Arms (PlayStation, 1996) for Windows, macOS, Android and Linux, including the Steam Deck. It's not an emulator: it's built from a decompilation of the original game. Every new feature is off by default, so you can play it like it used to be, or switch on whatever you like.
 
