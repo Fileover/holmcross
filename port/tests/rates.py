@@ -33,7 +33,7 @@ from owncard import own_card                        # noqa: E402
 OUT = Path('build/port/rates')
 POOL = ThreadPoolExecutor(int(os.environ.get('JOBS', 4)))
 ENCOUNTERS = 'off', '1/4', '1/2', 'original', '3/2', '2'
-REWARDS = '1/2', 'original', '3/2', '2', '3'
+REWARDS = 'off', '1/2', 'original', '3/2', '2', '3'
 WORLD = dict(toMap=0, toX=2800, toZ=1500)
 CAVE = dict(toMap=37, toX=2424, toZ=1320)
 ROUNDS = 150
@@ -135,13 +135,13 @@ def exp():
         assert brought[0] > 0 and told[0] == want, '%s at %s: %d told, not %d' % (title, rate, told[0], want)
         assert given == [want, 0 if standing == 2 else want, want], '%s at %s: %s given, %d told' % (title, rate, given, want)
         said.append('%s %d' % (rate, want))
-    return ', '.join(said[:10:2]) + ' of 1000 among three; Lucky Card, one fallen, 1 Exp too'
+    return ', '.join(said[:2 * len(REWARDS):2]) + ' of 1000 among three; Lucky Card, one fallen, 1 Exp too'
 
 
 def gella():
     cases = [(title, rate, names) for rate in REWARDS for title, names in (('money', dict(exp=30, gella=333)), ('stolen', dict(exp=30, gella=3, stolen=50, lucky=1)))]
     cases += [('coin', '1/2', dict(exp=30, gella=1)), ('back', '3', dict(exp=30, stolen=50)), ('full', '3', dict(exp=30, gella=500, purse=9999000)),
-              ('nothing', '3', dict(exp=30))]
+              ('nothing', '3', dict(exp=30)), ('thief', 'off', dict(exp=30, stolen=50))]
     found = POOL.map(lambda case: win('%s-%s' % (case[0], case[1].replace('/', '_')), '--gella=' + case[1], **case[2]), cases)
     said = []
     for (title, rate, names), (brought, told, given, purse, _) in zip(cases, found):
@@ -151,7 +151,7 @@ def gella():
         assert purse == min(before + want, 9999999), '%s at %s: the purse has %d, had %d, %d told' % (title, rate, purse, before, want)
         assert set(given) == {10 * names.get('lucky', 0) + 10}, '%s at %s: the Exp has changed: %s' % (title, rate, given)
         said.append('%s %d' % (rate, want))
-    return ', '.join(said[:10:2]) + ' of 333; stolen money, Lucky Card, 1 Gella, none and a full purse too'
+    return ', '.join(said[:2 * len(REWARDS):2]) + ' of 333; stolen money, Lucky Card, 1 Gella, none and a full purse too'
 
 
 # ===== The original's =====

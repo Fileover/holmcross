@@ -160,7 +160,7 @@ void __wrap_Btl_DrawLineSets( u_long **ot, s32 buf, SVECTOR *v, VECTOR *out )
 /* ===== How many battles come, and what they give (port/game/rates.c) ===== */
 
 #define USUAL_ENCOUNTERS    3           // the original's rates, as places in the lists of settings.c
-#define USUAL_REWARD        1
+#define USUAL_REWARD        2
 
 void __wrap_Fld_StepEncounters( void )
 {

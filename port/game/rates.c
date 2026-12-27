@@ -7,7 +7,7 @@
 
 extern int  encounterRate, expRate, gellaRate;      // port/sys/settings.c: places in these lists
 static const u8 quarters[] = { 0, 1, 2, 4, 6, 8 };  // off, 1/4, 1/2, 1, 3/2, 2
-static const u8 halves[] = { 1, 2, 3, 4, 6 };       // 1/2, 1, 3/2, 2, 3
+static const u8 halves[] = { 0, 1, 2, 3, 4, 6 };    // off, 1/2, 1, 3/2, 2, 3
 
 /* ===== The monsters of the field and the world map ===== */
 
@@ -56,7 +56,7 @@ void Rates_StepEncounters( void )
 
 /* ===== The end of a battle ===== */
 
-// A half counts as a whole, so what is something never becomes nothing.
+// A half counts as a whole, so what is something never becomes nothing but when it is off.
 static s32 Times( s32 amount, s32 rate )
 {
     return ( amount * halves[rate] + 1 ) / 2;
@@ -64,7 +64,7 @@ static s32 Times( s32 amount, s32 rate )
 
 // Before each frame of Btl_StateRewards, which shares the Exp in its step 0 and pays the Gella in step 8, each once. It tells what it gives, so
 // only what it begins with is changed: the Exp so that everybody's share is exactly so many times as large. The Lucky Card and what doubles the Gella
-// come after that, in the function.
+// come after that, in the function. Of nothing the game says nothing, as after the battles that never gave any.
 //
 // ctx->extraGella stays as it is: it is the party's own money, which "Gella Eater!" had taken.
 void Rates_BeforeRewards( btlCtx_t *ctx )

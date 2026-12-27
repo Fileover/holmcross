@@ -8,7 +8,7 @@
 #
 # In the image wildarms-apk (port/docker/Dockerfile.apk). Before the first: "make -C port WASM=1" in wildarms-wasm and "make -f port/wasm/host.mk HOST=android ..." in wildarms-android.
 # Before kit and kittest: "port/setup/make-setup.sh android" in wildarms-kit. Everything is written below build/, which is never committed, the key too. That key is made here at the first
-# time and is a throwaway one: Android updates an app only when the new one has the same key. With another one the old app has to be removed first ("adb uninstall -k" keeps its files).
+# time and is a throwaway one: Android updates an app only when the new one has the same key. What others get is signed with the lasting one, by sign-apk.sh, which also takes a device over from this one.
 set -e -o pipefail
 cd "$(dirname "$0")/../.."
 what=${1:-holmcross}; name=$what; out=build/android; kit=build/port/setup/android; more=--debug-mode; key=$out/key/throwaway.p12; work=$out/work-$what
