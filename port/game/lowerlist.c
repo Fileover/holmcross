@@ -21,6 +21,7 @@
 #include "main/menu_skill.h"
 #include "main/menu_status.h"
 #include "../include/lower.h"
+#include "listorder.h"
 #include "words.h"
 
 #define ITEM_IS_HELD    101                     // the windows' modes (btl_memberwin.c): the first item of two has been chosen,
@@ -374,21 +375,21 @@ static s32 IsLast( lowerListKind_t kind, const menuWindow_t *win, s32 number )
     }
 }
 
-int LowerList_IsToTake( int number )
+int LowerList_IsToTake( int slot )
 {
     lowerListKind_t     kind;
     const menuWindow_t  *win = Window( &kind );
 
-    (void)number;
+    (void)slot;
     return kind != LIST_SKILLS || !IsField() || ( win->flags & FOR_BULLETS ) || Member() == CHAR_CECILIA;
 }
 
-int LowerList_IsLast( int number )
+int LowerList_IsLast( int slot )
 {
     lowerListKind_t     kind;
     const menuWindow_t  *win = Window( &kind );
 
-    return win != NULL && number >= 0 && IsLast( kind, win, number );
+    return win != NULL && slot >= 0 && IsLast( kind, win, slot );
 }
 
 void LowerList_ReadOption( int number, lowerOption_t *to )
@@ -398,6 +399,7 @@ void LowerList_ReadOption( int number, lowerOption_t *to )
 
     memset( to, 0, sizeof( *to ) );
     to->look = -1;
+    number = win == NULL ? 0 : ListOrder_Slot( win, number );
     switch ( kind ) {
     case LIST_NONE:
         return;
@@ -537,10 +539,26 @@ static s32 Used( lowerListKind_t kind, s32 count )
     return count;
 }
 
+// In which order it is, and what has been used last.
+static void ReadOrder( const menuWindow_t *win, lowerList_t *to )
+{
+    const char *name = ListOrder_Name( win );
+
+    strncpy( to->order, name ? name : "", sizeof( to->order ) - 1 );
+    to->which ^= ListOrder_Key( win ) << 24;
+    to->hasLast = ListOrder_HasLastUsed( win );
+    to->lastRow = to->hasLast ? ListOrder_LastUsed( win ) : -1;
+    to->isOnLast = to->hasLast && LowerMenu_IsOnLast();
+    if ( to->lastRow >= 0 ) {
+        LowerList_ReadOption( to->lastRow, &to->last );
+    }
+}
+
+// Places are rows here, as the page shows them.
 void LowerList_Read( lowerList_t *to )
 {
     const menuWindow_t  *win;
-    s32                 slot = State()->slot;
+    s32                 slot = State()->slot, isOther, chosen;
 
     memset( to, 0, sizeof( *to ) );
     win = Window( &to->kind );
@@ -574,17 +592,22 @@ void LowerList_Read( lowerList_t *to )
     default:
         to->count = menuListLen;
     }
-    to->used = Used( to->kind, to->count );
+    isOther = ListOrder_IsOther( win );
+    to->used = isOther ? ListOrder_Count( win, to->count ) : Used( to->kind, to->count );
+    to->count = ListOrder_Count( win, to->count );
     to->top = win->top;
-    to->chosen = win->cursor[IsSecond( to->kind, win )];
-    to->held = IsSecond( to->kind, win ) && ( to->kind == LIST_ITEMS || ( IsField() ? !( win->flags & FOR_BULLETS ) : win->flags & SECOND_SPELL ) ) ? win->cursor[0] : -1;
+    chosen = win->cursor[IsSecond( to->kind, win )];
+    to->held = IsSecond( to->kind, win ) && ( to->kind == LIST_ITEMS || ( IsField() ? !( win->flags & FOR_BULLETS ) : win->flags & SECOND_SPELL ) ) ? ListOrder_Row( win, win->cursor[0] ) : -1;
+    to->chosen = ListOrder_Row( win, chosen );
     if ( to->chosen < 0 || to->chosen >= to->count ) {
         to->chosen = 0;
+        chosen = ListOrder_Slot( win, 0 );
     }
-    to->isLast = IsLast( to->kind, win, to->chosen );
-    LowerList_CopyHelp( to->help, HelpOf( to->kind, win, to->chosen ) );
+    to->isLast = IsLast( to->kind, win, chosen );
+    LowerList_CopyHelp( to->help, HelpOf( to->kind, win, chosen ) );
     LowerList_CopyHelp( to->title, TitleOf( to->kind, win ) );
     ReadWho( &to->who, slot );
+    ReadOrder( win, to );
 }
 
 /* ===== Beside it ===== */

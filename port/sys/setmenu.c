@@ -501,6 +501,23 @@ static void DrawRow( int i, int y )
     }
 }
 
+// '#' in it is the picture of the button for "Tools", for the option that is about it.
+static void DrawHelpLine( int y, const char *text )
+{
+    const char *at = strchr( text, '#' );
+    int        x = LIST_X + 10;
+    char       before[48];
+
+    if ( at ) {
+        snprintf( before, sizeof( before ), "%.*s", (int)( at - text ), text );
+        SetMenu_DrawText( x, y, WHITE, before );
+        x += ( at - text ) * MENU_LETTER_STEP;
+        x += SetMenu_DrawSymbol( x, y, SYMBOL_SQUARE );
+        text = at + 1;
+    }
+    SetMenu_DrawText( x, y, WHITE, text );
+}
+
 static void Draw( int frame )
 {
     const char *const   *help = HelpOf( row );
@@ -542,8 +559,8 @@ static void Draw( int frame )
         SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + visible * ROW_H + 9, 0 );
     }
     SetMenu_DrawWindow( LIST_X, helpY, LIST_W, 40 );
-    SetMenu_DrawText( LIST_X + 10, helpY + 8, WHITE, help[0] );
-    SetMenu_DrawText( LIST_X + 10, helpY + 21, WHITE, help[1] );
+    DrawHelpLine( helpY + 8, help[0] );
+    DrawHelpLine( helpY + 21, help[1] );
 }
 
 // On whichever page is open; 0 closes the menu.
@@ -639,12 +656,20 @@ static void ReadPage( viewPage_t *to )
 {
     const char *const   *help = HelpOf( row );
     const setting_t     *s = OptionOn( row );
+    const char          *at;
+    char                word[12];
 
     to->which = page + 1;
     snprintf( to->title, sizeof( to->title ), "%s", within && page == PAGE_SETTINGS ? "Game" : pages[page].title );
     to->symbols = s && s->value == &buttonSymbols;
     to->count = rowCount;
     to->row = row;
+    at = strchr( help[0], '#' );
+    if ( at ) {                                 // here it is a word (DrawHelpLine)
+        Buttons_Word( Actions_Number( SYMBOL_SQUARE ) == 12 ? SYMBOL_START : Actions_Number( SYMBOL_SQUARE ) ? Actions_Number( SYMBOL_SQUARE ) - 1 : SYMBOL_SQUARE, word );
+        snprintf( to->help, sizeof( to->help ), "%.*s%s%s %s", (int)( at - help[0] ), help[0], word, at + 1, help[1] );
+        return;
+    }
     snprintf( to->help, sizeof( to->help ), "%s %s", help[0], help[1] );
 }
 

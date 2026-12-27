@@ -10,6 +10,7 @@
 // and the two are the same again, the second one ends. With the PlayStation's symbols there is never a second one.
 //
 // "Automatic" goes by the controller that was used last; window.c says which.
+#include <stdio.h>
 #include <string.h>
 #include "port.h"
 
@@ -69,6 +70,19 @@ void Buttons_Draw( int set, int symbol, buttonPicture_t picture )
 int Buttons_DrawExtra( int number, buttonPicture_t picture )
 {
     return ButtonArt_DrawExtra( Buttons_Set(), number, picture );
+}
+
+void Buttons_Word( int symbol, char to[12] )
+{
+    static const char *const    shapes[] = { "triangle", "circle", "cross", "square" };
+    char                        key = Buttons_Set() == SYMBOLS_KEYBOARD ? __atomic_load_n( &keyLetters[symbol], __ATOMIC_RELAXED ) : 0, ink;
+    const char                  *name = ButtonArt_Name( Buttons_Set(), symbol, &ink );
+
+    if ( key ) {
+        snprintf( to, 12, "%c", key );
+    } else {
+        snprintf( to, 12, "%.11s", symbol >= SYMBOL_FACES && symbol < SYMBOL_SELECT && strchr( "^@*#", *name ) ? shapes[symbol - SYMBOL_FACES] : name );
+    }
 }
 
 /* ===== The game's pictures in video memory ===== */

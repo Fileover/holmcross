@@ -1,5 +1,5 @@
 // seen.c -- what the player has seen of each map, for the maps of minimap.c, and how that lasts from one day to the next. And the
-// monsters whose HP the spell Analyze has told, for the bars of hpbars.c: they are kept the same way
+// monsters whose HP the spell Analyze has told, for the bars of hpbars.c, and in which order items and spells came: they are kept the same way
 //
 // It belongs to a save, and the save stays as the game makes it. So it goes into a file of the port's own beside the memory card:
 // card1.mcd.maps beside card1.mcd, with a part for each save. A part is found by a sum over the save's own data. That sum is the
@@ -17,7 +17,9 @@
 // it (4 bytes). The rest is, for each map: its number, how many starts, columns and rows, the starts, and the tiles row by row as
 // lengths of runs, unseen ones first. Numbers are written seven bits to a byte.
 // The analyzed monsters come after the last map: where a map would have its number there is ANALYZED, then how many, and their numbers. A
-// port from before them stops there, and has the maps.
+// port from before them stops there, and has the maps. In the same way HAD comes before what there is of one kind of list (port/game/listorder.c): the kind, how many of it
+// were there when somebody first looked, how many in all, and their numbers in the order in which they came. And USED before three numbers:
+// what each character has used last of their own kind, plus 1; 0 for nothing.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -33,17 +35,27 @@
 
 #define MAPS            128
 #define ANALYZED        MAPS                    // in the file, in place of the number of a map
+#define HAD             ( MAPS + 1 )
+#define USED            ( MAPS + 2 )
 #define KINDS           256                     // of monsters
 #define SIDE_MOST       1024                    // tiles; the largest of the game's maps has 256
 
 static seenMap_t        seen[MAPS];
 static unsigned char    analyzed[KINDS / 8];    // a bit for each
+static struct {
+    int             first, count;               // first: so many were there from the start, and nobody knows in which order they came
+    unsigned char   ids[HAD_MOST];
+    unsigned short  places[HAD_MOST];           // of an id in that, plus 1; 0: it has not been there
+} had[HAD_KINDS];
+static int              used[SEEN_USERS];       // plus 1
 
 void Seen_Forget( void )
 {
     int i;
 
     memset( analyzed, 0, sizeof( analyzed ) );
+    memset( had, 0, sizeof( had ) );
+    memset( used, 0, sizeof( used ) );
     for ( i = 0; i < MAPS; i++ ) {
         free( seen[i].tiles );
         memset( &seen[i], 0, sizeof( seen[i] ) );
@@ -90,6 +102,47 @@ void Seen_NoteAnalyzed( int kind )
 int Seen_HasAnalyzed( int kind )
 {
     return kind >= 0 && kind < KINDS && ( analyzed[kind >> 3] >> ( kind & 7 ) & 1 );
+}
+
+static int AddHad( int kind, int id )
+{
+    if ( had[kind].places[id] ) {
+        return 0;
+    }
+    had[kind].ids[had[kind].count++] = id;
+    had[kind].places[id] = had[kind].count;
+    return 1;
+}
+
+void Seen_NoteHad( int kind, const unsigned char isThere[HAD_MOST] )
+{
+    int isFirst = !had[kind].count, id;
+
+    for ( id = 0; id < HAD_MOST; id++ ) {
+        if ( isThere[id] ) {
+            AddHad( kind, id );
+        }
+    }
+    if ( isFirst ) {
+        had[kind].first = had[kind].count;
+    }
+}
+
+int Seen_WhenHad( int kind, int id )
+{
+    int place = had[kind].places[id];
+
+    return place > had[kind].first ? place : 0;
+}
+
+void Seen_NoteUsed( int who, int id )
+{
+    used[who] = id + 1;
+}
+
+int Seen_LastUsed( int who )
+{
+    return used[who] - 1;
 }
 
 /* ===== As bytes ===== */
@@ -190,6 +243,38 @@ static void Pack( bytes_t *to )
             }
         }
     }
+    for ( i = 0; i < HAD_KINDS; i++ ) {
+        if ( had[i].count ) {
+            PutNumber( to, HAD );
+            PutNumber( to, i );
+            PutNumber( to, had[i].first );
+            PutNumber( to, had[i].count );
+            PutBytes( to, had[i].ids, had[i].count );
+        }
+    }
+    for ( i = 0, all = 0; i < SEEN_USERS; i++ ) {
+        all |= used[i];
+    }
+    if ( all ) {
+        PutNumber( to, USED );
+        for ( i = 0; i < SEEN_USERS; i++ ) {
+            PutNumber( to, used[i] );
+        }
+    }
+}
+
+static void UnpackHad( reader_t *from )
+{
+    int kind = TakeNumber( from, HAD_KINDS - 1 ), first = TakeNumber( from, HAD_MOST ), count = TakeNumber( from, HAD_MOST );
+
+    if ( from->wrong || first > count || count > from->end - from->at ) {
+        from->wrong = 1;
+        return;
+    }
+    had[kind].first = first;
+    for ( ; count > 0; count--, from->at++ ) {
+        from->wrong |= !AddHad( kind, *from->at );
+    }
 }
 
 // What cannot be right ends it: what came before is kept.
@@ -197,7 +282,7 @@ static void Unpack( reader_t *from )
 {
     Seen_Forget();
     while ( from->at < from->end && !from->wrong ) {
-        unsigned    number = TakeNumber( from, ANALYZED ), starts, cols, rows, k, at, run, all;
+        unsigned    number = TakeNumber( from, USED ), starts, cols, rows, k, at, run, all;
         seenMap_t   *map;
 
         if ( number == ANALYZED ) {
@@ -206,6 +291,16 @@ static void Unpack( reader_t *from )
                 if ( !from->wrong ) {
                     Seen_NoteAnalyzed( number );
                 }
+            }
+            continue;
+        }
+        if ( number == HAD ) {
+            UnpackHad( from );
+            continue;
+        }
+        if ( number == USED ) {
+            for ( k = 0; k < SEEN_USERS; k++ ) {
+                used[k] = TakeNumber( from, HAD_MOST );
             }
             continue;
         }

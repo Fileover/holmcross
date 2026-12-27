@@ -69,6 +69,8 @@ curling lines wind, zigzag thunder, star holy, crescent evil. An enemy without a
 of the bars; with "After Analyze" no mark can also mean that you have not cast the spell on that kind yet, or a boss.
 Idle in menus: in the original everybody in a battle freezes while its menu is open. With "On" those who stand and wait
 keep moving. Nothing else changes: who sleeps or has fallen lies still.
+Sort lists: in the lists of items, skills and equipment the button for Tools (square) changes the order: A to Z, newest,
+amount, MP cost and others. It is only what you see: the order in your save stays as it is, and "Trade" is for that one only.
 Battle Speed: battles go 2, 3 or 4 times as fast; their menus and messages keep their pace, and so does the music. In a battle
 the right stick pressed (R3; keyboard: Tab) changes it, for the next battles too. The upper right corner shows it. Another
 button: Options, Controller, "Controller Config.", "Speed".

@@ -34,7 +34,7 @@ typedef struct {
 typedef enum {
     ON_NOTHING, ON_ICON, ON_LINE, ON_CARD, ON_BACK, ON_YES,
     ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)
-    ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_TOOL,
+    ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_ORDER, ON_LAST, ON_TOOL,
     ON_MENU, ON_PARTY,                          // on the map: they open the main menu, and the tools
     ON_KEY,                                     // of the pad (lowerpad.c)
     ON_ROW, ON_VALUE, ON_DEED, ON_LEAVE         // of a page of the port's own (lowerport.c): one of its things, a value of it (thing << 8 | value), what can be done with it, "Back"
@@ -110,6 +110,7 @@ void LowerList_Drag( int by );                  // a finger draws the list so ma
 void LowerList_LetGo( float speed );            // and has let go: so many dots in a vertical blank
 int  LowerList_Stop( void );                    // 1: it was still going on by itself
 unsigned LowerList_Sum( int number );           // another one when something else stands in that place
+void LowerList_TapTrade( void );                // "Trade" has been tapped; the line of help says why when it is dark
 
 // A list that a finger moves, and that runs on a little when it is let go (lowerlist.c)
 typedef struct {

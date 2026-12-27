@@ -8,6 +8,8 @@
 //   a card                  while the game asks for a target: a tap takes it. "All enemies" and "The whole party" when it is for all of them
 //   "Back"                  the button that says no
 //   "Trade"                 the next two lines that are tapped change places
+//   "Order"                 the list goes to its next order
+//   "Last used"             the same as a tap on that line in the list
 //   the arrows              the same window for the next member
 //   a tool                  whoever has it takes it into their hand and leads. Whoever stays on it reads what it is for, and then nobody leads who did not before
 //   the card beside them    that one leads, with the tool they have
@@ -223,7 +225,14 @@ static void LetGo( int held )
         LowerMenu_Do( DEED_NEXT, 0, which );
         break;
     case ON_TRADE:
+        LowerList_TapTrade();
         LowerMenu_Do( DEED_TRADE, 0, which );
+        break;
+    case ON_ORDER:
+        LowerMenu_Do( DEED_ORDER, 0, which );
+        break;
+    case ON_LAST:
+        LowerMenu_Do( DEED_LAST, 0, which );
         break;
     case ON_TOOL:
         LowerMenu_Do( DEED_TOOL, n, which );
@@ -261,6 +270,9 @@ static void Hold( int held )
     } else if ( finger.on.what == ON_LINE && held >= TAP_AT_MOST && !finger.isScrolling && !finger.hasExplained ) {
         finger.hasExplained = 1;
         LowerMenu_Do( DEED_CHOOSE, finger.on.number, finger.which );
+    } else if ( finger.on.what == ON_LAST && held >= TAP_AT_MOST && !finger.hasExplained ) {
+        finger.hasExplained = 1;
+        LowerMenu_Do( DEED_LAST, 1, finger.which );
     } else if ( finger.on.what == ON_TOOL && held >= TAP_AT_MOST && !finger.hasExplained ) {
         finger.hasExplained = 1;
         LowerMenu_Do( DEED_TRY, finger.on.number, finger.which );

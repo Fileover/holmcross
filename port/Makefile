@@ -37,8 +37,10 @@ WRAPPED := Fld_AddLayers Fld_RunAnim Snd_Play Snd_PlayPanned Btl_DrawWipe Btl_Us
            Menu_OpenController Menu_ControllerInput Menu_DrawController Sys_ReadPads \
            Menu_OptionsWinOpen Menu_OptionsWinUpdate Menu_OptionsWinDraw \
            Menu_RunMainMenu Menu_RunPartyMenu Menu_StepSprites Menu_DrawSprites Btl_RunMenu Menu_MoveCursor \
-           Btl_AnimateObjs Btl_DrawObjs Btl_DrawLineSets Fld_StepEncounters Btl_StateRewards \
-           Menu_TypeText Menu_DrawText Menu_LoadText Menu_DrawTextLines Sys_VSprintf
+            Btl_AnimateObjs Btl_DrawObjs Btl_DrawLineSets Fld_StepEncounters Btl_StateRewards \
+            Menu_TypeText Menu_DrawText Menu_LoadText Menu_DrawTextLines Sys_VSprintf \
+            Menu_ItemWinUpdate Btl_ItemWinUpdate Menu_SkillWinUpdate Btl_SkillWinUpdate Menu_EquipListWinUpdate Menu_ItemWinDraw Menu_SkillWinDraw Menu_EquipListWinDraw \
+            Menu_GetSkillWinChar Btl_CanAffordSkill Game_GetArmAttack Game_GetArmHit Game_GetArmBullets
 # make -C port WINDOWS=1: a program for Windows, in build/port/windows (port/README.md, "For Windows")
 ifdef WINDOWS
 include port/windows.mk

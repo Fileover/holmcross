@@ -1107,12 +1107,13 @@ def kept_files():
     plain, over, folder = POOL.map(save, (('plain', ()), ('over', small), ('folder', small)))
     assert plain[0] == over[0] == folder[0], 'the card is another one'
     assert plain[0] != CARD.read_bytes(), 'nothing was saved'
-    assert plain[1] == ['card.mcd'], 'beside a card without maps there is %s' % plain[1]
-    assert over[1] == folder[1] == ['card.mcd', 'card.mcd.maps'], '%s, %s' % (over[1], folder[1])
+    # without maps too there is a file: it knows what the party had and used (listorder.c), and none of the ground
+    assert plain[1] == over[1] == folder[1] == ['card.mcd', 'card.mcd.maps'], '%s, %s, %s' % (plain[1], over[1], folder[1])
+    assert len(plain[3]) < len(over[3]) and plain[3] == summed(plain[3][:-4]), 'without maps the file has %d bytes, with them %d' % (len(plain[3]), len(over[3]))
     assert over[3] == summed(over[3][:-4]), 'the damaged one is still there'
     assert 'cannot be written' in folder[2], 'nobody has said that it cannot be written'
     return '%d damaged ones begin empty or with a part, the next save writes a good one; where that cannot be, the game saves all the ' \
-           'same; the card is the same to the byte as without maps, and has no file beside it then' % (len(wrong) + len(odd))
+           'same; the card is the same to the byte as without maps, and the file beside it is smaller then' % (len(wrong) + len(odd))
 
 
 def gone():

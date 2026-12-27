@@ -81,7 +81,7 @@ typedef struct {
     int         which;                          // another number for each ring, window and member whose turn it is: a finger that has begun with one means no other
     int         canGoBack;
     int         isAll;                          // the targets are chosen together
-    int         canTrade, isTrading;            // two of the list can change places; and the next one that is tapped is to
+    int         canTrade, isTrading;            // two of the list can change places (2: but not in the order in which it is shown); and the next one that is tapped is to
     int         canSwitch;                      // the same window for the next member; 2: but not while one is held to change places
 } lowerAsked_t;
 
@@ -96,6 +96,8 @@ typedef enum {
     DEED_PREVIOUS,                              // member
     DEED_NEXT,
     DEED_TRADE,                                 // the next two lines that are taken change places; or not after all
+    DEED_ORDER,                                 // the list goes to its next order (listorder.c)
+    DEED_LAST,                                  // take what this member has used last; number 1: only the cursor goes there
     DEED_TOOL,                                  // number: the member * LOWER_TOOLS and the tool, or behind the tools: the one they have. That one is to lead
     DEED_TRY,                                   // the same, but nobody is to lead: one reads what the tool is for
     DEED_MENU,                                  // on a map: the main menu, whichever button opens it,
@@ -151,6 +153,9 @@ typedef struct {
     lowerMember_t   who;                        // whose turn it is, or whom it is about
     char            title[LOWER_HELP];          // instead of that, when it is about all of them
     char            help[LOWER_HELP];           // of the one with the cursor
+    char            order[16];                  // in which it is; empty: this list has only one
+    int             hasLast, lastRow, isOnLast; // it has a place for what was used last; the row of that, -1: nothing yet; and the cursor has come to it there
+    lowerOption_t   last;
 } lowerList_t;
 
 #define LOWER_NOTES     10
@@ -172,8 +177,9 @@ void LowerList_ReadNotes( lowerNotes_t *to );
 void LowerList_CopyHelp( char to[LOWER_HELP], const char *text );       // a line of the game's help as plain letters
 void LowerList_PutEquipped( int who, int slot, lowerOption_t *to );
 void LowerList_PutStats( lowerNotes_t *to, int from );          // from that note on: the nine values that the game's window has just counted
-int  LowerList_IsLast( int number );
-int  LowerList_IsToTake( int number );          // else it is only there to be read about
+int  LowerList_IsLast( int slot );              // these two: a place in the game's own list
+int  LowerList_IsToTake( int slot );            // else it is only there to be read about
+int  LowerMenu_IsOnLast( void );                // the cursor is on what was used last, and came there by the button for that
 
 int  Option_ReadLine( int line, lowerSprite_t *icon, const char **name, const char **help, int *isGrey );    // of the game's Options with the port's in it (option.c)
 
