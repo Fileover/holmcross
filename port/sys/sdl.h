@@ -10,7 +10,7 @@
 #define SDL_MOST_FUNCTIONS( F )                                                                                     \
     F( Init ) F( GetError ) F( SetHint ) F( CreateWindow ) F( SetWindowFullscreen ) F( ShowCursor )                 \
     F( CreateRenderer ) F( DestroyRenderer ) F( GetRendererInfo ) F( GetRendererOutputSize ) F( CreateTexture ) F( DestroyTexture )      \
-    F( UpdateTexture ) F( SetTextureScaleMode ) F( SetRenderTarget ) F( SetRenderDrawColor ) F( RenderClear )       \
+    F( UpdateTexture ) F( SetTextureScaleMode ) F( SetTextureColorMod ) F( SetRenderTarget ) F( SetRenderDrawColor ) F( RenderClear )       \
     F( RenderCopy ) F( RenderPresent ) F( PollEvent ) F( GameControllerOpen ) F( QuitSubSystem )                    \
     F( GameControllerClose ) F( GameControllerName ) F( GameControllerGetJoystick ) F( JoystickInstanceID )      \
     F( ShowSimpleMessageBox ) F( InitSubSystem ) F( CloseAudioDevice ) F( PauseAudioDevice )  \
@@ -19,6 +19,9 @@
     F( GameControllerGetVendor ) F( GameControllerGetProduct ) F( GameControllerMapping ) F( free ) F( GetKeyFromScancode ) \
     F( StartTextInput ) F( StopTextInput ) F( GetClipboardText ) F( SetTextureBlendMode ) F( GameControllerHasButton ) F( GetWindowID )    \
     F( GetPowerInfo )
+
+// Not in every SDL2 that a system may have; without one, what needs it is left out.
+#define SDL_NEWER_FUNCTIONS( F )    F( RenderGeometry )
 
 // This one has a function of ours to call, which the 64-bit program does in its own way (port/wasm/inside/sdl.c).
 #define SDL_FUNCTIONS( F )      SDL_MOST_FUNCTIONS( F ) F( OpenAudioDevice )

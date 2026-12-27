@@ -8,9 +8,13 @@
 //     SHIM_HZ=N              a screen of N pictures a second: SDL_RenderPresent returns when the screen has taken the picture
 //     SHIM_DRAW=none         drawing costs nothing, as with a graphics card, to see what the program itself needs
 //     SHIM_PICTURES=FILE     a line for each picture that the window gets: when, its size, its brightness
+//     SHIM_LACKS=NAME        this SDL2 has no function of that name, as an older one
 //     SHIM_SIZE=WxH          the window's size, without a border
 //     SHIM_CONTROL=FIFO      takes lines while the program runs: plug [VENDOR PRODUCT NAME, the two numbers in hex],
 //                            finger down|move|up N X Y, in dots of the window; shot FILE: the window as it is, a PPM;
+//                            picture FILE: from now on the window is given this picture, a PPM, whenever the game's own has its size. FILE.given is there
+//                            as soon as it was;
+//                            source FILE: writes what it was given last, the same way;
 //                            remote: a controller with one button and the directions;
 //                            unplug, button N 0|1, axis N VALUE; away SECONDS 0|1: a phone shows something else for so long, and 1: the graphics are lost meanwhile
 #define _GNU_SOURCE
@@ -245,14 +249,88 @@ static int Poll( SDL_Event *event )
     return SDL( PollEvent )( event );
 }
 
+// The picture that the program gives the window can be taken out, and another one put in its place: the same one for every setting.
+static char             sourceFile[300], pictureFile[300];
+static volatile int     wantsSource, wantsPicture;
+static unsigned         *picture;
+static int              pictureW, pictureH, isNew;
+
+static void ReadPicture( void )
+{
+    FILE    *file = fopen( pictureFile, "rb" );
+    int     i;
+
+    if ( file && fscanf( file, "P6 %d %d 255", &pictureW, &pictureH ) == 2 && fgetc( file ) == '\n' ) {
+        picture = realloc( picture, pictureW * pictureH * 4 );
+        for ( i = 0; i < pictureW * pictureH; i++ ) {
+            picture[i] = fgetc( file ) << 16;
+            picture[i] |= fgetc( file ) << 8;
+            picture[i] |= fgetc( file );
+        }
+    }
+    fclose( file );
+    isNew = 1;
+}
+
+static void WriteSource( const unsigned *dots, int w, int h )
+{
+    char    part[400];
+    FILE    *file;
+    int     i;
+
+    snprintf( part, sizeof( part ), "%s.part", sourceFile );
+    file = fopen( part, "wb" );
+    fprintf( file, "P6\n%d %d\n255\n", w, h );
+    for ( i = 0; i < w * h; i++ ) {
+        fputc( dots[i] >> 16, file );
+        fputc( dots[i] >> 8, file );
+        fputc( dots[i], file );
+    }
+    fclose( file );
+    rename( part, sourceFile );
+}
+
+static const void *Exchange( SDL_Texture *texture, const void *dots, int pitch )
+{
+    unsigned    format;
+    int         h;
+
+    if ( !wantsSource && !wantsPicture && !picture ) {
+        return dots;
+    }
+    SDL( QueryTexture )( texture, &format, NULL, NULL, &h );
+    if ( format != SDL_PIXELFORMAT_RGB888 ) {
+        return dots;
+    }
+    if ( wantsSource ) {
+        WriteSource( dots, pitch / 4, h );
+        wantsSource = 0;
+    }
+    if ( wantsPicture ) {
+        ReadPicture();
+        wantsPicture = 0;
+    }
+    if ( !picture || pitch / 4 != pictureW || h != pictureH ) {
+        return dots;
+    }
+    if ( isNew ) {
+        strcat( pictureFile, ".given" );                // now it can be seen
+        fclose( fopen( pictureFile, "w" ) );
+        isNew = 0;
+    }
+    return picture;
+}
+
 static int Update( SDL_Texture *texture, const SDL_Rect *rect, const void *dots, int pitch )
 {
+    dots = rect ? dots : Exchange( texture, dots, pitch );
     const unsigned char *p = dots;
     int                 w = pitch / 4, h = 0, i;
     unsigned            sum = 0;
 
     if ( pictures ) {
         SDL( QueryTexture )( texture, NULL, NULL, NULL, &h );
+        h = rect ? rect->h : h;
         for ( i = 0; i < pitch * h; i++ ) {
             sum += p[i];
         }
@@ -310,6 +388,14 @@ static void *Control( void *path )
             wantsShot = 1;
             continue;
         }
+        if ( sscanf( line, "source %280s", sourceFile ) == 1 ) {
+            wantsSource = 1;
+            continue;
+        }
+        if ( sscanf( line, "picture %280s", pictureFile ) == 1 ) {
+            wantsPicture = 1;
+            continue;
+        }
         SDL( LockJoysticks )();
         if ( !strcmp( line, "plug\n" ) ) {
             device = SDL( JoystickAttachVirtual )( SDL_JOYSTICK_TYPE_GAMECONTROLLER, 6, 20, 0 );
@@ -356,8 +442,11 @@ static void Start( void )
 
 void *dlsym( void *handle, const char *name )
 {
-    const char *draw = getenv( "SHIM_DRAW" );
+    const char *draw = getenv( "SHIM_DRAW" ), *lacks = getenv( "SHIM_LACKS" );
 
+    if ( lacks && !strcmp( name, lacks ) ) {
+        return NULL;
+    }
     if ( !strcmp( name, "SDL_Init" ) ) {
         sdl = handle;
         Start();

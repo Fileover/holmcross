@@ -80,6 +80,12 @@ static const choice_t ditherings[] = {
 static const choice_t rates[] = {
     { "off", "Off", "--no-sixty" }, { "on", "On", "--sixty" }, {}
 };
+static const choice_t filters[] = {
+    { "off", "Off", "--crt=off" }, { "lines", "Scanlines", "--crt=lines" }, { "television", "Television", "--crt=television" }, {}
+};
+static const choice_t curves[] = {
+    { "off", "Off", "--no-curved" }, { "on", "On", "--curved" }, {}
+};
 static const choice_t symbols[] = {
     { "playstation", "PlayStation", "--buttons=playstation" }, { "ps5", "PlayStation 5", "--buttons=ps5" },
     { "xbox", "Xbox", "--buttons=xbox" }, { "deck", "Steam Deck", "--buttons=deck" },
@@ -227,6 +233,10 @@ static const setting_t settings[] = {
       .help = { "The console's fine dot pattern in", "smooth colours, as in battles." } },
     { .name = "sixty", .page = PAGE_SCREEN, .label = "60 fps", .value = &sixty, .choices = rates,
       .help = { "Renders battles at 60 fps, using", "interpolation." } },
+    { .name = "crt", .page = PAGE_SCREEN, .label = "CRT filter", .value = &windowFilter, .choices = filters,
+      .help = { "Like an old television: only its dark", "lines, or its colours and glow too." } },
+    { .name = "curved", .page = PAGE_SCREEN, .label = "Curved screen", .value = &windowCurved, .choices = curves,
+      .help = { "The picture bulges like the glass of", "that television. Needs a CRT filter." } },
     // This page is there only where there is a second screen: on some devices with Android (setmenu.c).
     { .name = "secondscreen", .page = PAGE_SECOND, .label = "Second screen", .value = &secondScreen, .choices = seconds,
       .help = { "The map on the lower screen, and in a", "battle the enemies and the party." } },

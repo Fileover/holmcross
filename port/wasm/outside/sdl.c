@@ -24,6 +24,7 @@
 
 static struct {
     SDL_FUNCTIONS( DECLARE )
+    SDL_NEWER_FUNCTIONS( DECLARE )
 } sdl;
 
 /* ===== The library ===== */
@@ -86,6 +87,8 @@ const char *Sdl_Open( void )
         return "it has no SDL_" #name;                                  \
     }
     SDL_FUNCTIONS( LOAD )
+#define LOOK_FOR( name )    *(void **)&sdl.name = dlsym( library, "SDL_" #name );
+    SDL_NEWER_FUNCTIONS( LOOK_FOR )
     return NULL;
 }
 
@@ -284,6 +287,13 @@ u32 SDL( RenderCopy )( UNUSED, u32 renderer, u32 texture, u32 from, u32 to )
 {
     return sdl.RenderCopy( Thing( renderer ), Thing( texture ), AtOrNull( from ), AtOrNull( to ) );
 }
+
+u32 SDL( RenderGeometry )( UNUSED, u32 renderer, u32 texture, u32 corners, u32 count, u32 indices, u32 indexCount )
+{
+    return !sdl.RenderGeometry ? -1 : sdl.RenderGeometry( Thing( renderer ), Thing( texture ), At( corners ), count, AtOrNull( indices ), indexCount );
+}
+
+u32 SDL( SetTextureColorMod )( UNUSED, u32 texture, u32 r, u32 g, u32 b ) { return sdl.SetTextureColorMod( Thing( texture ), r, g, b ); }
 
 u32 SDL( SetRenderDrawColor )( UNUSED, u32 renderer, u32 r, u32 g, u32 b, u32 a )
 {

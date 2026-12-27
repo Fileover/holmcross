@@ -1,0 +1,4 @@
+# title.play -- the title, and then nothing without an end
+include port/tests/start/title.play
+say it stands
+wait 1000000

@@ -8,6 +8,7 @@
 
 #define FROM_OUTSIDE( name )    extern __typeof__( SDL_##name ) SDL_##name __attribute__(( import_module( "sdl" ), import_name( #name ) ));
 SDL_MOST_FUNCTIONS( FROM_OUTSIDE )
+SDL_NEWER_FUNCTIONS( FROM_OUTSIDE )     // each says -1 when there is none
 
 const char *Sdl_Load( void );           // what is wrong, or NULL
 

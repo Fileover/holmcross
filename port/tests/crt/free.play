@@ -1,0 +1,11 @@
+# free.play -- what the program makes of its own picture: a save state, a picture, one of the second screen, a film:  slot=N name=TEXT
+include port/tests/load.play
+wait 60
+press f5
+wait 40
+shot $name.png
+shot-lower $name-lower.png
+record $name.film
+wait 30
+record
+stop

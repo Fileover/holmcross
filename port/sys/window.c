@@ -21,6 +21,7 @@
 #include "port.h"
 #include "../include/controller.h"
 #include "sdl.h"
+#include "crt.h"
 #include "touch.h"
 #ifdef __wasm__
 #include "../wasm/inside/host.h"
@@ -29,6 +30,7 @@
 
 int             windowOpen;
 int             windowFull, windowWhole;        // settings (settings.c); keys change them too
+int             windowFilter, windowCurved;     // settings: CRT_..., and whether the glass bulges
 int             windowKeyboard;                 // a setting: the keyboard plays beside a controller
 volatile int    screenW, screenH;               // what there is to fill: the option "as the screen" (stage.c) goes by it
 
@@ -38,6 +40,7 @@ volatile int    screenW, screenH;               // what there is to fill: the op
 
 static struct {
     SDL_FUNCTIONS( DECLARE )
+    SDL_NEWER_FUNCTIONS( DECLARE )
 } sdl;                  // sdl.Init and so on
 
 // Returns what is wrong, or NULL.
@@ -46,6 +49,7 @@ static const char *LoadSdl( void )
 #ifdef __wasm__                                 // the 64-bit program: its outside loads it, from the same places
 #define TAKE( name )    sdl.name = SDL_##name;
     SDL_FUNCTIONS( TAKE )
+    SDL_NEWER_FUNCTIONS( TAKE )
     return Sdl_Load();
 #else
     char    path[PATH_MAX];
@@ -66,6 +70,8 @@ static const char *LoadSdl( void )
         return "it has no SDL_" #name;                                  \
     }
     SDL_FUNCTIONS( LOAD )
+#define LOOK_FOR( name )    *(void **)&sdl.name = dlsym( library, "SDL_" #name );
+    SDL_NEWER_FUNCTIONS( LOOK_FOR )
     return NULL;
 #endif
 }
@@ -255,36 +261,211 @@ void Window_LogPictures( void )
 
 static SDL_Window       *window;
 static SDL_Renderer     *renderer;
-static SDL_Texture      *source, *enlarged;     // the picture, and the picture a whole number of times as large
-static int              sourceW, sourceH, enlargedBy;
+static SDL_Texture      *source, *enlarged;     // the picture, and the picture larger, on its way to the screen
+static int              sourceW, sourceH, enlargedW, enlargedH;
 
-// by 1: the picture goes straight to the screen, and there is no enlarged one.
-static void MakeTextures( int w, int h, int by )
+static void Drop( SDL_Texture **texture )
 {
-    if ( w == sourceW && h == sourceH && by == enlargedBy ) {
+    if ( *texture ) {
+        sdl.DestroyTexture( *texture );
+        *texture = NULL;
+    }
+}
+
+// wide 0: the picture goes straight to the screen, and there is no enlarged one.
+static void MakeTextures( int w, int h, int wide, int high )
+{
+    if ( w == sourceW && h == sourceH && wide == enlargedW && high == enlargedH ) {
         return;
     }
-    if ( source ) {
-        sdl.DestroyTexture( source );
-    }
-    if ( enlarged ) {
-        sdl.DestroyTexture( enlarged );
-        enlarged = NULL;
-    }
+    Drop( &source );
+    Drop( &enlarged );
     source = sdl.CreateTexture( renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, w, h );
-    if ( by > 1 ) {
-        enlarged = sdl.CreateTexture( renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, w * by, h * by );
+    if ( wide ) {
+        enlarged = sdl.CreateTexture( renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, wide, high );
     }
-    if ( !source || ( by > 1 && !enlarged ) ) {
+    if ( !source || ( wide && !enlarged ) ) {
         Port_Stop( "no texture for the window: %s", sdl.GetError() );
     }
-    sdl.SetTextureScaleMode( source, by > 1 ? SDL_ScaleModeNearest : SDL_ScaleModeLinear );
+    sdl.SetTextureScaleMode( source, wide >= w ? SDL_ScaleModeNearest : SDL_ScaleModeLinear );
     if ( enlarged ) {
         sdl.SetTextureScaleMode( enlarged, SDL_ScaleModeLinear );
     }
     sourceW = w;
     sourceH = h;
-    enlargedBy = by;
+    enlargedW = wide;
+    enlargedH = high;
+}
+
+/* ===== The filter of an old television (crt.c), over the picture ===== */
+
+// Nothing here is done dot by dot: the graphics card lays ready textures over the picture. There are no programs for the card (shaders), for SDL2 draws with whatever the machine has, Direct3D, OpenGL or Metal.
+//
+//     the picture     "Television": enlarged to 640 dots across only, so that the last step to the screen makes it a little soft, but only sideways
+//     the glass       lines, mask and edge, multiplied with it
+//     the glow        some of a small, blurred copy, added to it: light from bright spots strays into the dark beside them
+//
+// Curved, all three are nets of triangles or, the glass, drawn curved already.
+
+#define SOFT_DOTS       640             // across a picture of 4:3
+#define GLOW_STEPS      3               // the picture for the glow is made half as large so many times, from 160 dots across
+#define GLASS_ROWS      32              // so many go to the texture at a time
+
+static SDL_Texture      *glassSheet;
+static SDL_Texture      *smaller[GLOW_STEPS], *glow;    // and what the last of them becomes, as large as the one before it
+static int              glowW, glowH;
+static int              noFilter;               // something of it does not work on this machine
+static SDL_Vertex       netCorners[CRT_CORNERS];
+static int              netIndices[CRT_INDICES];
+
+static void NoFilter( void )
+{
+    Log_Always( "no CRT filter: %s", sdl.GetError() );
+    noFilter = 1;
+}
+
+static void DropFilter( void )
+{
+    int i;
+
+    Drop( &glassSheet );
+    for ( i = 0; i < GLOW_STEPS; i++ ) {
+        Drop( &smaller[i] );
+    }
+    Drop( &glow );
+}
+
+// SDL2 has it since 2.0.18. In the 64-bit program there is always a function, which says that there is none behind it.
+static int CanCurve( void )
+{
+    static int can = -1;
+
+    if ( can < 0 ) {
+        can = sdl.RenderGeometry && !sdl.RenderGeometry( renderer, NULL, netCorners, 0, NULL, 0 );
+        if ( !can ) {
+            Log_Always( "no curved screen: this SDL2 is too old" );
+        }
+    }
+    return can;
+}
+
+static void MakeGlass( const crtGlass_t *glass )
+{
+    int             wide = CRT_DOTS_WIDE( glass ), y;
+    unsigned        start = Clock_Microseconds(), *dots = malloc( wide * GLASS_ROWS * sizeof( *dots ) );
+    SDL_Rect        part = { 0, 0, wide, GLASS_ROWS };
+
+    Drop( &glassSheet );
+    glassSheet = sdl.CreateTexture( renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, wide, glass->at.h );
+    if ( !dots || !glassSheet || sdl.SetTextureBlendMode( glassSheet, SDL_BLENDMODE_MUL ) ) {
+        NoFilter();
+        Drop( &glassSheet );
+        free( dots );
+        return;
+    }
+    sdl.SetTextureScaleMode( glassSheet, SDL_ScaleModeNearest );
+    for ( y = 0; y < glass->at.h; y += GLASS_ROWS ) {
+        part.y = y;
+        part.h = glass->at.h - y < GLASS_ROWS ? glass->at.h - y : GLASS_ROWS;
+        Crt_Glass( glass, y, part.h, dots );
+        sdl.UpdateTexture( glassSheet, &part, dots, wide * sizeof( *dots ) );
+    }
+    free( dots );
+    if ( glass->curved ) {
+        Crt_Net( glass, netCorners, netIndices );
+    }
+    Log_Print( LOG_SYS, "CRT filter: a glass of %d x %d for %d lines, made in %u us", glass->at.w, glass->at.h, glass->lines, Clock_Microseconds() - start );
+}
+
+static SDL_Texture *MakeTarget( int w, int h )
+{
+    SDL_Texture *texture = sdl.CreateTexture( renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, w, h );
+
+    if ( !texture ) {
+        NoFilter();
+    } else {
+        sdl.SetTextureScaleMode( texture, SDL_ScaleModeLinear );
+    }
+    return texture;
+}
+
+static void MakeGlowTextures( int w, int h )
+{
+    int i;
+
+    for ( i = 0; i < GLOW_STEPS; i++ ) {
+        Drop( &smaller[i] );
+        smaller[i] = MakeTarget( w >> i, h >> i );
+    }
+    Drop( &glow );
+    glow = MakeTarget( w >> 1, h >> 1 );
+    if ( glow ) {
+        sdl.SetTextureBlendMode( glow, SDL_BLENDMODE_ADD );
+    }
+    glowW = w;
+    glowH = h;
+}
+
+static void AddToGlow( SDL_BlendMode how, double strength )
+{
+    SDL_Texture *from = smaller[GLOW_STEPS - 1];
+
+    sdl.SetTextureBlendMode( from, how );
+    sdl.SetTextureColorMod( from, strength * 255, strength * 255, strength * 255 );
+    sdl.RenderCopy( renderer, from, NULL, NULL );
+}
+
+// Smaller step by step, each dot the mean of four. Enlarged again, that is the blur. Multiplied with itself only what is bright stays, and that counts for more.
+// How strong it is has to be settled here: a net of triangles does not listen to SetTextureColorMod.
+static void MakeGlow( int lines )
+{
+    int w = enlargedW / 4, h = lines > 256 ? lines / 4 : lines / 2, i;
+
+    if ( !glow || w != glowW || h != glowH ) {
+        MakeGlowTextures( w, h );
+    }
+    if ( noFilter ) {
+        return;
+    }
+    for ( i = 0; i < GLOW_STEPS; i++ ) {
+        sdl.SetRenderTarget( renderer, smaller[i] );
+        if ( i ) {
+            sdl.RenderCopy( renderer, smaller[i - 1], NULL, NULL );
+        } else {
+            sdl.RenderCopy( renderer, enlarged, NULL, NULL );
+        }
+    }
+    sdl.SetRenderTarget( renderer, glow );
+    AddToGlow( SDL_BLENDMODE_NONE, CRT_GLOW_WHITE );
+    AddToGlow( SDL_BLENDMODE_MOD, 1 );
+    AddToGlow( SDL_BLENDMODE_ADD, CRT_GLOW );
+}
+
+static void PutPicture( SDL_Texture *texture, const crtGlass_t *glass )
+{
+    if ( glass->curved ) {
+        sdl.RenderGeometry( renderer, texture, netCorners, CRT_CORNERS, netIndices, CRT_INDICES );
+    } else {
+        sdl.RenderCopy( renderer, texture, NULL, &glass->picture );
+    }
+}
+
+static void PutFiltered( SDL_Texture *picture, const crtGlass_t *glass )
+{
+    static crtGlass_t last;
+
+    if ( !glassSheet || memcmp( glass, &last, sizeof( last ) ) ) {
+        MakeGlass( glass );
+        last = *glass;
+    }
+    PutPicture( picture, glass );
+    if ( noFilter ) {
+        return;
+    }
+    sdl.RenderCopy( renderer, glassSheet, NULL, &glass->at );
+    if ( glass->kind == CRT_TELEVISION ) {
+        PutPicture( glow, glass );
+    }
 }
 
 /* ===== The buttons for fingers (touch.c), over the picture ===== */
@@ -299,9 +480,7 @@ static void MakeTouchPicture( int w, int h )
     static unsigned *cells;
 
     if ( !touchPicture || w != touchW || h != touchH ) {
-        if ( touchPicture ) {
-            sdl.DestroyTexture( touchPicture );
-        }
+        Drop( &touchPicture );
         touchPicture = sdl.CreateTexture( renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h );
         free( cells );
         cells = malloc( w * h * sizeof( *cells ) );
@@ -354,7 +533,7 @@ static void DrawTouch( void )
 // screen, whichever whole number it is.) A picture with more dots needs less enlarging, or none.
 static void DrawPicture( const picture_t *p )
 {
-    int         outW, outH, usual, w, h, by, lines = p->h > 256 ? 480 : 240;
+    int         outW, outH, usual, w, h, by, lines = p->h > 256 ? 480 : 240, filter = noFilter ? CRT_OFF : windowFilter;
     SDL_Rect    to;
 
     sdl.GetRendererOutputSize( renderer, &outW, &outH );
@@ -381,16 +560,35 @@ static void DrawPicture( const picture_t *p )
     to.y = ( outH - to.h ) / 2;
 
     by = ( h + lines * p->by - 1 ) / ( lines * p->by );
-    MakeTextures( p->w * p->by, p->h * p->by, by );
+    if ( filter == CRT_TELEVISION ) {
+        MakeTextures( p->w * p->by, p->h * p->by, p->w * ( usual > SOFT_DOTS / 2 + SOFT_DOTS / 4 ? 1 : 2 ), p->h * p->by * by );
+    } else if ( by > 1 ) {
+        MakeTextures( p->w * p->by, p->h * p->by, p->w * p->by * by, p->h * p->by * by );
+    } else {
+        MakeTextures( p->w * p->by, p->h * p->by, 0, 0 );
+    }
     sdl.UpdateTexture( source, NULL, p->dots, p->w * p->by * sizeof( *p->dots ) );
-    if ( by > 1 ) {
+    if ( enlarged ) {
         sdl.SetRenderTarget( renderer, enlarged );
         sdl.RenderCopy( renderer, source, NULL, NULL );
+        if ( filter == CRT_TELEVISION ) {
+            MakeGlow( p->h );
+        }
         sdl.SetRenderTarget( renderer, NULL );
     }
     sdl.SetRenderDrawColor( renderer, 0, 0, 0, 255 );
     sdl.RenderClear( renderer );
-    sdl.RenderCopy( renderer, by > 1 ? enlarged : source, NULL, &to );
+    if ( filter ) {
+        crtGlass_t glass = { filter, windowCurved && CanCurve(), to, to, p->h };
+
+        if ( glass.curved ) {
+            glass.at.y = ( outH - h ) / 2;
+            glass.at.h = h;
+        }
+        PutFiltered( enlarged ? enlarged : source, &glass );
+    } else {
+        sdl.RenderCopy( renderer, enlarged ? enlarged : source, NULL, &to );
+    }
     if ( Touch_IsPossible() ) {
         w = to.w * usual / p->w;                // without what a wider one has at its sides: there the port's menus are, 240 lines high
         Touch_SetPicture( ( outW - w ) / 2, ( outH - h ) / 2, w, h, to.x );
@@ -1275,16 +1473,10 @@ static void MakeRenderer( void )
 static void MakeRendererAgain( void )
 {
     Log_Always( "the window's drawing is made anew" );
-    if ( source ) {
-        sdl.DestroyTexture( source );
-    }
-    if ( enlarged ) {
-        sdl.DestroyTexture( enlarged );
-    }
-    if ( touchPicture ) {
-        sdl.DestroyTexture( touchPicture );
-    }
-    source = enlarged = touchPicture = NULL;
+    Drop( &source );
+    Drop( &enlarged );
+    Drop( &touchPicture );
+    DropFilter();
     sourceW = sourceH = 0;
     sdl.DestroyRenderer( renderer );
     renderer = NULL;

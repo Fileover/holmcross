@@ -729,7 +729,7 @@ void Record_Finger( int isDown, int x, int y );     // for the log, while there 
 void Record_Mark( void );                           // likewise: which picture is the next one
 void Record_VBlank( void );                         // before the next one
 
-extern int  windowOpen, windowFull, windowWhole, windowKeyboard;
+extern int  windowOpen, windowFull, windowWhole, windowFilter, windowCurved, windowKeyboard;
 
 int  Window_Possible( void );                       // whether there is a display
 void Window_Init( void );                           // finds SDL2 and the screen, or stops the program

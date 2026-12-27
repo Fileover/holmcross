@@ -57,7 +57,7 @@ OUT = Path('build/port/settings')
 PLAYS = 'port/tests/settings/'
 OWN = Path('build/port/cards/wild-arms.72.mcd'), 14   # a save with a window its player has drawn
 SLOT, SEAL = 12, 1                                  # a save on a map with fights, and one on a seal
-DEFAULTS = dict(screen=0, size=0, aspect=0, strips=0, fieldzoom=2, worldzoom=2, resolution=0, smooth=0, dithering=0, sixty=0, volume=10, buttons=0, keyboard=0,
+DEFAULTS = dict(screen=0, size=0, aspect=0, strips=0, fieldzoom=2, worldzoom=2, resolution=0, smooth=0, dithering=0, sixty=0, crt=0, curved=0, volume=10, buttons=0, keyboard=0,
                 smallmap=0, maplook=0, maprooms=0, mapchests=0, mapcount=0, mapcontents=0, mappeople=0, mapshops=0, maptrail=0, mapdark=0,
                 largemap=0, earlyworldmap=0, worldonmap=0, mapplaces=1,
                 battle=0, battlespeed=0, enemyhp=0, partyhp=0, enemyweakness=0, idleinmenus=0, sortlists=0, encounters=3, exp=2, gella=2, itemfix=0, forward=0, start=0)
@@ -74,7 +74,7 @@ DEFAULTS.update(itemorder=0, spellorder=0, fastdraworder=0, armorder=0, gearorde
                 speedbutton=11, speedbutton2=20, quicksavebutton=10, quicksavebutton2=23, quickloadbutton=10, quickloadbutton2=24, encountersbutton=0, encountersbutton2=0, encountersbefore=3)
 OTHER = dict(screen=('full', 1), size=('whole', 1), aspect=('16:10', 1), strips=('filled', 1), fieldzoom=('4/3', 3), worldzoom=('2', 5),
              resolution=('2', 1), smooth=('off', 1),
-             dithering=('off', 1), sixty=('on', 1), volume=('3', 3), buttons=('ps5', 1), keyboard=('beside', 1),
+             dithering=('off', 1), sixty=('on', 1), crt=('lines', 1), curved=('on', 1), volume=('3', 3), buttons=('ps5', 1), keyboard=('beside', 1),
              smallmap=('upperright', 1), largemap=('on', 1), earlyworldmap=('on', 1), worldonmap=('explored', 1), maplook=('flat', 1),
              maprooms=('whole', 1), mapchests=('hidden', 2), mapcount=('on', 1), mapplaces=('off', 0), mapcontents=('on', 1),
              mappeople=('on', 1), mapshops=('all', 2), maptrail=('on', 1), mapdark=('on', 1),
@@ -268,7 +268,7 @@ def file_order():
     text = path.read_text()
     options = dict(screen='--no-fullscreen', size='--scale=fit', aspect='--aspect=4:3', strips='--no-fill-strips',
                    fieldzoom='--field-zoom=original', worldzoom='--world-zoom=original', resolution='--resolution=1',
-                   smooth='--smooth', dithering='--dither', sixty='--no-sixty', buttons='--buttons=playstation', volume='--volume=9',
+                   smooth='--smooth', dithering='--dither', sixty='--no-sixty', crt='--crt=off', curved='--no-curved', buttons='--buttons=playstation', volume='--volume=9',
                    battle='--no-quick-battle', battlespeed='--battle-speed=1',
                    enemyhp='--enemy-hp=off', partyhp='--no-party-hp', enemyweakness='--enemy-weakness=off',
                    idleinmenus='--no-idle-in-menus', sortlists='--no-sort-lists', itemorder='--item-order=game', spellorder='--spell-order=game',
