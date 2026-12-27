@@ -12,6 +12,7 @@
 #include "main/menu_main.h"
 #include "scene.h"
 #include "sides.h"
+#include "lowerask.h"
 #include "words.h"
 #include "../include/lower.h"
 #include "../include/option.h"
@@ -392,7 +393,7 @@ int Lower_IsMenus( const unsigned long *word )
     return Lower_IsBattles( word ) && panel != &btlStatusBox.panel && !( panel != NULL && IsOfBattle( panel ) && IsOwn( panel ) && !IsIn( word, battleMenuSpritePrims, sizeof( battleMenuSpritePrims ) ) );
 }
 
-// The main menu, the party menu and their line of help. Not in every state of theirs is there something below; but then they have just opened or are about to
+// The main menu, the party menu and their line of help, and the windows of the shops and of a question. Not in every state of theirs is there something below; but then they have just opened or are about to
 // close, and are not to be above for that one picture either.
 static s32 IsOfField( const unsigned long *word )
 {
@@ -407,6 +408,9 @@ static s32 IsOfField( const unsigned long *word )
     panel = Windows_PanelOf( word );
     if ( panel == NULL ) {
         return 0;
+    }
+    if ( LowerAsk_Takes( panel ) ) {
+        return !Windows_IsOfBox( word );
     }
     if ( Windows_IsHelp( panel ) ) {
         return !( runFlags & RUNF_SCREEN ) && LowerMain_Kind() != MAIN_ABOVE;

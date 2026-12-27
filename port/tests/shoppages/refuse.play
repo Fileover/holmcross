@@ -1,0 +1,39 @@
+# refuse.play -- what cannot be bought: more than 99, and too dear
+include port/tests/shoppages/town.play
+script 0x80154EA0
+wait 90
+press cross
+wait 60
+let second = menuListIds+1:1
+let i = 0
+loop 256
+    if gameState+0x174+i:1 == second
+        poke gameState+0x274+i:1 = 99
+    end
+    let i = i + 1
+end
+shot-lower $name-grey-lower.png
+if fingers == 1
+    finger-lower line 1
+else
+    press down
+    press cross
+end
+wait 30
+shot-lower $name-full-lower.png
+wait 100
+poke gameState+0x404:4 = 30
+wait 4
+if fingers == 1
+    finger-lower line 2
+else
+    press down
+    press cross
+end
+wait 30
+shot-lower $name-dear-lower.png
+if mode != 0
+    fail it is to be refused
+end
+wait 100
+include port/tests/shoppages/end.play

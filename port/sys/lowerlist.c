@@ -1,6 +1,6 @@
 // lowerlist.c -- the second screen while a window of a battle's menu or of the main menu is open: a page for a finger
 //
-// The items, ARMs, Fast Draws, spells, Forces, the equipment, the plans of Auto Battle and the order of the party; outside a battle the game's Options too. The game's own windows are made for a cursor, with
+// The items, ARMs, Fast Draws, spells, Forces, the equipment, the plans of Auto Battle and the order of the party; outside a battle the game's Options too, and what a shop has or takes. The game's own windows are made for a cursor, with
 // rows of 3 mm on the AYN Thor. Here each thing to choose is a button of its own, 8 to 10 mm high there, as the user wished (2026-12-26). At the top, or beside a list of six, is
 // whose turn it is, with HP and MP; at the bottom "Back", what the game has to say about the one with the cursor, and "OK" when it needs a second tap (lowertouch.c). The
 // monsters and the rest of the party are away meanwhile, and come back when somebody is to be chosen (lowerbattle.c).
@@ -39,6 +39,7 @@
 #define NOTES_W         112                     // what stands beside a list
 #define VALUE_MOST      24                      // from one value there to the next, and from one member
 #define ORDER_MOST      72
+#define WEARER_MOST     56
 #define BAR_W           5
 #define ROW_LEAST       34                      // when that is enough for all rows to be there at once,
 #define ROW_BESIDE      30                      // or this beside the member
@@ -120,7 +121,7 @@ static layout_t LayOut( const lowerSheet_t *to )
 {
     layout_t        how = { .list = list };
     int             by = to->by, used = ( list.used + list.cols - 1 ) / list.cols, row = list.chosen / list.cols + 1, most;
-    int             foot = to->h - ( FOOT_H + 1 ) * by, hasNotes = list.kind == LIST_GEAR || list.kind == LIST_ORDER;
+    int             foot = to->h - ( FOOT_H + 1 ) * by, hasNotes = list.kind == LIST_GEAR || list.kind == LIST_ORDER || ( list.kind == LIST_BUY && notes.count );
 
     how.y = ( HeadH() ? HeadH() + 1 + GAP : 1 ) * by;
     how.h = foot - GAP * by - how.y;
@@ -403,7 +404,7 @@ static int IsTold( void )
 
 static unsigned BoardKey( void )
 {
-    unsigned sums[] = { list.kind, HasYes(), ( list.order[0] != 0 ) << 1 | list.hasLast, IsTold(), asked.canSwitch << 1 | asked.canTrade, asked.isTrading ? list.held + 2 : 0, Lower_Sum( LOWER_SUM, awayName, sizeof( awayName ) ), Lower_Sum( LOWER_SUM, list.title, sizeof( list.title ) ), Lower_Sum( LOWER_SUM, &list.who, sizeof( list.who ) ), Lower_Sum( LOWER_SUM, list.help, sizeof( list.help ) ),
+    unsigned sums[] = { list.kind, HasYes(), ( list.order[0] != 0 ) << 1 | list.hasLast, IsTold(), asked.canSwitch << 1 | asked.canTrade, asked.isTrading ? list.held + 2 : 0, Lower_Sum( LOWER_SUM, awayName, sizeof( awayName ) ), Lower_Sum( Lower_Sum( LOWER_SUM, list.title, sizeof( list.title ) ), list.beside, sizeof( list.beside ) ), Lower_Sum( LOWER_SUM, &list.who, sizeof( list.who ) ), Lower_Sum( LOWER_SUM, list.help, sizeof( list.help ) ),
                         Lower_Sum( LOWER_SUM, &notes, sizeof( notes ) ) };
 
     return Lower_Sum( LOWER_SUM, sums, sizeof( sums ) ) | 1;
@@ -458,6 +459,7 @@ static void DrawHead( const lowerSheet_t *to )
     }
     if ( list.title[0] ) {
         Lower_Write( to, ( left + 7 ) * by, ( HeadH() + 2 - MENU_LETTER_H ) * by / 2, LETTERS_WHITE, list.title );
+        Lower_Write( to, ( left + w - 7 - (int)strlen( list.beside ) * MENU_LETTER_STEP ) * by, ( HeadH() + 2 - MENU_LETTER_H ) * by / 2, LETTERS_WHITE, list.beside );
         return;
     }
     Lower_Write( to, 9 * by, y, LETTERS_WHITE, who->name );
@@ -506,6 +508,19 @@ static void DrawNotes( const lowerSheet_t *to )
                 SetMenu_WriteFace( to->dots, to->w, to->h, x + 18 * by, y - FACE_H * by / 2, by, notes.notes[i].look );
             }
             Lower_Write( to, x + 46 * by, y - MENU_LETTER_H * by / 2, LETTERS_WHITE, notes.notes[i].text );
+        }
+        return;
+    }
+    if ( list.kind == LIST_BUY ) {              // who can wear it
+        for ( step = ( h - 12 ) / notes.count, step = step > WEARER_MOST ? WEARER_MOST : step, i = 0; i < notes.count; i++ ) {
+            int y = top + ( 6 + i * step + step / 2 ) * by, name = notes.notes[i].more[0] ? MENU_LETTER_H : MENU_LETTER_H / 2;
+
+            SetMenu_WriteFace( to->dots, to->w, to->h, x + 8 * by, y - FACE_H * by / 2, by, notes.notes[i].look );
+            if ( notes.notes[i].isGrey ) {
+                Lower_Dim( to, x + 8 * by, y - FACE_H * by / 2, FACE_W * by, FACE_H * by );
+            }
+            Lower_Write( to, x + 36 * by, y - name * by, LETTERS_WHITE, notes.notes[i].text );
+            Lower_Write( to, x + 36 * by, y, notes.notes[i].isGrey ? WORSE : LETTERS_WHITE, notes.notes[i].more );
         }
         return;
     }

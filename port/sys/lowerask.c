@@ -1,0 +1,334 @@
+// lowerask.c -- the second screen while the game asks something outside its menus: how many of a thing in a shop, what the smith is to do and at what price, a spell of the
+// Magic Guild, new ammunition, and the questions with two answers in a talk
+//
+// What it asks, its words and where its cursor is come from the game each time (port/game/lowerask.c). The lists of the shops are on the page for lists (lowerlist.c). What
+// somebody says stands here too, so nobody has to look up and down; it is typed above as ever, and as long as the game is not listening yet the answers are dark.
+#include <stdio.h>
+#include <string.h>
+#include "port.h"
+#include "lowerparts.h"
+#include "setmenu.h"
+
+// All sizes are the console's dots
+#define GAP             2
+#define HEAD_H          17
+#define FOOT_H          32
+#define BACK_W          50
+#define GO_W            60                      // "Buy", "Next"
+#define LINES           8
+#define THING_H         30
+#define TEXT_LEAST      40
+#define TEXT_MOST       180
+#define ANSWER_MOST     52
+#define ACROSS_MOST     76                      // of those beside each other
+#define ADD_W           46
+#define ADD_H           36
+#define ADD_LARGE       52                      // where nothing else is
+#define WEARER_HEAD     37                      // the face, and beside it the name
+#define STAT_MOST       12
+#define CREST_MOST      38
+#define CHOSEN          PART_CHOSEN
+#define BETTER          3                       // colours of letters, as in the game's own windows
+#define WORSE           7
+#define ASK_OF_IT       0x200                   // and the kind: the pages here, for lowerparts.c
+
+static lowerAsk_t   ask;                        // now
+
+/* ===== What is drawn ===== */
+
+static void WriteMiddle( const lowerSheet_t *to, const pagePart_t *part, int x, int y, const char *text )
+{
+    Lower_Write( to, x + ( part->w - (int)strlen( text ) * MENU_LETTER_STEP ) * to->by / 2, y, LETTERS_WHITE, text );
+}
+
+// In as many lines as it takes, as far as they fit, in the middle of the part's height.
+static void WriteText( const lowerSheet_t *to, const pagePart_t *part, int x, int y, const char *text )
+{
+    char    lines[LINES][64];
+    int     room = ( part->w - 14 ) / MENU_LETTER_STEP, most = ( part->h - 6 ) / MENU_LETTER_H, count = 0, i;
+
+    room = room > (int)sizeof( lines[0] ) - 1 ? (int)sizeof( lines[0] ) - 1 : room;
+    for ( most = most > LINES ? LINES : most; *text && count < most; count++ ) {
+        int cut = strlen( text );
+
+        if ( cut > room ) {
+            for ( cut = room; cut > 0 && text[cut] != ' '; cut-- ) {
+            }
+            cut = cut ? cut : room;
+        }
+        memcpy( lines[count], text, cut );
+        lines[count][cut] = 0;
+        text += cut + ( text[cut] == ' ' );
+    }
+    for ( i = 0; i < count; i++ ) {
+        Lower_Write( to, x + 8 * to->by, y + ( ( part->h - count * MENU_LETTER_H ) / 2 + i * MENU_LETTER_H ) * to->by, LETTERS_WHITE, lines[i] );
+    }
+}
+
+static void DrawHead( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    Parts_Window( to, part, x, y );
+    Lower_Write( to, x + 7 * to->by, y + 3 * to->by, LETTERS_WHITE, ask.title );
+    Parts_WriteRight( to, x + ( part->w - 7 ) * to->by, y + 3 * to->by, LETTERS_WHITE, ask.beside );
+}
+
+static void DrawText( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    Parts_Window( to, part, x, y );
+    WriteText( to, part, x, y, ask.text );
+}
+
+static void DrawButton( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    Parts_Window( to, part, x, y );
+    WriteMiddle( to, part, x, y + ( part->h - MENU_LETTER_H ) * to->by / 2, part->name );
+}
+
+// The thing it is about, with its numbers.
+static void DrawThing( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    const lowerOption_t *of = &ask.thing;
+    int                 by = to->by, right = x + ( part->w - 8 ) * by, top = y + ( part->h - MENU_LETTER_H ) * by / 2, i;
+    char                text[24];
+
+    Parts_Window( to, part, x, y );
+    if ( of->icon.w ) {
+        Lower_Sprite( to, x + 7 * by, y + ( part->h - 2 * of->icon.h ) * by / 2, 2 * by, &of->icon );
+    }
+    Lower_Write( to, x + 36 * by, top, LETTERS_WHITE, of->name );
+    if ( ask.kind == ASK_COUNT ) {
+        snprintf( text, sizeof( text ), "You have %d", ask.have );
+        Parts_WriteRight( to, right, y + 3 * by, LETTERS_WHITE, text );
+        Parts_WriteRight( to, right, y + ( 3 + MENU_LETTER_H ) * by, LETTERS_WHITE, ask.beside );
+        return;
+    }
+    for ( i = LOWER_PARTS; i-- > 0; ) {
+        int w = (int)strlen( of->parts[i].text ) * MENU_LETTER_STEP;
+
+        if ( !w ) {
+            continue;
+        }
+        Lower_Write( to, right - w * by, top, LETTERS_WHITE, of->parts[i].text );
+        Lower_Sprite( to, right - ( w + 2 + of->parts[i].label.w ) * by, top + 2 * by, by, &of->parts[i].label );
+        right -= ( w + of->parts[i].label.w + 10 ) * by;
+    }
+}
+
+static void DrawAnswer( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    const lowerOption_t *of = &ask.answers[part->number];
+    int                 by = to->by, w = (int)strlen( of->name ) * MENU_LETTER_STEP + ( of->icon.w ? 2 * of->icon.w + 6 : 0 );
+    int                 left = x + ( part->w - w ) * by / 2, top = y + ( part->h - MENU_LETTER_H ) * by / 2;
+
+    Parts_Window( to, part, x, y );
+    if ( of->label.w ) {                        // one of the game's words over its value
+        Lower_Sprite( to, x + ( part->w - 2 * of->label.w ) * by / 2, top - 14 * by, 2 * by, &of->label );
+        top += 10 * by;
+    }
+    if ( of->icon.w ) {
+        Lower_Sprite( to, left, y + ( part->h - 2 * of->icon.h ) * by / 2, 2 * by, &of->icon );
+        left += ( 2 * of->icon.w + 6 ) * by;
+    }
+    Lower_Write( to, left, top, LETTERS_WHITE, of->name );
+}
+
+static void DrawAmount( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    char text[32];
+
+    Parts_Window( to, part, x, y );
+    snprintf( text, sizeof( text ), "%d", ask.amount );
+    WriteMiddle( to, part, x, y + ( part->h / 2 - MENU_LETTER_H ) * to->by, text );
+    snprintf( text, sizeof( text ), "%d Gella", ask.sum );
+    WriteMiddle( to, part, x, y + ( part->h / 2 + 1 ) * to->by, text );
+}
+
+// Whether it is better: each value as it is, and what it would be when that is another one.
+static void DrawWearer( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    const lowerWearer_t *of = &ask.wearers[part->number];
+    int                 by = to->by, step = ( part->h - WEARER_HEAD - 2 ) / LOWER_STATS, i;
+    char                text[8];
+
+    Parts_Window( to, part, x, y );
+    SetMenu_WriteFace( to->dots, to->w, to->h, x + 6 * by, y + 4 * by, by, of->look );
+    Lower_Write( to, x + 34 * by, y + 7 * by, LETTERS_WHITE, of->name );
+    Lower_Write( to, x + 34 * by, y + 20 * by, of->canWear ? LETTERS_WHITE : WORSE, of->wears ? "Wears it" : of->canWear ? "Can wear" : "Cannot" );
+    if ( !of->canWear ) {
+        return;
+    }
+    step = step > STAT_MOST ? STAT_MOST : step;
+    for ( i = 0; i < LOWER_STATS; i++ ) {
+        int         top = y + ( WEARER_HEAD + i * step ) * by;
+        const char  *form = i == LOWER_STATS - 1 ? "%d%%" : "%d";
+
+        Lower_Sprite( to, x + 7 * by, top + 2 * by, by, &ask.stats[i] );
+        snprintf( text, sizeof( text ), form, of->now[i] );
+        Parts_WriteRight( to, x + ( part->w - 35 ) * by, top, LETTERS_WHITE, text );
+        if ( of->next[i] != of->now[i] ) {
+            snprintf( text, sizeof( text ), form, of->next[i] );
+            Parts_WriteRight( to, x + ( part->w - 6 ) * by, top, of->next[i] > of->now[i] ? BETTER : WORSE, text );
+        }
+    }
+}
+
+// Both crests, and the mark of the magic when somebody knows that spell already.
+static void DrawCrests( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    int row = part->number / LOWER_CRESTS, col = part->number % LOWER_CRESTS, by = to->by, w = 2 * ask.crests[0].w + 2, left = x + ( part->w - w ) * by / 2;
+    int top = y + ( part->h - ask.crests[0].h ) * by / 2;
+
+    Parts_Window( to, part, x, y );
+    Lower_Sprite( to, left, top, by, &ask.crests[row] );
+    Lower_Sprite( to, left + ( ask.crests[0].w + 2 ) * by, top, by, &ask.crests[col] );
+    if ( ask.isKnown[row][col] ) {
+        Lower_Sprite( to, left + ( 2 * ask.crests[0].w + 4 ) * by, top + by, by, &ask.thing.icon );
+    }
+}
+
+static void DrawPicked( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
+{
+    int     by = to->by, top = y + ( part->h - MENU_LETTER_H ) * by / 2;
+    char    text[40];
+
+    Parts_Window( to, part, x, y );
+    Lower_Sprite( to, x + 8 * by, top, by, &ask.thing.icon );
+    snprintf( text, sizeof( text ), "%s: %s, %s", ask.thing.name, ask.crestNames[ask.row], ask.crestNames[ask.col] );
+    Lower_Write( to, x + 24 * by, top, LETTERS_WHITE, text );
+}
+
+/* ===== Where it is ===== */
+
+static pagePart_t *PutKey( lowerOn_t what, int number, int x, int y, int w, int h, const char *name )
+{
+    pagePart_t *part = Parts_Mean( Parts_Add( DrawButton, 0, x, y, w, h, name, strlen( name ) ), what, number );
+
+    part->name = name;
+    part->isDim = !ask.isReady;
+    part->key += part->isDim;
+    return part;
+}
+
+static void PutText( int x, int y, int w, int h )
+{
+    Parts_Add( DrawText, 0, x, y, w, h, ask.text, sizeof( ask.text ) );
+}
+
+static void PutCount( int w, int y, int foot )
+{
+    static const char *const    names[] = { "-10", "-1", "+1", "+10" };
+    int                         addH = ask.isGear ? ADD_H : ADD_LARGE, cardW = ( w - 2 * GAP - ( PARTY_MOST - 1 ) * GAP ) / PARTY_MOST, amountW = w - 4 * ADD_W - 6 * GAP, i;
+    int                         numbers[] = { ask.amount, ask.sum };
+
+    Parts_Add( DrawThing, 0, GAP, y, w - 2 * GAP, THING_H, &ask.thing, sizeof( ask.thing ) )->key += ask.have + Lower_Sum( LOWER_SUM, ask.beside, sizeof( ask.beside ) );
+    y += THING_H + GAP;
+    if ( ask.isGear ) {
+        for ( i = 0; i < ask.members; i++ ) {
+            Parts_Add( DrawWearer, i, GAP + i * ( cardW + GAP ), y, cardW, foot - addH - 2 * GAP - y, &ask.wearers[i], sizeof( ask.wearers[i] ) );
+        }
+        y = foot - addH - GAP;
+    } else {
+        y += ( foot - GAP - y - addH ) / 2;
+    }
+    for ( i = 0; i < 4; i++ ) {
+        PutKey( ON_ADD, i, GAP + i * ( ADD_W + GAP ) + ( i > 1 ? amountW + GAP : 0 ), y, ADD_W, addH, names[i] );
+    }
+    Parts_Add( DrawAmount, 0, 3 * GAP + 2 * ADD_W, y, amountW, addH, numbers, sizeof( numbers ) );
+    PutText( BACK_W + 2 * GAP, foot, w - BACK_W - GO_W - 4 * GAP, FOOT_H );
+    PutKey( ON_YES, 0, w - GO_W - GAP, foot, GO_W, FOOT_H, ask.isSelling ? "Sell" : "Buy" );
+}
+
+static void PutChoices( int w, int y, int foot )
+{
+    int rows = ask.isAcross ? 1 : ask.count, most = ask.isAcross ? ACROSS_MOST : ANSWER_MOST, textH, answerH, answerW, i;
+
+    if ( ask.thing.isThere ) {
+        Parts_Add( DrawThing, 0, GAP, y, w - 2 * GAP, THING_H, &ask.thing, sizeof( ask.thing ) );
+        y += THING_H + GAP;
+    }
+    answerH = rows ? ( foot - y - TEXT_LEAST - GAP ) / rows - GAP : 0;
+    answerH = answerH > most ? most : answerH;
+    textH = foot - y - GAP - rows * ( answerH + GAP );
+    y += textH > TEXT_MOST ? textH - TEXT_MOST : 0;     // on a high screen all of it is at the foot, near the thumbs
+    textH = textH > TEXT_MOST ? TEXT_MOST : textH;
+    PutText( GAP, y, w - 2 * GAP, textH );
+    y += textH + GAP;
+    answerW = ask.isAcross ? ( w - GAP ) / ask.count - GAP : w - 2 * GAP;
+    for ( i = 0; i < ask.count; i++ ) {
+        pagePart_t *part = Parts_Add( DrawAnswer, i, GAP + ( ask.isAcross ? i * ( answerW + GAP ) : 0 ), y + ( ask.isAcross ? 0 : i * ( answerH + GAP ) ), answerW, answerH, &ask.answers[i], sizeof( ask.answers[i] ) );
+
+        Parts_Mean( part, ON_ANSWER, i );
+        part->edge = i == ask.chosen && ask.isReady ? CHOSEN : 0;
+        part->isDim = !ask.isReady;
+        part->key += part->isDim;
+    }
+}
+
+static void PutCrests( int w, int y, int foot )
+{
+    int cellW = ( w - GAP ) / LOWER_CRESTS, cellH = ( foot - y - TEXT_LEAST - 2 * GAP ) / LOWER_CRESTS, i;
+    int picked[] = { ask.row, ask.col };
+
+    cellH = cellH > CREST_MOST ? CREST_MOST : cellH;
+    for ( i = 0; i < LOWER_CRESTS * LOWER_CRESTS; i++ ) {
+        int         row = i / LOWER_CRESTS, col = i % LOWER_CRESTS;
+        pagePart_t  *part = Parts_Add( DrawCrests, i, GAP + col * cellW, y + row * cellH, cellW - GAP, cellH - GAP, &ask.isKnown[row][col], sizeof( int ) );
+
+        Parts_Mean( part, ON_ANSWER, i );
+        part->key += Lower_Sum( LOWER_SUM, &ask.thing, sizeof( ask.thing ) );
+        part->edge = row == ask.row && col == ask.col ? CHOSEN : 0;
+    }
+    y += LOWER_CRESTS * cellH;
+    PutText( GAP, y, w - 2 * GAP, foot - y - GAP );
+    Parts_Add( DrawPicked, 0, BACK_W + 2 * GAP, foot, w - BACK_W - GO_W - 4 * GAP, FOOT_H, picked, sizeof( picked ) )->key += Lower_Sum( LOWER_SUM, &ask.thing, sizeof( ask.thing ) );
+    PutKey( ON_YES, 0, w - GO_W - GAP, foot, GO_W, FOOT_H, "OK" );
+}
+
+/* ===== The page ===== */
+
+static unsigned Key( const lowerSheet_t *to )
+{
+    int w = to->w / to->by, foot = to->h / to->by - FOOT_H - 1, y = 1;
+
+    LowerAsk_Read( &ask );
+    if ( ask.kind == ASK_NONE || ask.kind == ASK_LIST ) {
+        ask.kind = ASK_NONE;                    // what is there stays
+        return 0;
+    }
+    Parts_Clear( ASK_OF_IT + ask.kind );
+    if ( ask.kind != ASK_COUNT && ( ask.title[0] || ask.beside[0] ) ) {          // there every row counts
+        Parts_Add( DrawHead, 0, GAP, y, w - 2 * GAP, HEAD_H, ask.title, sizeof( ask.title ) )->key += Lower_Sum( LOWER_SUM, ask.beside, sizeof( ask.beside ) );
+        y += HEAD_H + GAP;
+    }
+    switch ( ask.kind ) {
+    case ASK_COUNT:
+        PutCount( w, y, foot );
+        break;
+    case ASK_CRESTS:
+        PutCrests( w, y, foot );
+        break;
+    default:
+        PutChoices( w, y, foot );
+        break;
+    }
+    if ( ask.canGoOn ) {                        // the game has told all of it, and waits
+        Parts_AddButton( to, ON_YES, w - GO_W - GAP, foot, GO_W, FOOT_H, "Next" );
+    }
+    PutKey( ON_BACK, 0, GAP, foot, BACK_W, FOOT_H, "Back" );
+    return Parts_Key();
+}
+
+static lowerStep_t Step( const lowerSheet_t *to )
+{
+    return ask.kind == ASK_NONE ? STEP_GIVEN_UP : Parts_Step( to );
+}
+
+// While the picture is still that of the question before, a finger on it means nothing.
+static lowerSpot_t At( const lowerSheet_t *to, int x, int y )
+{
+    static const lowerSpot_t    nothing;
+
+    return Parts_Shown() == ASK_OF_IT + (unsigned)LowerAsk_Kind() ? Parts_At( to, x, y ) : nothing;
+}
+
+const lowerPage_t lowerAskPage = { Key, NULL, Parts_Begin, Step, 30000, NULL, NULL, At };

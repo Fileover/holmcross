@@ -1,0 +1,59 @@
+# inn.play -- a question in a talk, with the money beside it: no by the button that goes back, no by the answer, and then yes
+include port/tests/shoppages/town.play
+let hp : gameState+0x18:2
+poke gameState+0x18:2 = 7
+script 0x80154EBF
+wait 120
+press cross                                     # the welcome
+wait 160
+shot $name-asked.png
+shot-lower $name-room-lower.png
+if fingers == 1
+    finger-lower back
+else
+    press circle
+end
+wait 60
+mash cross 30 until running !& 3 max 900
+wait 30
+script 0x80154EBF
+wait 120
+press cross                                     # the welcome
+wait 160
+if fingers == 1
+    finger-lower answer 1
+else
+    press down
+    press cross
+end
+wait 60
+mash cross 30 until running !& 3 max 900
+wait 30
+if hp != 7
+    fail nobody was to sleep there
+end
+script 0x80154EBF
+wait 120
+press cross                                     # the welcome
+wait 160
+if fingers == 1
+    finger-lower answer 1 40                    # stays on it: only the cursor goes there
+    wait 10
+    finger-lower answer 0
+else
+    press down
+    press up
+    press cross
+end
+wait 200
+mash cross 30 until running !& 3 max 2000
+wait 60
+if hp == 7
+    fail they have not slept
+end
+let at = 20                                     # a night changes everybody's luck by chance, and chance goes by the moment
+loop 3
+    poke gameState+0x1C+at:2 = 2
+    let at = at + 52
+end
+include port/tests/shoppages/end.play

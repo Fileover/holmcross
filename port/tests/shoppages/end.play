@@ -1,0 +1,6 @@
+# end.play -- included by the others here, at their end
+mash circle 40 until running !& 0x20000007 max 2000
+wait 30
+shot $name-end.png
+dump $name.ram
+wait 4

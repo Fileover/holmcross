@@ -13,6 +13,8 @@
 //   the arrows              the same window for the next member
 //   a tool                  whoever has it takes it into their hand and leads. Whoever stays on it reads what it is for, and then nobody leads who did not before
 //   the card beside them    that one leads, with the tool they have
+//   an answer               to a question of the game (lowerask.c): a tap takes it. Whoever stays on it puts the cursor there. Of two crests the first tap tells what they do
+//   "-10" to "+10"          how many. Whoever stays on it goes on
 //   the pad                 while a page is open above that has no other below (lowerpad.c): each of its buttons is that of the controller for as long as a finger is on it
 //   a page of the port's own    a tap on a thing does what a press does there; on a value, takes that; on a save state, puts the cursor there (lowerport.c)
 //   "Menu", "Tools"         on the map: they open the main menu and the game's menu with the tools
@@ -39,6 +41,7 @@
 #define RIM             20                      // of the screen's 1240 dots: 1 mm and a half
 #define SLIP            7                       // of the console's dots, that a finger may move in a tap
 #define RESTED          6                       // vertical blanks without a move: then a list does not run on
+#define AGAIN           6                       // vertical blanks from one to the next, then
 #define OLD             ( 400 * 1000u )         // microseconds: the game stood still meanwhile
 #define CHOSEN          0xFFE070
 
@@ -91,6 +94,7 @@ static struct {
     int             isScrolling;
     int             hasStopped;                 // a list that was still running: it does only that
     int             hasExplained;
+    int             addedAt;                    // vertical blank: whoever stays on "+1" goes on adding
     float           speed;                      // of the list under it, in dots of the screen in a vertical blank
     int             movedAt;
     int             x, y, beganX, beganY;
@@ -104,7 +108,7 @@ static unsigned pressedKeys;                     // of the pad, since somebody l
 
 static int IsMenus( lowerOn_t what )
 {
-    return ( what >= ON_ICON && what <= ON_YES ) || ( what >= ON_PREVIOUS && what <= ON_TOOL );
+    return ( what >= ON_ICON && what <= ON_YES ) || ( what >= ON_PREVIOUS && what <= ON_ADD );
 }
 
 static int IsPorts( lowerOn_t what )
@@ -237,6 +241,12 @@ static void LetGo( int held )
     case ON_TOOL:
         LowerMenu_Do( DEED_TOOL, n, which );
         break;
+    case ON_ANSWER:
+        LowerMenu_Do( DEED_TAKE, n, which );
+        break;
+    case ON_ADD:
+        LowerMenu_Do( DEED_ADD, n, which );
+        break;
     case ON_MENU:
         LowerMenu_Do( DEED_MENU, 0, 0 );
         break;
@@ -270,6 +280,12 @@ static void Hold( int held )
     } else if ( finger.on.what == ON_LINE && held >= TAP_AT_MOST && !finger.isScrolling && !finger.hasExplained ) {
         finger.hasExplained = 1;
         LowerMenu_Do( DEED_CHOOSE, finger.on.number, finger.which );
+    } else if ( finger.on.what == ON_ANSWER && held >= TAP_AT_MOST && !finger.hasExplained ) {
+        finger.hasExplained = 1;
+        LowerMenu_Do( DEED_CHOOSE, finger.on.number, finger.which );
+    } else if ( finger.on.what == ON_ADD && held >= TAP_AT_MOST && Clock_HostVBlanks() - finger.addedAt >= AGAIN ) {
+        finger.addedAt = Clock_HostVBlanks();
+        LowerMenu_Do( DEED_ADD, finger.on.number, finger.which );
     } else if ( finger.on.what == ON_LAST && held >= TAP_AT_MOST && !finger.hasExplained ) {
         finger.hasExplained = 1;
         LowerMenu_Do( DEED_LAST, 1, finger.which );

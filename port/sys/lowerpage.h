@@ -35,6 +35,7 @@ typedef enum {
     ON_NOTHING, ON_ICON, ON_LINE, ON_CARD, ON_BACK, ON_YES,
     ON_SPEED, ON_STATES, ON_SAVE, ON_LOAD,      // of the bar (lowerbar.c)
     ON_PREVIOUS, ON_NEXT, ON_TRADE, ON_ORDER, ON_LAST, ON_TOOL,
+    ON_ANSWER, ON_ADD,                          // to what the game asks elsewhere (lowerask.c): an answer, and to how many, as DEED_ADD has it
     ON_MENU, ON_PARTY,                          // on the map: they open the main menu, and the tools
     ON_KEY,                                     // of the pad (lowerpad.c)
     ON_ROW, ON_VALUE, ON_DEED, ON_LEAVE         // of a page of the port's own (lowerport.c): one of its things, a value of it (thing << 8 | value), what can be done with it, "Back"
@@ -64,7 +65,7 @@ typedef struct {
     lowerSpot_t (*At)( const lowerSheet_t *to, int x, int y );          // of what is shown now; NULL: a finger does nothing there
 } lowerPage_t;
 
-extern const lowerPage_t lowerTitlePage, lowerFieldPage, lowerBattlePage, lowerListPage, lowerMainPage, lowerPadPage, lowerPortPage;
+extern const lowerPage_t lowerTitlePage, lowerFieldPage, lowerBattlePage, lowerListPage, lowerMainPage, lowerAskPage, lowerPadPage, lowerPortPage;
 
 // lower.c
 lowerSpot_t Lower_At( const lowerPage_t *of, int x, int y );         // in the dots of the whole screen, of which a page has only a part
@@ -84,8 +85,8 @@ void Lower_WriteLines( const lowerSheet_t *to, int x, int y, int w, int h, const
 typedef enum { ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT } lowerArrow_t;
 void Lower_Arrow( const lowerSheet_t *to, int x, int y, int size, lowerArrow_t way );       // around that place
 
-// lowermain.c
-void LowerMain_Forget( void );
+// lowerparts.c
+void Parts_Forget( void );
 // lowermap.c
 void LowerMap_EndFrame( void );                 // of the game: what it had for the map is not to be read any more
 void LowerMap_Forget( void );

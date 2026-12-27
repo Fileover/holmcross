@@ -12,6 +12,7 @@ game/controller.c:refusedFor 1 4
 game/controller.c:waiting 1 4
 game/listorder.c:rowsBefore 1 40
 game/listorder.c:wasOther 1 10
+game/lowerask.c:said 1 4
 game/mainmenu.c:bright 1 8
 game/mainmenu.c:cursorOn 1 4
 game/mainmenu.c:size 1 8

@@ -41,12 +41,14 @@ port/sys/input.c         what the player holds now
 port/sys/laid.c          shapes that wait to be drawn: drawn before a state is made (Laid_Settle), forgotten when one is taken up (Laid_Forget)
 port/sys/largemap.c      while the large map is open, no state is made
 port/sys/lower.c         the second screen, which is made again
+port/sys/lowerask.c      the same
 port/sys/lowerbar.c      a first tap that waits for the second, and what the bar shows
 port/sys/lowerbattle.c   the same
 port/sys/lowerdim.c      how light the picture above is, which follows what is open
 port/sys/lowerlist.c     the same
 port/sys/lowermain.c     the same
 port/sys/lowermap.c      the same
+port/sys/lowerparts.c    the same
 port/sys/lowerport.c     the same
 port/sys/lowertouch.c    a finger that lies on it now
 port/sys/leave.c         the state of a player who has gone away, and its file

@@ -22,6 +22,7 @@
 #include "main/menu_status.h"
 #include "../include/lower.h"
 #include "listorder.h"
+#include "lowerask.h"
 #include "words.h"
 
 #define ITEM_IS_HELD    101                     // the windows' modes (btl_memberwin.c): the first item of two has been chosen,
@@ -99,9 +100,11 @@ static const menuWindow_t *Window( lowerListKind_t *kind )
 
 lowerListKind_t LowerList_Kind( void )
 {
-    lowerListKind_t kind;
+    lowerListKind_t kind = LowerAsk_List();
 
-    Window( &kind );
+    if ( kind == LIST_NONE ) {
+        Window( &kind );
+    }
     return kind;
 }
 
@@ -128,21 +131,21 @@ static s32 IsSecond( lowerListKind_t kind, const menuWindow_t *win )
 
 /* ===== Its options ===== */
 
-static lowerSprite_t Icon( s32 number, s32 palette )
+lowerSprite_t LowerList_Icon( s32 number, s32 palette )
 {
     lowerSprite_t icon = { ICONS_PAGE, number % 20 * 12, number / 20 * 12, 12, 12, palette * 16, 499 };
 
     return icon;
 }
 
-static lowerSprite_t Word( s32 u, s32 v, s32 w )
+lowerSprite_t LowerList_Word( s32 u, s32 v, s32 w )
 {
     lowerSprite_t word = { WORDS_PAGE, u, v, w, 8, WORDS_COLOURS };
 
     return word;
 }
 
-static void Name( lowerOption_t *to, const char *name )
+void LowerList_Name( lowerOption_t *to, const char *name )
 {
     while ( *name == ' ' ) {
         name++;                                 // the game sets some of them to the right
@@ -150,11 +153,11 @@ static void Name( lowerOption_t *to, const char *name )
     strncpy( to->name, Words_Shown( name ), LOWER_NAME - 1 );
 }
 
-static void PutItem( lowerOption_t *to, s32 id )
+void LowerList_PutItem( lowerOption_t *to, s32 id )
 {
     to->isThere = 1;
-    to->icon = Icon( id, itemNames[id]->palette );
-    Name( to, itemNames[id]->name );
+    to->icon = LowerList_Icon( id, itemNames[id]->palette );
+    LowerList_Name( to, itemNames[id]->name );
 }
 
 static s32 CanUseItem( s32 number )
@@ -174,7 +177,7 @@ static void PutListed( s32 number, lowerOption_t *to )
     if ( menuListCounts[number] == 0 ) {
         return;
     }
-    PutItem( to, id );
+    LowerList_PutItem( to, id );
     to->isGrey = !CanUseItem( number );
     snprintf( to->parts[0].text, sizeof( to->parts[0].text ), "%d", IsField() ? menuListCounts[number] : (int)Btl_GetItemCountLeft( number ) );
 }
@@ -189,6 +192,28 @@ static s32 CanUseSkill( const menuWindow_t *win, s32 number )
     return id != NOBODY && ( ( win->flags & FOR_BULLETS ) || ( Btl_IsSkillUsable( id, who ) != 0 && Btl_CanAffordSkill( number, id, who ) != 0 ) );
 }
 
+void LowerList_PutArm( s32 slot, lowerOption_t *to )
+{
+    const armSlot_t *arm = &gameState.arms[slot];
+    const armDef_t  *def = &armDefs[arm->id];
+
+    to->isThere = 1;
+    to->icon = LowerList_Icon( 0x104, 2 );
+    LowerList_Name( to, armNames[arm->id] + 1 );
+    to->parts[0].label = LowerList_Word( 144, 0, 24 );
+    snprintf( to->parts[0].text, sizeof( to->parts[0].text ), "%3d", def->attack + armAttackUps[arm->id][arm->levels[0]] );        // as Game_GetArmAttack and the two after it have them
+    to->parts[1].label = LowerList_Word( 112, 48, 24 );
+    snprintf( to->parts[1].text, sizeof( to->parts[1].text ), "%3d%%", def->hit + arm->levels[1] * 2 );
+    snprintf( to->parts[2].text, sizeof( to->parts[2].text ), "%2d/%2d", arm->bullets, def->bullets + arm->levels[2] );
+}
+
+void LowerList_PutMagic( s32 id, lowerOption_t *to )
+{
+    to->isThere = 1;
+    to->icon = id >> 4 & 1 ? LowerList_Icon( 0x107, 11 ) : LowerList_Icon( 0x106, 1 );
+    LowerList_Name( to, spellNames[id] + 1 );
+}
+
 static void PutSkill( const menuWindow_t *win, s32 number, lowerOption_t *to )
 {
     s32 id = menuListIds[number], who = SkillsOf( win );
@@ -196,23 +221,18 @@ static void PutSkill( const menuWindow_t *win, s32 number, lowerOption_t *to )
     if ( number >= SKILLS_MOST || id == NOBODY ) {
         return;
     }
-    to->isThere = 1;
-    to->isGrey = !CanUseSkill( win, number ) && ( !IsField() || who == CHAR_CECILIA );
-    to->icon = who == CHAR_RUDY ? Icon( 0x104, 2 ) : who == CHAR_JACK ? Icon( 0x105, 0 ) : id >> 4 & 1 ? Icon( 0x107, 11 ) : Icon( 0x106, 1 );
-    Name( to, skillNameTables[who][id] + 1 );
     if ( who == CHAR_RUDY ) {
-        const armSlot_t *arm = &gameState.arms[number];
-        const armDef_t  *def = &armDefs[arm->id];
-
-        to->parts[0].label = Word( 144, 0, 24 );
-        snprintf( to->parts[0].text, sizeof( to->parts[0].text ), "%3d", def->attack + armAttackUps[arm->id][arm->levels[0]] );        // as Game_GetArmAttack and the two after it have them
-        to->parts[1].label = Word( 112, 48, 24 );
-        snprintf( to->parts[1].text, sizeof( to->parts[1].text ), "%3d%%", def->hit + arm->levels[1] * 2 );
-        snprintf( to->parts[2].text, sizeof( to->parts[2].text ), "%2d/%2d", arm->bullets, def->bullets + arm->levels[2] );
+        LowerList_PutArm( number, to );
     } else {
-        to->parts[0].label = Word( 40, 8, 16 );
+        LowerList_PutMagic( id, to );
+        if ( who == CHAR_JACK ) {
+            LowerList_Name( to, skillNameTables[who][id] + 1 );
+            to->icon = LowerList_Icon( 0x105, 0 );
+        }
+        to->parts[0].label = LowerList_Word( 40, 8, 16 );
         snprintf( to->parts[0].text, sizeof( to->parts[0].text ), "%d", menuListCounts[number] );
     }
+    to->isGrey = !CanUseSkill( win, number ) && ( !IsField() || who == CHAR_CECILIA );
 }
 
 static s32 IsForceKnown( s32 number )
@@ -234,8 +254,8 @@ static void PutForce( s32 number, lowerOption_t *to )
 
     to->isThere = 1;
     to->isGrey = !CanUseForce( number );
-    to->icon = Icon( 264 + number, palettes[number] );
-    Name( to, forceNames[IsForceKnown( number ) ? Member() * 4 + number : 12] );
+    to->icon = LowerList_Icon( 264 + number, palettes[number] );
+    LowerList_Name( to, forceNames[IsForceKnown( number ) ? Member() * 4 + number : 12] );
 }
 
 void LowerList_PutEquipped( int who, int slot, lowerOption_t *to )
@@ -244,9 +264,9 @@ void LowerList_PutEquipped( int who, int slot, lowerOption_t *to )
 
     to->look = -1;
     if ( ch->equip[slot] >= 0 ) {
-        PutItem( to, ch->equip[slot] );
+        LowerList_PutItem( to, ch->equip[slot] );
     }
-    to->label = Word( 80, slot * 8, 32 );
+    to->label = LowerList_Word( 80, slot * 8, 32 );
 }
 
 static void PutSlot( s32 number, lowerOption_t *to )
@@ -256,7 +276,7 @@ static void PutSlot( s32 number, lowerOption_t *to )
     to->isThere = 1;
     to->isGrey = ( ch->states & IS_LOCKED ) != 0;
     if ( number == EQUIP_SLOTS ) {
-        to->label = Word( 176, 0, 72 );         // "Optimum"
+        to->label = LowerList_Word( 176, 0, 72 );         // "Optimum"
         return;
     }
     LowerList_PutEquipped( Member(), number, to );
@@ -267,10 +287,10 @@ static void PutGear( s32 number, lowerOption_t *to )
 {
     to->isThere = 1;
     if ( menuListCounts[number] == 0 ) {
-        Name( to, "Nothing" );                  // the empty line at the end takes off what is there
+        LowerList_Name( to, "Nothing" );                  // the empty line at the end takes off what is there
         return;
     }
-    PutItem( to, gameState.items[menuListIds[number]] );
+    LowerList_PutItem( to, gameState.items[menuListIds[number]] );
     snprintf( to->parts[0].text, sizeof( to->parts[0].text ), "%d", menuListCounts[number] );
 }
 
@@ -280,8 +300,8 @@ static void PutPlan( s32 number, lowerOption_t *to )
 
     to->isThere = 1;
     to->isGrey = ( ch->states & IS_LOCKED ) || ( demoMode != 0 && number != 0 );
-    to->icon = ch->autoBattle == number ? Icon( 300, 2 ) : Icon( 301, 3 );
-    Name( to, autoBattleNames[Member() * PLANS + number] );
+    to->icon = ch->autoBattle == number ? LowerList_Icon( 300, 2 ) : LowerList_Icon( 301, 3 );
+    LowerList_Name( to, autoBattleNames[Member() * PLANS + number] );
 }
 
 static void PutMember( const menuWindow_t *win, s32 number, lowerOption_t *to )
@@ -290,12 +310,12 @@ static void PutMember( const menuWindow_t *win, s32 number, lowerOption_t *to )
 
     to->isThere = 1;
     if ( win->mode == ORDER_IS_MADE ) {
-        Name( to, "OK?" );
+        LowerList_Name( to, "OK?" );
         return;
     }
     for ( i = 0; i < partySize; i++ ) {
         if ( formationOld[i] != -1 && number-- == 0 ) {
-            Name( to, charNames[formationOld[i]] );
+            LowerList_Name( to, charNames[formationOld[i]] );
             to->look = Game_GetCharLook( formationOld[i] );
         }
     }
@@ -306,8 +326,8 @@ static void PutWay( s32 number, lowerOption_t *to )
     const menuEntry_t *entry = itemMenuEntries[number];
 
     to->isThere = 1;
-    to->icon = Icon( entry->row * 20 + entry->col, entry->palette );
-    Name( to, entry->text );
+    to->icon = LowerList_Icon( entry->row * 20 + entry->col, entry->palette );
+    LowerList_Name( to, entry->text );
 }
 
 static void PutLine( s32 number, lowerOption_t *to )
@@ -316,7 +336,7 @@ static void PutLine( s32 number, lowerOption_t *to )
 
     to->isThere = Option_ReadLine( number, &to->icon, &name, &help, &to->isGrey );
     if ( to->isThere ) {
-        Name( to, name );
+        LowerList_Name( to, name );
     }
 }
 
@@ -327,24 +347,24 @@ static void PutChoice( const menuWindow_t *win, s32 number, lowerOption_t *to )
     to->isThere = 1;
     if ( win->mode == OPTION_MVS ) {
         isSet = gameSettings.battleView == number;
-        Name( to, mvsLabels[number] + 1 );
+        LowerList_Name( to, mvsLabels[number] + 1 );
     } else if ( win->mode == OPTION_SOUND ) {
         isSet = gameSettings.soundMode == number;
-        Name( to, soundLabels[number] + 1 );
+        LowerList_Name( to, soundLabels[number] + 1 );
     } else if ( number < ROW_OF_BATTLE ) {
         isSet = gameSettings.cursorMemory == number;
-        Name( to, cursorLabels[number] + 1 );
+        LowerList_Name( to, cursorLabels[number] + 1 );
     } else {
         isSet = gameSettings.cmdCursorFixed == number - ROW_OF_BATTLE;
-        Name( to, cmdCursorLabels[number - ROW_OF_BATTLE] + 1 );
+        LowerList_Name( to, cmdCursorLabels[number - ROW_OF_BATTLE] + 1 );
     }
-    to->icon = isSet ? Icon( 300, 2 ) : Icon( 301, 3 );
+    to->icon = isSet ? LowerList_Icon( 300, 2 ) : LowerList_Icon( 301, 3 );
 }
 
 static void PutPlace( s32 number, lowerOption_t *to )
 {
     to->isThere = 1;
-    Name( to, placeNames[menuListIds[PLACES_FIRST + number]] );
+    LowerList_Name( to, placeNames[menuListIds[PLACES_FIRST + number]] );
 }
 
 // Whether the game asks nothing more when it is chosen: no target, no second spell, and no "OK?".
@@ -399,6 +419,10 @@ void LowerList_ReadOption( int number, lowerOption_t *to )
 
     memset( to, 0, sizeof( *to ) );
     to->look = -1;
+    if ( LowerAsk_List() != LIST_NONE ) {
+        LowerAsk_PutOption( number, to );
+        return;
+    }
     number = win == NULL ? 0 : ListOrder_Slot( win, number );
     switch ( kind ) {
     case LIST_NONE:
@@ -436,6 +460,8 @@ void LowerList_ReadOption( int number, lowerOption_t *to )
     case LIST_PLACES:
         PutPlace( number, to );
         break;
+    default:
+        return;
     }
     to->isLast = IsLast( kind, win, number );
 }
@@ -561,6 +587,10 @@ void LowerList_Read( lowerList_t *to )
     s32                 slot = State()->slot, isOther, chosen;
 
     memset( to, 0, sizeof( *to ) );
+    if ( LowerAsk_List() != LIST_NONE ) {
+        LowerAsk_PutList( to );
+        return;
+    }
     win = Window( &to->kind );
     if ( win == NULL || slot < 0 || slot >= partySize ) {
         to->kind = LIST_NONE;
@@ -621,7 +651,7 @@ void LowerList_PutStats( lowerNotes_t *to, int from )
 
         to->notes[n].look = -1;
         to->notes[n].isBetter = next > now;
-        to->notes[n].label = i < 4 ? Word( 112, i * 8 + 8, 24 ) : i < STAT_LUCK ? Word( 144, i * 8 - 32, 24 ) : Word( 56, 0, 24 );
+        to->notes[n].label = i < 4 ? LowerList_Word( 112, i * 8 + 8, 24 ) : i < STAT_LUCK ? LowerList_Word( 144, i * 8 - 32, 24 ) : LowerList_Word( 56, 0, 24 );
         if ( i == STAT_LUCK ) {
             strncpy( to->notes[n].text, conditionNames[now], 7 );
             strncpy( to->notes[n].next, next != now ? conditionNames[next] : "", 7 );
@@ -640,7 +670,7 @@ static void ReadValues( lowerNotes_t *to )
     const gameChar_t    *ch = &gameState.chars[Member()];
     s32                 slot = State()->equipSlot;
 
-    to->notes[0].label = Word( 80, slot * 8, 32 );
+    to->notes[0].label = LowerList_Word( 80, slot * 8, 32 );
     to->notes[0].look = -1;
     if ( ch->equip[slot] >= 0 ) {
         strncpy( to->notes[0].text, Words_Shown( itemNames[ch->equip[slot]]->name ), LOWER_NAME - 1 );
@@ -654,7 +684,9 @@ void LowerList_ReadNotes( lowerNotes_t *to )
     s32             i;
 
     memset( to, 0, sizeof( *to ) );
-    if ( kind == LIST_GEAR ) {
+    if ( kind == LIST_BUY ) {
+        LowerAsk_PutWearers( to );
+    } else if ( kind == LIST_GEAR ) {
         ReadValues( to );
     } else if ( kind == LIST_ORDER ) {
         for ( i = 0; i < partySize && i < PARTY_MOST; i++ ) {
