@@ -609,7 +609,7 @@ def gone():
 
 def title():
     found, lean, plain = POOL.map(lambda job: run(job[0], 'start', *ON, *job[2:], intro=True, bar=job[1]),
-                                  (('title', 1), ('title-lean', 0, '--no-second-buttons'), ('title-plain', 1, INGAME)))
+                                  (('title', 1), ('lean-title', 0, '--no-second-buttons'), ('plain-title', 1, INGAME)))
     middle = {name: b''.join(rows[BAR * 4:]) for name, rows in found.items()}
     assert middle['logos-lower'] == middle['film-lower'] != middle['title-lower'], 'the title has no buttons of its own'
     lower = {name: rows for name, rows in found.items() if name.endswith('lower') and name not in ('states-lower', 'after-lower')}
