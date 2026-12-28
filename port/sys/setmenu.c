@@ -448,6 +448,7 @@ static const char *const *HelpOf( int i )
     static const char *const given[2] = { "The command line sets this. A change", "here lasts until the next start." };
     static const char *const wrong = "These settings cannot be saved:";
     static const char       *problems[2];
+    const setting_t         *s;
 
     if ( problem ) {
         problems[0] = wrong;
@@ -455,7 +456,9 @@ static const char *const *HelpOf( int i )
         return problems;
     }
     switch ( rows[i].kind ) {
-    case ROW_OPTION:     return Settings_IsGiven( rows[i].of ) ? given : Settings_Get( rows[i].of )->help;
+    case ROW_OPTION:
+        s = OptionOn( i );
+        return Settings_IsGiven( rows[i].of ) ? given : s->has && !s->has( 0 ) ? s->only : s->help;
     case ROW_ORIGINAL:   return pages[page].help;
     case ROW_PAGE:       return parts[rows[i].of];
     default:             return help[rows[i].kind];

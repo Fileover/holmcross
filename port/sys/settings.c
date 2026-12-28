@@ -329,7 +329,8 @@ static const setting_t settings[] = {
     { .name = "start", .page = PAGE_SETTINGS, .label = "Boot", .value = &skipIntro, .choices = starts,
       .help = { "Logos, film and title, or straight to", "your saves. From the next start." } },
     { .name = "language", .page = PAGE_SETTINGS, .label = "Language", .value = &language, .choices = languages, .has = Translation_Has, .apply = Translation_Changed,
-      .help = { "The game's texts from a European disc", "of yours. From the next text on." } },
+      .help = { "The game's texts from a European disc", "of yours. From the next text on." },
+      .only = { "The language of your disc. Another", "one needs another disc of the game." } },
     // From here on none has a line in the menu. The first one is on a page of its own (achievemenu.c), the others are rows of the game's
     // "Controller Config." (port/game/controller.c).
     { .name = "achievements", .value = &achievements, .choices = achieves },

@@ -117,6 +117,7 @@ typedef struct {
     const char      *oldName, *oldOption;           // what they were once, still understood
     void            (*apply)( void );               // called on the game's thread after a change; most variables need none
     int             (*has)( int value );            // whether it can have this value now; NULL: any
+    const char      *only[2];                       // the help when the only one that it has is not the default
 } setting_t;
 
 void Settings_Init( void );                         // the variables hold the defaults now

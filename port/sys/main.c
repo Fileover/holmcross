@@ -243,7 +243,7 @@ static void Usage( void )
         "  --map-dark, --no-map-dark       whether the maps are there also in dark rooms, where a light shows only what is near\n"
         "  --intro, --skip-intro           with the logos, the film and the title, or straight to the choice of a save\n"
         "  --language=L                    the game's texts from a European disc that lies beside the American one: original (the default,\n"
-        "                                  the American ones), english, french, german, italian or spanish\n"
+        "                                  the American ones), english, french, german, italian or spanish. A European disc that is played alone has its own\n"
         "  --keyboard, --no-keyboard       whether the keyboard plays as well while a controller is connected\n"
         "  --achievements, --no-achievements   RetroAchievements, for who is logged in there (off is the default)\n"
         "For tests and for finding faults:\n"

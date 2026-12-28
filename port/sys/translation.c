@@ -46,6 +46,9 @@ int Translation_Has( int value )
 {
     char path[PATH_MAX];
 
+    if ( Disc_Release() >= 0 ) {
+        return value == Disc_Release() + 1;                 // the disc that is played has one language, whatever the setting is
+    }
     if ( value == 0 ) {
         return 1;
     }
