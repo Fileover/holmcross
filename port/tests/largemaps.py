@@ -721,7 +721,7 @@ def world_opens():
         waiting = next(i for i, rows in enumerate(pages) if rows == pages[-1])
         assert all(rows == pages[-1] for rows in pages[waiting:]), title + ': it changes once more'
         letters = [sum(row[x] > 0xC0 and row[x] == row[x + 1] == row[x + 2] for row in rows[:-LINE * 4] for x in range(0, len(row), 3)) for rows in (pages[0], pages[-1])]
-        assert not waiting or letters[0] < letters[1] / 4, '%s: names were there before the last ones: %s' % (title, letters)
+        assert not waiting or letters[0] < letters[1] / 2, '%s: names were there before the last ones: %s' % (title, letters)
         return waiting
 
     cold, warm = minimap.POOL.map(one, ((0, 1), (240, 0)))

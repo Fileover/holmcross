@@ -4,6 +4,7 @@
 #include <string.h>
 #include <pthread.h>
 #include "port.h"
+#include "disc.h"
 #include "mods.h"
 #include "state.h"
 #include "statefile.h"

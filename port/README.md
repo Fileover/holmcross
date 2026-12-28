@@ -2353,8 +2353,14 @@ windows are a little larger on European discs and stay so. The makers' leftovers
 
 ### What is not right yet
 
-With the Spanish disc: names that are longer than a column of the game's own menus run into the next one or are cut off, and the screens of the memory card draw a number of letters that was counted for English. The words that stand in the game's code, some
-thirty, and those in the port's own menus stay English.
+With the Spanish disc, looked at in every window of the menus, the shops, the smith, the Magic Guild and a battle:
+
+- The questions and messages on the screens of the memory card are cut off: they draw a number of letters that was counted for English (`src/ut0`).
+- The letters that a name can be made of have no accents.
+- The port's own menus and lists of settings stay English, among them its entries on the game's two pages of options.
+
+All else fits, for that disc's texts were written for these windows: short forms such as those in the Magic Guild are on the disc like that. The small green labels are pictures, and English on it too. In
+the game's own code are only two short words that a player sees; they stay English.
 
 ### Another release
 

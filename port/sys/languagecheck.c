@@ -11,6 +11,7 @@
 #include "accents.h"
 #include "language.h"
 #include "languagedisc.h"
+#include "disc.h"
 #include "../include/state.h"
 
 #define MAPS            128
