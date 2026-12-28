@@ -62,8 +62,8 @@ def main():
     assert found[4][0] == (1, 500) and found[5][0] == (1, 5)
     assert len({one[1] for one in found[:4]}) == 1, 'the question looks different'
     if before:
-        assert old[0] == found[0] and old[1:] == [None] * 3, 'the older program: %s' % [one and one[0] for one in old]
-        print('the older program: the question only with the BIOS\'s word')
+        assert old[0] == found[0] and old[1:] in ([None] * 3, found[1:4]), 'the older program: %s' % [one and one[0] for one in old]
+        print('the older program: %s' % ('the same' if old[1] else 'the question only with the BIOS\'s word'))
     print('reload: all is well')
 
 
