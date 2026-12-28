@@ -24,8 +24,8 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 final class Kit {
-    static final String[]   STAGES = { "Looking at what is needed", "Checking the disc image", "Unpacking", "Building the game", "Trying out the game", "Putting the game in its place" };
-    static final int        STAGE_BUILD = 3, STAGE_TEST = 4;
+    private static final String[] STAGES = { "Looking at what is needed", "Checking the disc image", "Unpacking", "Building the game", "Trying out the game", "Putting the game in its place" };
+    static final int        STAGE_DISC = 1, STAGE_BUILD = 3, STAGE_TEST = 4;
     private static final int GIVE_UP = 3;                       // so often ended by Android without one more step done
 
     interface Assets {
@@ -36,6 +36,10 @@ final class Kit {
         int     stage, done, total, jobs;
         double  seconds;
         String  doing = "";
+    }
+
+    static String stageName( int stage ) {
+        return Words.of( STAGES[stage] );
     }
 
     interface Watcher {
@@ -169,7 +173,7 @@ final class Kit {
 
                 if ( program.last != null && program.last.startsWith( "done" ) ) {
                     goForward();
-                    return current().exists() ? null : "The game was built, but it is not there.";
+                    return current().exists() ? null : Words.of( "The game was built, but it is not there." );
                 }
                 if ( program.last != null && program.last.startsWith( "failed\t" ) ) {
                     return program.last.substring( 7 ).replace( '\t', '\n' );
@@ -183,7 +187,7 @@ final class Kit {
                 furthest = Math.max( far, furthest );
                 halves = Math.min( halves + 1, 4 );
                 if ( ends >= GIVE_UP ) {
-                    return "Android ends the building each time, most likely for want of memory. Please close other apps, or start the device anew, and try again." +
+                    return Words.of( "Android ends the building each time, most likely for want of memory. Please close other apps, or start the device anew, and try again." ) +
                            ( program.said.isEmpty() ? "" : "\n\n" + program.said );
                 }
             }
@@ -210,7 +214,7 @@ final class Kit {
 
         takeOut();
         Process process = new ProcessBuilder( new File( programs, "libsetup.so" ).getPath(), "--from=" + from, "--programs=" + programs, "--work=" + work, "--to=" + games,
-                                              "--disc=" + disc, "--halves=" + halves ).redirectErrorStream( true ).start();
+                                              "--disc=" + disc, "--halves=" + halves, "--language=" + Words.name() ).redirectErrorStream( true ).start();
 
         synchronized ( this ) {
             running = process;

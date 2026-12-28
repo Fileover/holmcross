@@ -50,6 +50,7 @@ void        System_OwnFolder( char *to );                                   // w
 char        **System_Words( int *count, char **words );                     // of the command line, in UTF-8: those of main() may be something else
 void        System_OnStop( void (*stop)( void ) );                          // Ctrl+C, the terminal is closed, the system wants it to end
 const char  *System_Name( void );                                           // "Linux 6.1 x86_64", for the log
+void        System_Language( char to[3] );                                  // that the player has chosen for programs, in two letters: "de"; empty when nobody knows
 
 /* ===== Programs ===== */
 

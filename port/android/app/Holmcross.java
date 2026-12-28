@@ -68,6 +68,7 @@ public class Holmcross extends Activity {
             finish();                       // the list of apps has started a second one over the game, instead of showing what there is
             return;
         }
+        Words.choose( Locale.getDefault(), getAssets()::open );
         hasStarted = saved != null && saved.getBoolean( "hasStarted" );
         kit = Folders.kit( this );
         Folders.disc( this ).mkdirs();
@@ -84,6 +85,7 @@ public class Holmcross extends Activity {
     protected void onResume() {
         super.onResume();
         isInFront = true;
+        Words.choose( Locale.getDefault(), getAssets()::open );
         if ( isFinishing() || ( hasPage && !hasStarted ) ) {
             return;
         }
@@ -98,7 +100,7 @@ public class Holmcross extends Activity {
             finishAndRemoveTask();          // the player has ended the game
         } else if ( ( said != null && !said.isEmpty() ) || hasStarted ) {
             hasStarted = false;
-            showEnded( said != null ? said : "The game was ended from outside, without a word of its own" + why() + "." );
+            showEnded( said != null ? said : why() );
         } else {
             goOn();
         }
@@ -154,11 +156,12 @@ public class Holmcross extends Activity {
 
         for ( ApplicationExitInfo end : ends ) {
             if ( end.getProcessName().endsWith( ":game" ) ) {
-                return end.getReason() == ApplicationExitInfo.REASON_LOW_MEMORY ? ", because the memory was full"
-                     : " (Android's reason " + end.getReason() + ( end.getDescription() != null ? ", " + end.getDescription() : "" ) + ")";
+                return end.getReason() == ApplicationExitInfo.REASON_LOW_MEMORY ? Words.of( "The game was ended from outside, without a word of its own, because the memory was full." )
+                     : Words.of( "The game was ended from outside, without a word of its own (Android's reason %s).",
+                                 end.getReason() + ( end.getDescription() != null ? ", " + end.getDescription() : "" ) );
             }
         }
-        return "";
+        return Words.of( "The game was ended from outside, without a word of its own." );
     }
 
     private void startGame() {
@@ -211,12 +214,12 @@ public class Holmcross extends Activity {
         ProgressBar bar = new ProgressBar( this, null, android.R.attr.progressBarStyleHorizontal );
         TextView    stage, part;
 
-        beginPage( "The game is being built", "This device makes the game out of its source now. That takes some minutes, and only once for each version. You may do something else meanwhile; "
-                   + "if it is ended, it goes on later where it was.", () -> moveTaskToBack( true ) );
+        beginPage( Words.of( "The game is being built" ), Words.of( "This device makes the game out of its source now. That takes some minutes, and only once for each version. "
+                   + "You may do something else meanwhile; if it is ended, it goes on later where it was." ), () -> moveTaskToBack( true ) );
         stage = addText( "", 17, WHITE );
         column.addView( bar );
         part = addText( "", 16, QUIET );
-        addButton( "Stop", Builder::stop );
+        addButton( Words.of( "Stop" ), Builder::stop );
         getWindow().addFlags( WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON );
         followBuilding( shown, stage, bar, part );
     }
@@ -229,12 +232,13 @@ public class Holmcross extends Activity {
             return;
         }
         if ( Builder.isRunning() ) {
-            stage.setText( Kit.STAGES[now.stage] );
+            stage.setText( Kit.stageName( now.stage ) );
             bar.setIndeterminate( now.total == 0 );
             bar.setMax( now.total );
             bar.setProgress( now.done );
-            part.setText( String.format( Locale.US, "%s%d:%02d", now.total == 0 ? "" : now.done + " of " + now.total + ( now.stage == Kit.STAGE_BUILD ? " files, " : now.stage == Kit.STAGE_TEST ? " pictures, " : " MB, " ),
-                                         (int)now.seconds / 60, (int)now.seconds % 60 ) );
+            part.setText( ( now.total == 0 ? "" : ( now.stage == Kit.STAGE_BUILD ? Words.of( "%d of %d files", now.done, now.total ) : now.stage == Kit.STAGE_TEST
+                              ? Words.of( "%d of %d pictures", now.done, now.total ) : Words.of( "%d of %d MB", now.done, now.total ) ) + ", " )
+                          + String.format( Locale.US, "%d:%02d", (int)now.seconds / 60, (int)now.seconds % 60 ) );
             new Handler( getMainLooper() ).postDelayed( () -> followBuilding( page, stage, bar, part ), 300 );
             return;
         }
@@ -252,26 +256,27 @@ public class Holmcross extends Activity {
     private void showNotBuilt( String why ) {
         boolean hasOlder = kit.toPlay() != null;
 
-        beginPage( why.isEmpty() ? "The building has been stopped" : "The game has not been built", why.isEmpty() ? "It goes on where it was." : why, this::close );
-        addButton( kit.hasBegun() ? "Go on with the building" : "Try again", this::build );
+        beginPage( why.isEmpty() ? Words.of( "The building has been stopped" ) : Words.of( "The game has not been built" ), why.isEmpty() ? Words.of( "It goes on where it was." ) : why,
+                   this::close );
+        addButton( kit.hasBegun() ? Words.of( "Go on with the building" ) : Words.of( "Try again" ), this::build );
         if ( hasOlder ) {
-            addButton( "Play the older version", this::startGame );
+            addButton( Words.of( "Play the older version" ), this::startGame );
         }
-        if ( why.contains( "disc image" ) ) {
-            addButton( "Choose the disc image again", this::pickDisc );
+        if ( Builder.state().stage == Kit.STAGE_DISC ) {
+            addButton( Words.of( "Choose the disc image again" ), this::pickDisc );
         }
-        addButton( "Files and saves", () -> showFiles( null ) );
-        addButton( "Share the log", this::shareLog );
-        addButton( "Close", this::close );
+        addButton( Words.of( "Files and saves" ), () -> showFiles( null ) );
+        addButton( Words.of( "Share the log" ), this::shareLog );
+        addButton( Words.of( "Close" ), this::close );
     }
 
     private void showUpdate() {
-        beginPage( "There is a newer version of the game", "This version of the app brings it, and has to build it first, which takes some minutes. Your saves, save states, settings and mods stay as they are. "
-                   + "The older version stays until the new one has been tried out.", this::close );
-        addButton( kit.hasBegun() ? "Go on with the building" : "Build it now", this::build );
-        addButton( "Play the older version", this::startGame );
-        addButton( "Files and saves", () -> showFiles( null ) );
-        addButton( "Close", this::close );
+        beginPage( Words.of( "There is a newer version of the game" ), Words.of( "This version of the app brings it, and has to build it first, which takes some minutes. "
+                   + "Your saves, save states, settings and mods stay as they are. The older version stays until the new one has been tried out." ), this::close );
+        addButton( kit.hasBegun() ? Words.of( "Go on with the building" ) : Words.of( "Build it now" ), this::build );
+        addButton( Words.of( "Play the older version" ), this::startGame );
+        addButton( Words.of( "Files and saves" ), () -> showFiles( null ) );
+        addButton( Words.of( "Close" ), this::close );
     }
 
     private void goBack() {
@@ -279,7 +284,7 @@ public class Holmcross extends Activity {
             kit.goBack();
             startGame();
         } catch ( IOException e ) {
-            showResult( "That did not work: " + e.getMessage() );
+            showResult( Words.of( "That did not work: %s", e.getMessage() ) );
         }
     }
 
@@ -404,50 +409,52 @@ public class Holmcross extends Activity {
     }
 
     private void showStart( String text ) {
-        beginPage( "Holmcross", ( text != null ? text + "\n\n" : "" ) + "The game needs the disc image of your own disc: the .bin file of Wild Arms, American or European, 637 MB. It is copied into this app once; "
-                   + "after that you may delete the one that you have chosen." + ( kit.isWanted() ? " Then this device builds the game, which takes some minutes." : "" ), this::close );
-        addButton( "Choose the disc image", this::pickDisc );
-        addButton( "Files and saves", () -> showFiles( null ) );
-        addButton( "Close", this::close );
+        beginPage( "Holmcross", ( text != null ? text + "\n\n" : "" ) + Words.of( "The game needs the disc image of your own disc: the .bin file of Wild Arms, American or European, 637 MB. "
+                   + "It is copied into this app once; after that you may delete the one that you have chosen." )
+                   + ( kit.isWanted() ? " " + Words.of( "Then this device builds the game, which takes some minutes." ) : "" ), this::close );
+        addButton( Words.of( "Choose the disc image" ), this::pickDisc );
+        addButton( Words.of( "Files and saves" ), () -> showFiles( null ) );
+        addButton( Words.of( "Close" ), this::close );
     }
 
     private void showEnded( String text ) {
-        beginPage( "The game has stopped", text, this::close );
+        beginPage( Words.of( "The game has stopped" ), text, this::close );
         if ( Disc.isThere( Folders.disc( this ) ) ) {
-            addButton( "Start again", this::startGame );
+            addButton( Words.of( "Start again" ), this::startGame );
             if ( kit.canGoBack() ) {
-                addButton( "Go back to the older version of the game", this::goBack );
+                addButton( Words.of( "Go back to the older version of the game" ), this::goBack );
             }
         }
-        addButton( "Choose the disc image", this::pickDisc );
-        addButton( "Files and saves", () -> showFiles( null ) );
-        addButton( "Share the log", this::shareLog );
-        addButton( "Close", this::close );
+        addButton( Words.of( "Choose the disc image" ), this::pickDisc );
+        addButton( Words.of( "Files and saves" ), () -> showFiles( null ) );
+        addButton( Words.of( "Share the log" ), this::shareLog );
+        addButton( Words.of( "Close" ), this::close );
     }
 
     private void showFiles( String text ) {
         File    data = Folders.data( this );
         boolean hasDisc = Disc.isThere( Folders.disc( this ) );
 
-        beginPage( "Files and saves", text, this::leaveFiles );
-        addButton( isOverGame ? ( toRestart ? "Back to the game (it starts anew, where you were)" : "Back to the game" ) : hasDisc && !kit.isWanted() ? "Start the game" : "Back", this::leaveFiles );
+        beginPage( Words.of( "Files and saves" ), text, this::leaveFiles );
+        addButton( isOverGame ? ( toRestart ? Words.of( "Back to the game (it starts anew, where you were)" ) : Words.of( "Back to the game" ) )
+                   : hasDisc && !kit.isWanted() ? Words.of( "Start the game" ) : Words.of( "Back" ), this::leaveFiles );
         if ( !isOverGame && hasDisc && kit.isRefused() ) {
-            addButton( "Use the newer version of the game again", this::goForward );
+            addButton( Words.of( "Use the newer version of the game again" ), this::goForward );
         }
         if ( !Saves.all( data ).isEmpty() ) {
-            addButton( "Copy all saves out of this app (one ZIP file)", () -> put( PUT_ALL, "holmcross-saves-" + today() + ".zip", "application/zip" ) );
+            addButton( Words.of( "Copy all saves out of this app (one ZIP file)" ), () -> put( PUT_ALL, "holmcross-saves-" + today() + ".zip", "application/zip" ) );
         }
         for ( int i = 1; i <= 2; i++ ) {
             int card = i;
 
             if ( new File( data, "card" + i + ".mcd" ).exists() ) {
-                addButton( "Copy memory card " + i + " out of this app", () -> put( card == 1 ? PUT_CARD_1 : PUT_CARD_2, "card" + card + ".mcd", "application/octet-stream" ) );
+                addButton( Words.of( "Copy memory card %d out of this app", i ), () -> put( card == 1 ? PUT_CARD_1 : PUT_CARD_2, "card" + card + ".mcd", "application/octet-stream" ) );
             }
         }
-        addButton( "Take saves in (a ZIP file or a memory card)", () -> pick( PICK_SAVES ) );
-        addButton( hasDisc ? "Choose the disc image again" : "Choose the disc image", this::pickDisc );
-        addButton( "Share the log", this::shareLog );
-        addButton( "Licences", this::showLicences );
+        addButton( Words.of( "Take saves in (a ZIP file or a memory card)" ), () -> pick( PICK_SAVES ) );
+        addButton( hasDisc ? Words.of( "Choose the disc image again" ) : Words.of( "Choose the disc image" ), this::pickDisc );
+        addButton( Words.of( "Share the log" ), this::shareLog );
+        addButton( Words.of( "Licences" ), this::showLicences );
     }
 
     /* ===== What others have made ===== */
@@ -468,8 +475,8 @@ public class Holmcross extends Activity {
         } catch ( IOException e ) {
             names = new String[0];
         }
-        beginPage( "Licences", null, () -> showFiles( null ) );
-        addButton( "Back", () -> showFiles( null ) );
+        beginPage( Words.of( "Licences" ), null, () -> showFiles( null ) );
+        addButton( Words.of( "Back" ), () -> showFiles( null ) );
         for ( String name : names ) {
             if ( !name.equals( "README.txt" ) ) {
                 addButton( name, () -> showLicence( name ) );
@@ -480,7 +487,7 @@ public class Holmcross extends Activity {
 
     private void showLicence( String name ) {
         beginPage( name, null, this::showLicences );
-        addButton( "Back", this::showLicences );
+        addButton( Words.of( "Back" ), this::showLicences );
         addText( licence( name ), 14, QUIET );
     }
 
@@ -503,7 +510,7 @@ public class Holmcross extends Activity {
         try {
             startActivityForResult( intent, number );
         } catch ( ActivityNotFoundException e ) {
-            showResult( "This device has nothing to choose a file with." );
+            showResult( Words.of( "This device has nothing to choose a file with." ) );
         }
     }
 
@@ -532,9 +539,9 @@ public class Holmcross extends Activity {
         } else if ( number == PICK_DISC ) {
             takeDisc( file );
         } else if ( number == PICK_SAVES ) {
-            work( "Looking at the file ...", () -> takeSaves( file ) );
+            work( Words.of( "Looking at the file ..." ), () -> takeSaves( file ) );
         } else {
-            work( "Copying ...", () -> putOut( number, file ) );
+            work( Words.of( "Copying ..." ), () -> putOut( number, file ) );
         }
     }
 
@@ -565,7 +572,7 @@ public class Holmcross extends Activity {
                 String text = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
 
                 Log.w( NAME, "not done", e );
-                then = () -> showResult( "That did not work: " + text + "\n\nNothing of yours has been lost." );
+                then = () -> showResult( Words.of( "That did not work: %s", text ) + "\n\n" + Words.of( "Nothing of yours has been lost." ) );
             }
             Runnable after = then;
 
@@ -582,7 +589,7 @@ public class Holmcross extends Activity {
     /* ===== The disc image ===== */
 
     private void takeDisc( Uri file ) {
-        String      name = "The file";
+        String      name = Words.of( "The file" );
         long        bytes = -1;
         ProgressBar bar;
         TextView    part;
@@ -607,30 +614,30 @@ public class Holmcross extends Activity {
         long needed = Disc.BYTES + 50000000L + kit.roomMB() * 1048576L;
 
         if ( folder.getUsableSpace() < needed ) {
-            showResult( String.format( Locale.US, "There is not enough room on this device: %,d MB are needed, and %,d are free.%s", needed / 1000000, folder.getUsableSpace() / 1000000,
-                                       kit.roomMB() > 0 ? " Of that, 650 MB stay in use afterwards; the rest is for building the game." : "" ) );
+            showResult( Words.of( "There is not enough room on this device: %,d MB are needed, and %,d are free.", needed / 1000000, folder.getUsableSpace() / 1000000 )
+                        + ( kit.roomMB() > 0 ? " " + Words.of( "Of that, 650 MB stay in use afterwards; the rest is for building the game." ) : "" ) );
             return;
         }
-        beginPage( "The disc image is copied and checked", "Please leave this page open meanwhile.", () -> stop = true );
+        beginPage( Words.of( "The disc image is copied and checked" ), Words.of( "Please leave this page open meanwhile." ), () -> stop = true );
         bar = new ProgressBar( this, null, android.R.attr.progressBarStyleHorizontal );
         bar.setMax( (int)( Disc.BYTES >> 10 ) );
         column.addView( bar );
-        part = addText( "0 of 637 MB", 16, QUIET );
-        addButton( "Stop", () -> stop = true );
+        part = addText( Words.of( "%d of %d MB", 0, 637 ), 16, QUIET );
+        addButton( Words.of( "Stop" ), () -> stop = true );
         begin( () -> {
             String[]    result = new String[1];
             long[]      told = new long[1];
 
             try ( InputStream from = getContentResolver().openInputStream( file ) ) {
                 if ( from == null ) {
-                    throw new IOException( "the file cannot be opened" );
+                    throw new IOException( Words.of( "the file cannot be opened" ) );
                 }
                 result[0] = Disc.copy( from, folder, done -> {
                     if ( done - told[0] > 4000000 ) {
                         told[0] = done;
                         runOnUiThread( () -> {
                             bar.setProgress( (int)( done >> 10 ) );
-                            part.setText( done / 1000000 + " of 637 MB" );
+                            part.setText( Words.of( "%d of %d MB", done / 1000000, 637 ) );
                         } );
                     }
                     return !stop;
@@ -641,7 +648,7 @@ public class Holmcross extends Activity {
                     build();
                 } else if ( result[0] == null ) {
                     toRestart = isOverGame;
-                    showFiles( "The disc image is here, and it is the right one. The file that you have chosen is not needed any more." );
+                    showFiles( Words.of( "The disc image is here, and it is the right one. The file that you have chosen is not needed any more." ) );
                 } else {
                     showResult( result[0].isEmpty() ? null : result[0] );
                 }
@@ -657,14 +664,14 @@ public class Holmcross extends Activity {
 
         try ( OutputStream to = getContentResolver().openOutputStream( file, "wt" ) ) {
             if ( to == null ) {
-                throw new IOException( "the new file cannot be opened" );
+                throw new IOException( Words.of( "the new file cannot be opened" ) );
             }
             if ( number == PUT_ALL ) {
                 Saves.pack( data, Saves.all( data ), to );
             } else {
                 try ( FileInputStream from = new FileInputStream( new File( data, number == PUT_CARD_1 ? "card1.mcd" : "card2.mcd" ) ) ) {
                     if ( Saves.copy( from, to, Saves.CARD ) != Saves.CARD ) {
-                        throw new IOException( "the card in this app is none" );
+                        throw new IOException( Words.of( "the card in this app is none" ) );
                     }
                 }
             }
@@ -678,7 +685,7 @@ public class Holmcross extends Activity {
                 }
             }
         }
-        return () -> showFiles( number == PUT_ALL ? "Your memory cards, save states and settings are copied." : "The memory card is copied." );
+        return () -> showFiles( number == PUT_ALL ? Words.of( "Your memory cards, save states and settings are copied." ) : Words.of( "The memory card is copied." ) );
     }
 
     private File stage() {
@@ -691,16 +698,16 @@ public class Holmcross extends Activity {
         Folders.data( this ).mkdirs();
         try ( InputStream from = getContentResolver().openInputStream( file ) ) {
             if ( from == null ) {
-                throw new IOException( "the file cannot be opened" );
+                throw new IOException( Words.of( "the file cannot be opened" ) );
             }
             names = Saves.stage( from, stage() );
         }
         return () -> {
             if ( names.contains( Saves.CARD_ONLY ) ) {
-                beginPage( "Which slot is this memory card for?", null, this::dropSaves );
-                addButton( "Leave everything as it is", this::dropSaves );
-                addButton( "Slot 1", () -> askSaves( names, 1 ) );
-                addButton( "Slot 2", () -> askSaves( names, 2 ) );
+                beginPage( Words.of( "Which slot is this memory card for?" ), null, this::dropSaves );
+                addButton( Words.of( "Leave everything as it is" ), this::dropSaves );
+                addButton( Words.of( "Slot 1" ), () -> askSaves( names, 1 ) );
+                addButton( Words.of( "Slot 2" ), () -> askSaves( names, 2 ) );
             } else {
                 askSaves( names, 0 );
             }
@@ -713,8 +720,9 @@ public class Holmcross extends Activity {
     }
 
     private static String inWords( String name ) {
-        return name.matches( "card[12]\\.mcd" ) ? "memory card " + name.charAt( 4 ) : name.endsWith( ".maps" ) ? "what you have seen of the maps (card " + name.charAt( 4 ) + ")" : name.startsWith( "card" ) ? "an older memory card (" + name + ")" : name.equals( "settings.txt" ) ? "the settings"
-             : name.contains( "quick" ) ? "the quick save" : "save state " + Integer.parseInt( name.replaceAll( "\\D", "" ) );
+        return name.matches( "card[12]\\.mcd" ) ? Words.of( "memory card %s", name.charAt( 4 ) ) : name.endsWith( ".maps" ) ? Words.of( "what you have seen of the maps (card %s)", name.charAt( 4 ) )
+             : name.startsWith( "card" ) ? Words.of( "an older memory card (%s)", name ) : name.equals( "settings.txt" ) ? Words.of( "the settings" )
+             : name.contains( "quick" ) ? Words.of( "the quick save" ) : Words.of( "save state %d", Integer.parseInt( name.replaceAll( "\\D", "" ) ) );
     }
 
     private static String inWords( List<String> names ) {
@@ -729,7 +737,7 @@ public class Holmcross extends Activity {
             }
         }
         if ( states > 0 ) {
-            words.add( states + ( states == 1 ? " save state" : " save states" ) );
+            words.add( states == 1 ? Words.of( "one save state" ) : Words.of( "%d save states", states ) );
         }
         return String.join( ", ", words );
     }
@@ -742,16 +750,16 @@ public class Holmcross extends Activity {
             old = Saves.replaced( Folders.data( this ), stage(), names, card );
         } catch ( IOException e ) {
             Saves.clear( stage() );
-            showResult( "That did not work: " + e.getMessage() );
+            showResult( Words.of( "That did not work: %s", e.getMessage() ) );
             return;
         }
         if ( old.isEmpty() ) {
             takeIn( names, card );
             return;
         }
-        beginPage( "Replace what is here?", "This would take the place of " + inWords( old ) + ". What is here now is put aside first, in a ZIP file in the app's folder.", this::dropSaves );
-        addButton( "No, leave everything as it is", this::dropSaves );
-        addButton( "Replace", () -> takeIn( names, card ) );
+        beginPage( Words.of( "Replace what is here?" ), Words.of( "This would be replaced: %s. What is here now is put aside first, in a ZIP file in the app's folder.", inWords( old ) ), this::dropSaves );
+        addButton( Words.of( "No, leave everything as it is" ), this::dropSaves );
+        addButton( Words.of( "Replace" ), () -> takeIn( names, card ) );
     }
 
     private void takeIn( List<String> names, int card ) {
@@ -760,13 +768,13 @@ public class Holmcross extends Activity {
         for ( String name : names ) {
             targets.add( Saves.target( name, card ) );
         }
-        work( "Copying ...", () -> {
+        work( Words.of( "Copying ..." ), () -> {
             String kept = Saves.apply( Folders.data( this ), stage(), names, card, today() );
 
             return () -> {
                 // the game looks at the cards and the states again by itself (port/sys/card.c), but at the settings only when it starts
                 toRestart |= isOverGame && targets.contains( "settings.txt" );
-                showFiles( "Taken in: " + inWords( targets ) + "." + ( kept != null ? " What was here before is in " + kept + "." : "" ) );
+                showFiles( Words.of( "Taken in: %s.", inWords( targets ) ) + ( kept != null ? " " + Words.of( "What was here before is in %s.", kept ) : "" ) );
             };
         } );
     }
@@ -812,9 +820,9 @@ public class Holmcross extends Activity {
             text.append( new Date( end.getTimestamp() ) + " " + end.getProcessName() + ": " + end.getReason() + " " + end.getStatus() + " " + end.getDescription() + "\n" );
         }
         try {
-            startActivity( Intent.createChooser( new Intent( Intent.ACTION_SEND ).setType( "text/plain" ).putExtra( Intent.EXTRA_SUBJECT, "Holmcross, the log" ).putExtra( Intent.EXTRA_TEXT, text.toString() ), "Share the log" ) );
+            startActivity( Intent.createChooser( new Intent( Intent.ACTION_SEND ).setType( "text/plain" ).putExtra( Intent.EXTRA_SUBJECT, "Holmcross, the log" ).putExtra( Intent.EXTRA_TEXT, text.toString() ), Words.of( "Share the log" ) ) );
         } catch ( ActivityNotFoundException e ) {
-            showResult( "This device has nothing to share it with." );
+            showResult( Words.of( "This device has nothing to share it with." ) );
         }
     }
 }

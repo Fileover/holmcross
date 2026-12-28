@@ -6,6 +6,8 @@ here in French, German, Italian and Spanish: one text file for each. You can cor
 Which language you see goes by the disc: with a French disc the port speaks French. With an American disc and a European one beside it, it is what the setting "Language" says.
 Only the boxes that tell why the game cannot start come before any disc is read. They go by the language of your computer.
 
+`setup-french.txt` and the three beside it are for Setup, which builds the game, and for the app for Android. They go by the language of the computer or the phone.
+
 ## To correct something
 
 Open the file (on GitHub: the pencil), change the line behind `fr:`, `de:`, `it:` or `es:`, and send it as a pull request. Nothing else is needed. An issue with the old line and
@@ -37,7 +39,7 @@ change a word there, change it in the whole file.
 - Names stay names: Holmcross, RetroAchievements, ARM, Gella, Hardcore.
 - The letters have to be in the game's font. These are:
   `Ç ü é â ä à ç ê ë è ï î ì Ä É ô ö ò û ù Ö Ü á í ó ú ñ Ñ ¿ ¡ « » Á Â À Ê Ë È Í Î Ï Ì Ó ß Ô Ò Ú Û Ù`, and those of a typewriter. There is no `œ`, no `’` and no `…`:
-  write `oe`, `'` and `...`, or take another word.
+  write `oe`, `'` and `...`, or take another word. This is so for the game only: in the files `setup-*.txt` every letter is good.
 
 A line with nothing behind `de:` is a text that is still missing. The port shows it in English.
 
@@ -47,7 +49,11 @@ The build stops when a sign is missing or a letter is not in the font, and says 
 
     python3 port/tests/ownwords.py files
 
-which needs neither a disc nor a build: it counts each text against its room, and tells which texts are new in the source and missing here. To see your words in the game, build the
+and for the files `setup-*.txt`
+
+    python3 port/tests/setup_words.py
+
+which need neither a disc nor a build: they count each text against its room, and tell which texts are new in the source and missing here. To see your words in the game, build the
 port and start it with your disc, or with any disc and `--own-language=german`. With an American disc the letters have no accents then, for its font has none.
 
 ## Another language

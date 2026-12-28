@@ -1,7 +1,9 @@
 // system_unix.c -- system.h for Linux and for a Mac
 #define _GNU_SOURCE
 #define _DARWIN_C_SOURCE
+#include <ctype.h>
 #include <dirent.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -432,6 +434,54 @@ const char *System_Name( void )
     }
     snprintf( text, sizeof( text ), "%.60s %.60s %.60s", name.sysname, name.release, name.machine );
     return text;
+}
+
+// "de_AT.UTF-8" and "de-AT" are both "de"; "C" and "POSIX" are none.
+static void TakeLanguage( const char *from, char to[3] )
+{
+    int length = 0;
+
+    while ( isalpha( (unsigned char)from[length] ) ) {
+        length++;
+    }
+    if ( length == 2 ) {
+        to[0] = tolower( (unsigned char)from[0] );
+        to[1] = tolower( (unsigned char)from[1] );
+        to[2] = 0;
+    }
+}
+
+void System_Language( char to[3] )
+{
+    static const char *const    names[] = { "LC_ALL", "LC_MESSAGES", "LANG" };
+    const char                  *is = NULL, *wishes = getenv( "LANGUAGE" );
+    int                         i;
+
+    *to = 0;
+#ifdef __APPLE__
+    // The variables of a Mac's terminal say in which country it is, and an app has none: the list in the system's settings has the languages. CFLocaleCopyPreferredLanguages gives it.
+    void        *library = dlopen( "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", RTLD_LAZY );
+    const void  *(*list)( void ) = library ? dlsym( library, "CFLocaleCopyPreferredLanguages" ) : NULL;
+    long        (*count)( const void * ) = library ? dlsym( library, "CFArrayGetCount" ) : NULL;
+    const void  *(*item)( const void *, long ) = library ? dlsym( library, "CFArrayGetValueAtIndex" ) : NULL;
+    char        (*text)( const void *, char *, long, unsigned ) = library ? dlsym( library, "CFStringGetCString" ) : NULL;
+    const void  *languages = list ? list() : NULL;
+    char        first[40];
+
+    if ( languages && count && item && text && count( languages ) > 0 && text( item( languages, 0 ), first, sizeof( first ), 0x08000100 ) ) {      // UTF-8
+        TakeLanguage( first, to );
+        return;
+    }
+#endif
+    for ( i = 0; i < 3 && ( !is || !*is ); i++ ) {
+        is = getenv( names[i] );
+    }
+    if ( is ) {
+        TakeLanguage( is, to );
+    }
+    if ( *to && wishes && *wishes ) {                       // a list, the best one first; it is nothing where the language is "C"
+        TakeLanguage( wishes, to );
+    }
 }
 
 /* ===== Programs ===== */

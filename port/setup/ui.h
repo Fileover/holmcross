@@ -38,6 +38,7 @@ void    Ui_Hints( float x, float y, const char *back, const char *extra );
 
 int     Ui_Button( int id, float x, float y, float w, float h, const char *text, button_t kind );
 float   Ui_ButtonWidth( const char *text );
+int     Ui_Spot( int i, float *x, float *y, float *w, float *h );           // where the buttons and rows of the last picture are, for i from 0 on; 0: no more
 
 typedef struct {
     float   scroll;                                                         // in units

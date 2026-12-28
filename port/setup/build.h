@@ -31,6 +31,8 @@ typedef enum {
 
 typedef enum { BUILD_RUNS, BUILD_DONE, BUILD_FAILED, BUILD_STOPPED } result_t;
 
+#define MESSAGE_MOST    2000
+
 typedef struct {
     result_t    result;
     stage_t     stage;
@@ -38,7 +40,7 @@ typedef struct {
     int         jobs;                           // how many programs it runs at a time
     double      seconds;                        // since the start
     char        doing[200];                     // what it began last, such as "CC main src/main/btl_turn.c"
-    char        message[2000];                  // when it has failed: why, and what to do, in words for the player; several lines
+    char        message[MESSAGE_MOST];          // when it has failed: why, and what to do, in words for the player, in their language (words.h); several lines
     char        log[4096];                      // the path of the file with everything in it; empty when it could not be made
 } progress_t;
 
@@ -55,7 +57,7 @@ void        Build_Look( build_t *build, progress_t *to );
 void        Build_Stop( build_t *build );               // may be called from anywhere, a signal too; it takes a moment until the result is BUILD_STOPPED
 void        Build_Close( build_t *build );              // waits until it has ended
 
-const char  *Build_StageName( stage_t stage );          // "Checking the disc image"
+const char  *Build_StageName( stage_t stage );          // "Checking the disc image": for the log; Word makes it one for the player
 
 // Whether a file can be the right disc image: the American release by its size, a European one by what it says of itself (../sys/anydisc.h). At once, for a player who has just
 // chosen it. The checksums come with the building. 1, or 0 with why in "message".

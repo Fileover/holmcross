@@ -558,6 +558,18 @@ const char *System_Name( void )
     return text;
 }
 
+void System_Language( char to[3] )
+{
+    *to = 0;
+    switch ( PRIMARYLANGID( GetUserDefaultUILanguage() ) ) {        // of Windows' own menus; how it writes numbers and dates is another setting
+    case LANG_ENGLISH:  strcpy( to, "en" ); break;
+    case LANG_FRENCH:   strcpy( to, "fr" ); break;
+    case LANG_GERMAN:   strcpy( to, "de" ); break;
+    case LANG_ITALIAN:  strcpy( to, "it" ); break;
+    case LANG_SPANISH:  strcpy( to, "es" ); break;
+    }
+}
+
 /* ===== Programs ===== */
 
 struct process {

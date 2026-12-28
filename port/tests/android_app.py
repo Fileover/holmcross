@@ -3,7 +3,7 @@
 
     IMAGE=wildarms-apk ... port/tests/android_app.py [disc]        in the image wildarms-apk (port/docker/Dockerfile.apk); with "disc" it also copies the real image once, and the European ones of build/language/
 
-The app's own classes Disc, Saves and Web (port/android/app/), which have nothing of Android's in them, with cards, ZIP files, damaged ones and the test server of achieve_server.py:
+The app's own classes Disc, Saves, Web and Words (port/android/app/), which have nothing of Android's in them, with cards, ZIP files, damaged ones and the test server of achieve_server.py:
 port/tests/android/AppFiles.java. The rest of the app wants a device (port/android/thor.sh).
 """
 import shutil
@@ -21,7 +21,7 @@ APP = Path('port/android/app')
 
 shutil.rmtree(OUT, ignore_errors=True)
 (OUT / 'classes').mkdir(parents=True)
-subprocess.run(['javac', '-nowarn', '-Xlint:-options', '--release', '8', '-d', OUT / 'classes', 'port/tests/android/AppFiles.java'] + [APP / (n + '.java') for n in ('Disc', 'Saves', 'Web')], check=True)
+subprocess.run(['javac', '-nowarn', '-Xlint:-options', '--release', '8', '-d', OUT / 'classes', 'port/tests/android/AppFiles.java'] + [APP / (n + '.java') for n in ('Disc', 'Saves', 'Web', 'Words', 'Kit')], check=True)
 
 # enough of a save state for the app, which looks at its first bytes only
 (OUT / 'state').write_bytes(b'WASTATE\n' + struct.pack('<30I', *range(30)) * 1000)

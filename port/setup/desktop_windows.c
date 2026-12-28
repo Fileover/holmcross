@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "desktop.h"
+#include "words.h"
 
 static wchar_t *Wide( const char *text )
 {
@@ -59,14 +60,14 @@ int Desktop_Places( place_t *to, int most )
     static const struct {
         const GUID  *id;
         const char  *name;
-    } folders[] = { { &FOLDERID_Profile, "Home" }, { &FOLDERID_Downloads, "Downloads" }, { &FOLDERID_Desktop, "Desktop" }, { &FOLDERID_Documents, "Documents" } };
+    } folders[] = { { &FOLDERID_Profile, WORD( "Home" ) }, { &FOLDERID_Downloads, WORD( "Downloads" ) }, { &FOLDERID_Desktop, WORD( "Desktop" ) }, { &FOLDERID_Documents, WORD( "Documents" ) } };
     DWORD       drives = GetLogicalDrives();
     unsigned    i;
     int         count = 0;
 
     for ( i = 0; i < sizeof( folders ) / sizeof( folders[0] ) && count < most; i++ ) {
         if ( KnownFolder( folders[i].id, to[count].path ) ) {
-            snprintf( to[count].name, sizeof( to->name ), "%s", folders[i].name );
+            snprintf( to[count].name, sizeof( to->name ), "%s", Word( folders[i].name ) );
             to[count++].search = 1;
         }
     }
@@ -82,7 +83,7 @@ int Desktop_Places( place_t *to, int most )
                 continue;
             }
             WideCharToMultiByte( CP_UTF8, 0, label, -1, name, sizeof( name ), NULL, NULL );
-            snprintf( to[count].name, sizeof( to->name ), "%.80s%s%c:", *name ? name : kind == DRIVE_FIXED ? "Disk" : "Drive", " ", 'A' + i );
+            snprintf( to[count].name, sizeof( to->name ), "%.80s%s%c:", *name ? name : kind == DRIVE_FIXED ? Word( "Disk" ) : Word( "Drive" ), " ", 'A' + i );
             snprintf( to[count].path, sizeof( to->path ), "%c:/", 'A' + i );
             to[count++].search = kind != DRIVE_REMOTE;
         }
@@ -182,13 +183,13 @@ void Desktop_ShowFolder( const char *folder )
 
 const char *Desktop_EntryName( void )
 {
-    return "Add to the start menu";
+    return Word( "Add to the start menu" );
 }
 
 int Desktop_MakeEntry( const char *game, char *said, int size )
 {
     char            path[PATH_MOST], menu[PATH_MOST];
-    wchar_t         *program, *folder = WidePath( game ), *link;
+    wchar_t         *program, *folder = WidePath( game ), *link, *about = Wide( Word( "Wild Arms, a native port" ) );
     IShellLinkW     *entry = NULL;
     IPersistFile    *file = NULL;
     int             begun = SUCCEEDED( CoInitializeEx( NULL, COINIT_APARTMENTTHREADED ) ), good;
@@ -200,9 +201,9 @@ int Desktop_MakeEntry( const char *game, char *said, int size )
     link = WidePath( path );
     good = good && SUCCEEDED( CoCreateInstance( &CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER, &IID_IShellLinkW, (void **)&entry ) )
            && SUCCEEDED( IShellLinkW_SetPath( entry, program ) ) && SUCCEEDED( IShellLinkW_SetWorkingDirectory( entry, folder ) )
-           && SUCCEEDED( IShellLinkW_SetDescription( entry, L"Wild Arms, a native port" ) )
+           && SUCCEEDED( IShellLinkW_SetDescription( entry, about ) )
            && SUCCEEDED( IShellLinkW_QueryInterface( entry, &IID_IPersistFile, (void **)&file ) ) && SUCCEEDED( IPersistFile_Save( file, link, TRUE ) );
-    snprintf( said, size, "%s", good ? "Holmcross is in the start menu now." : "Windows did not let Setup do that. The game is in its folder: Holmcross.exe." );
+    snprintf( said, size, "%s", good ? Word( "Holmcross is in the start menu now." ) : Word( "Windows did not let Setup do that. The game is in its folder: Holmcross.exe." ) );
     if ( file ) {
         IPersistFile_Release( file );
     }
@@ -215,6 +216,7 @@ int Desktop_MakeEntry( const char *game, char *said, int size )
     free( program );
     free( folder );
     free( link );
+    free( about );
     return good;
 }
 
@@ -262,7 +264,7 @@ int Desktop_FindEntry( const char *game, char *name, int size )
     char path[PATH_MOST];
 
     *name = 0;
-    return EntryOf( game, path ) && snprintf( name, size, "The entry in the start menu" );
+    return EntryOf( game, path ) && snprintf( name, size, Word( "The entry in the start menu" ) );
 }
 
 void Desktop_RemoveEntry( const char *game )

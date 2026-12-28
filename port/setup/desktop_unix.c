@@ -12,6 +12,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include "desktop.h"
+#include "words.h"
 
 /* ===== Places ===== */
 
@@ -80,20 +81,20 @@ static void AddDisks( places_t *places, const char *folder )
 int Desktop_Places( place_t *to, int most )
 {
     // A Mac asks the player for each of these folders before a program may look into it: so it is looked for in the one where it most likely is, and on drives.
-    static const char *const    names[] = { "Downloads", "Desktop", "Documents" };
+    static const char *const    names[] = { WORD( "Downloads" ), WORD( "Desktop" ), WORD( "Documents" ) };
     places_t                    places = { to, 0, most };
     char                        path[PATH_MOST];
     int                         i;
 
-    Add( &places, "Home", Home(), 0 );
+    Add( &places, Word( "Home" ), Home(), 0 );
     for ( i = 0; i < 3; i++ ) {
         snprintf( path, sizeof( path ), "%s/%s", Home(), names[i] );
-        Add( &places, names[i], path, !i );
+        Add( &places, Word( names[i] ), path, !i );
     }
     snprintf( path, sizeof( path ), "%s/Library/Application Support/Wild Arms/disc", Home() );      // where the game itself looks for one too
     Add( &places, "Wild Arms", path, 1 );
     AddDisks( &places, "/Volumes" );
-    Add( &places, "Computer", "/", 0 );
+    Add( &places, Word( "Computer" ), "/", 0 );
     return places.count;
 }
 
@@ -143,7 +144,7 @@ int Desktop_Places( place_t *to, int most )
     char                        path[PATH_MOST];
     int                         i;
 
-    Add( &places, "Home", Home(), 1 );
+    Add( &places, Word( "Home" ), Home(), 1 );
     AddUserFolder( &places, "XDG_DOWNLOAD_DIR", "Downloads" );
     AddUserFolder( &places, "XDG_DESKTOP_DIR", "Desktop" );
     AddUserFolder( &places, "XDG_DOCUMENTS_DIR", "Documents" );
@@ -163,7 +164,7 @@ int Desktop_Places( place_t *to, int most )
         }
     }
     AddDisks( &places, "/mnt" );
-    Add( &places, "Computer", "/", 0 );
+    Add( &places, Word( "Computer" ), "/", 0 );
     return places.count;
 }
 
@@ -300,20 +301,43 @@ void Desktop_RemoveEntry( const char *game )
 #else
 const char *Desktop_EntryName( void )
 {
-    return "Add to Steam";
+    return Word( "Add to Steam" );
+}
+
+// What add-to-steam.sh says with "--words": an English text with %s in it, and behind each sign 037 what belongs there. "said" may be where it came from.
+static void InWords( char *said, int size )
+{
+    char        from[2000], *next[3] = { "", "", "" }, *at = from;
+    const char  *fmt;
+    int         i, length = 0;
+
+    snprintf( from, sizeof( from ), "%s", said );
+    for ( i = 0; i < 3 && ( at = strchr( at, 037 ) ); i++ ) {
+        *at++ = 0;
+        next[i] = at;
+    }
+    for ( i = 0, fmt = Word( from ); *fmt && length < size - 1; ) {
+        if ( fmt[0] == '%' && fmt[1] == 's' && i < 3 ) {
+            length += snprintf( said + length, size - length, "%s", next[i++] );
+            fmt += 2;
+        } else {
+            said[length++] = *fmt++;
+        }
+    }
+    said[length < size ? length : size - 1] = 0;
 }
 
 // add-to-steam.sh, which lies beside the game, does it, and says what it has done.
 int Desktop_MakeEntry( const char *game, char *said, int size )
 {
     char        script[PATH_MOST];
-    char *const words[] = { "/bin/sh", script, "--quiet", NULL };
+    char *const words[] = { "/bin/sh", script, "--words", NULL };
     int         pipes[2], length = 0, status = -1;
     ssize_t     n;
     pid_t       child;
 
     snprintf( script, sizeof( script ), "%s/add-to-steam.sh", game );
-    snprintf( said, size, "This did not work. In Steam's desktop mode: Games, Add a Non-Steam Game, Browse, and choose Holmcross in the game's folder." );
+    snprintf( said, size, Word( "This did not work. In Steam's desktop mode: Games, Add a Non-Steam Game, Browse, and choose Holmcross in the game's folder." ) );
     if ( pipe( pipes ) ) {
         return 0;
     }
@@ -330,6 +354,7 @@ int Desktop_MakeEntry( const char *game, char *said, int size )
     while ( length && said[length - 1] == '\n' ) {
         said[--length] = 0;
     }
+    InWords( said, size );
     return child > 0 && waitpid( child, &status, 0 ) == child && WIFEXITED( status ) && !WEXITSTATUS( status );
 }
 #endif
@@ -372,7 +397,7 @@ int Desktop_FindEntry( const char *game, char *name, int size )
     char path[PATH_MOST];
 
     *name = 0;
-    return EntryOf( game, path ) && snprintf( name, size, "The entry in the application menu" );
+    return EntryOf( game, path ) && snprintf( name, size, Word( "The entry in the application menu" ) );
 }
 
 void Desktop_RemoveEntry( const char *game )

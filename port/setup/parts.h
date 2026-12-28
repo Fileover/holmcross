@@ -13,9 +13,9 @@ void        Build_Doing( build_t *build, const char *text );
 void        Build_Jobs( build_t *build, int jobs );
 void        Build_Log( build_t *build, const char *fmt, ... ) __attribute__(( format( printf, 2, 3 ) ));
 void        Build_LogFile( build_t *build, const char *path );                          // what a program has said, and the file goes
-// Each gives 0, to be handed on. Only the first message stays.
+// Each gives 0, to be handed on. Only the first message stays. The words are English here: the player gets them in their language (words.h), and the log as they are.
 int         Build_Fail( build_t *build, const char *fmt, ... ) __attribute__(( format( printf, 2, 3 ) ));
-int         Build_FailFile( build_t *build, const char *what, const char *path );       // after a function of system.h has: "what" as in "cannot be written"
+int         Build_FailFile( build_t *build, const char *what, const char *path );       // after a function of system.h has: WORD( "This cannot be written" )
 int         Build_FailDownload( build_t *build, const char *fmt, ... ) __attribute__(( format( printf, 2, 3 ) ));       // it is not whole; for an app there are other words
 int         Build_IsInApp( const build_t *build );                                      // build.h
 char        *Build_ReadText( build_t *build, const char *path );                        // with a 0 behind it, and without returns; NULL: failed, and said

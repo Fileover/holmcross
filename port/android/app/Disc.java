@@ -23,8 +23,6 @@ final class Disc {
     static final String         NAME = "Wild Arms (USA).bin";
     static final long           MOST = 750000000L;                              // no disc has more
     private static final long   LEAST = 400000000L;
-    private static final String WANTED = "Wanted is the .bin file of your own disc of Wild Arms, American or European, of about 637 MB.";
-    private static final String DAMAGED = "This disc image has the right size, but something in it is different. It may be damaged, or have been changed. Please make a new one of your disc.";
     private static final int    SECTOR = 2352, DATA_AT = 24, DATA_BYTES = 2048;
 
     interface Bar {
@@ -46,6 +44,10 @@ final class Disc {
         return find( folder ) != null;
     }
 
+    private static String wanted() {
+        return "\n\n" + Words.of( "Wanted is the .bin file of your own disc of Wild Arms, American or European, of about 637 MB." );
+    }
+
     // By its name and size: null, or what is wrong. bytes: -1 when nobody knows.
     static String objection( String name, long bytes ) {
         String low = name.toLowerCase( Locale.ROOT );
@@ -54,18 +56,18 @@ final class Disc {
             return null;
         }
         if ( low.endsWith( ".cue" ) ) {
-            return "This is the small .cue file, which only describes the disc. Please choose the large .bin file that belongs to it.\n\n" + WANTED;
+            return Words.of( "This is the small .cue file, which only describes the disc. Please choose the large .bin file that belongs to it." ) + wanted();
         }
         if ( low.endsWith( ".zip" ) || low.endsWith( ".7z" ) || low.endsWith( ".rar" ) ) {
-            return "This file is packed. Please unpack it first, and choose the .bin file in it.\n\n" + WANTED;
+            return Words.of( "This file is packed. Please unpack it first, and choose the .bin file in it." ) + wanted();
         }
         if ( low.matches( ".*\\.(chd|pbp|iso|img|ecm|cso)" ) ) {
-            return "This is another kind of disc image than the game can read.\n\n" + WANTED;
+            return Words.of( "This is another kind of disc image than the game can read." ) + wanted();
         }
         if ( bytes < 0 || ( bytes >= LEAST && bytes <= MOST ) ) {              // then the copy is looked at
             return null;
         }
-        return String.format( Locale.US, "\"%s\" has %,d bytes, so it is another disc, or not the whole one.\n\n%s", name, bytes, WANTED );
+        return Words.of( "\"%s\" has %,d bytes, so it is another disc, or not the whole one.", name, bytes ) + wanted();
     }
 
     /* ===== A European disc ===== */
@@ -193,11 +195,10 @@ final class Disc {
                 String serial = european( part );
 
                 if ( serial == null && done != size ) {
-                    return ( done > size ? "The file is larger than it should be, or another disc.\n\n" : String.format( Locale.US, "The file ends after %,d bytes, or is another disc.\n\n", done ) )
-                           + WANTED;
+                    return ( done > size ? Words.of( "The file is larger than it should be, or another disc." ) : Words.of( "The file ends after %,d bytes, or is another disc.", done ) ) + wanted();
                 }
                 if ( serial == null || !isWhole( part ) ) {
-                    return DAMAGED;
+                    return Words.of( "This disc image has the right size, but something in it is different. It may be damaged, or have been changed. Please make a new one of your disc." );
                 }
                 name = "Wild Arms (" + serial + ").bin";
             }
@@ -210,7 +211,7 @@ final class Disc {
         }
         if ( !part.renameTo( new File( folder, name ) ) ) {
             part.delete();
-            throw new IOException( "the copy does not get its name" );
+            throw new IOException( Words.of( "the copy does not get its name" ) );
         }
         if ( old != null && !old.getName().equals( name ) ) {                   // the game takes one of them, and that has to be the one chosen last
             old.delete();

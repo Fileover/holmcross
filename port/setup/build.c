@@ -13,6 +13,7 @@
 #include <time.h>
 #include "installed.h"
 #include "parts.h"
+#include "words.h"
 #include "../sys/places.h"
 #include "../rcheevos/src/rhash/md5.h"
 
@@ -169,20 +170,21 @@ void Build_LogFile( build_t *build, const char *path )
     }
 }
 
-int Build_Fail( build_t *build, const char *fmt, ... )
+// english: for the log; text: for the player. Only the first is shown.
+static int Fail( build_t *build, const char *english, const char *text )
 {
-    char    text[sizeof( build->progress.message )];
-    va_list args;
+    char    *message = build->progress.message;
+    int     length;
 
-    va_start( args, fmt );
-    vsnprintf( text, sizeof( text ), fmt, args );
-    va_end( args );
     System_Lock( build->lock );
-    if ( !*build->progress.message ) {
-        strcpy( build->progress.message, text );
+    if ( !*message ) {
+        snprintf( message, sizeof( build->progress.message ), "%s", text );
+        for ( length = strlen( message ); length && message[length - 1] == '\n'; ) {
+            message[--length] = 0;
+        }
     }
     System_Unlock( build->lock );
-    Build_Log( build, "FAILED: %s\n", text );
+    Build_Log( build, "FAILED: %s\n", english );
     return 0;
 }
 
@@ -191,37 +193,60 @@ int Build_IsInApp( const build_t *build )
     return build->order.programs != NULL;
 }
 
+// What the player and the log are told, from a format in both languages. The two have the same signs in the same order: port/tools/words.c sees to it.
+#define FILL( english, text, fmt ) { \
+    va_list args; \
+\
+    va_start( args, fmt ); \
+    vsnprintf( english, sizeof( english ), fmt, args ); \
+    va_end( args ); \
+    va_start( args, fmt ); \
+    vsnprintf( text, sizeof( text ), Word( fmt ), args ); \
+    va_end( args ); \
+}
+
+int Build_Fail( build_t *build, const char *fmt, ... )
+{
+    char english[MESSAGE_MOST], text[MESSAGE_MOST];
+
+    FILL( english, text, fmt );
+    return Fail( build, english, text );
+}
+
 int Build_FailDownload( build_t *build, const char *fmt, ... )
 {
-    char    text[sizeof( build->progress.message )];
-    va_list args;
+    char english[MESSAGE_MOST], text[MESSAGE_MOST];
 
-    va_start( args, fmt );
-    vsnprintf( text, sizeof( text ), fmt, args );
-    va_end( args );
+    FILL( english, text, fmt );
     if ( !Build_IsInApp( build ) ) {
-        return Build_Fail( build, "%s", text );
+        return Fail( build, english, text );
     }
-    Build_Log( build, "%s\n", text );
+    Build_Log( build, "%s\n", english );
     return Build_Fail( build, "Something of this app is missing or damaged. Please install the app once more, over this one: your saves stay as they are." );
 }
 
 int Build_FailFile( build_t *build, const char *what, const char *path )
 {
-    why_t kind = System_WhyKind();
+    char        english[MESSAGE_MOST], text[MESSAGE_MOST];
+    const char  *fmt;
+    why_t       kind = System_WhyKind();
 
     Build_Log( build, "%s: %s (%s)\n", path, what, System_Why() );
-    switch ( Build_IsInApp( build ) && kind != WHY_FULL ? WHY_OTHER : kind ) {      // the others are about folders that one can choose
-    case WHY_FULL:
+    if ( kind == WHY_FULL ) {
         return Build_Fail( build, "The disk is full. Please make some room, about %d MB, and try again.", build->parts.diskMB + build->parts.gameMB );
-    case WHY_DENIED:
-        return Build_Fail( build, "This %s, for the system does not allow it:\n%s\n\nPlease choose a folder of your own, such as one in your home folder. A virus scanner that "
-                           "guards folders can be the reason too.", what, path );
-    case WHY_BUSY:
-        return Build_Fail( build, "This %s, for another program is using it:\n%s\n\nPlease close the game, and other windows that show this folder, and try again.", what, path );
-    default:
-        return Build_Fail( build, "This %s (%s):\n%s", what, System_Why(), path );
     }
+    if ( Build_IsInApp( build ) || ( kind != WHY_DENIED && kind != WHY_BUSY ) ) {               // these two are about folders that one can choose
+        fmt = "%s (%s):\n%s";
+        snprintf( english, sizeof( english ), fmt, what, System_Why(), path );
+        snprintf( text, sizeof( text ), fmt, Word( what ), System_Why(), path );
+        return Fail( build, english, text );
+    }
+    fmt = kind == WHY_DENIED ? WORD( "%s, for the system does not allow it:\n%s\n\nPlease choose a folder of your own, such as one in your home folder. A virus scanner that guards folders can "
+                                     "be the reason too." )
+                             : WORD( "%s, for another program is using it:\n%s\n\nPlease close the game, and other windows that show this folder, and try again." );
+    snprintf( english, sizeof( english ), fmt, what, path );
+    snprintf( text, sizeof( text ), Word( fmt ), Word( what ), path );
+    return Fail( build, english, text );
 }
 
 char *Build_ReadText( build_t *build, const char *path )
@@ -231,7 +256,7 @@ char *Build_ReadText( build_t *build, const char *path )
     char        *text = file ? malloc( size + 1 ) : NULL, *from, *to;
 
     if ( !text || System_Read( file, text, size ) != size ) {
-        Build_FailFile( build, "cannot be read", path );
+        Build_FailFile( build, WORD( "This cannot be read" ), path );
         free( text );
         text = NULL;
     } else {
@@ -337,7 +362,7 @@ static int SumOf( build_t *build, const char *path, char *to, int before, int wh
     int             n = 0;
 
     if ( !file ) {
-        return Build_FailFile( build, "cannot be read", path );
+        return Build_FailFile( build, WORD( "This cannot be read" ), path );
     }
     bytes = malloc( PIECE );
     md5_init( &state );
@@ -350,7 +375,7 @@ static int SumOf( build_t *build, const char *path, char *to, int before, int wh
     Digits( digest, to );
     free( bytes );
     System_Close( file );
-    return n >= 0 ? !Build_IsStopped( build ) : Build_FailFile( build, "cannot be read", path );
+    return n >= 0 ? !Build_IsStopped( build ) : Build_FailFile( build, WORD( "This cannot be read" ), path );
 }
 
 static int CheckArchives( build_t *build )
@@ -455,7 +480,7 @@ imageKind_t Build_LookAtDisc( const char *path, int *release, long long *bytes )
 
 int Build_DiscLooksRight( const char *path, char *message, int size )
 {
-    static const char wanted[] = "It has to be the .bin file of your own disc of Wild Arms: the American release (637,163,856 bytes) or a European one.";
+    const char  *wanted = Word( "It has to be the .bin file of your own disc of Wild Arms: the American release (637,163,856 bytes) or a European one." );
     long long   bytes = 0, whole;
     there_t     there = System_Look( path, &bytes );
     file_t      *file = there == THERE_FOLDER || there == THERE_NOT ? NULL : System_Open( path, 0, 0 );
@@ -470,21 +495,21 @@ int Build_DiscLooksRight( const char *path, char *message, int size )
         return 1;
     }
     if ( there == THERE_NOT ) {
-        snprintf( message, size, "There is no such file:\n%s", path );
+        snprintf( message, size, Word( "There is no such file:\n%s" ), path );
     } else if ( there == THERE_FOLDER ) {
-        snprintf( message, size, "This is a folder:\n%s\n\n%s", path, wanted );
+        snprintf( message, size, Word( "This is a folder:\n%s\n\n%s" ), path, wanted );
     } else if ( !file ) {
-        snprintf( message, size, "This file cannot be read (%s):\n%s", System_Why(), path );
+        snprintf( message, size, Word( "This file cannot be read (%s):\n%s" ), System_Why(), path );
     } else if ( EndsWith( path, ".cue" ) ) {
-        snprintf( message, size, "This is the small .cue file, which only describes the disc. The large .bin file that belongs to it is not beside it. Please choose that one.\n\n%s",
+        snprintf( message, size, Word( "This is the small .cue file, which only describes the disc. The large .bin file that belongs to it is not beside it. Please choose that one.\n\n%s" ),
                   wanted );
     } else if ( EndsWith( path, ".zip" ) || EndsWith( path, ".7z" ) || EndsWith( path, ".rar" ) ) {
-        snprintf( message, size, "This file is packed. Please unpack it first, and choose the .bin file in it.\n\n%s", wanted );
+        snprintf( message, size, Word( "This file is packed. Please unpack it first, and choose the .bin file in it.\n\n%s" ), wanted );
     } else if ( EndsWith( path, ".chd" ) || EndsWith( path, ".pbp" ) || EndsWith( path, ".iso" ) || EndsWith( path, ".img" ) || EndsWith( path, ".ecm" ) ) {
-        snprintf( message, size, "This is another kind of disc image than the game can read. %s", wanted );
+        snprintf( message, size, Word( "This is another kind of disc image than the game can read. %s" ), wanted );
     } else {
-        snprintf( message, size, kind == IMAGE_SHORT ? "This file has only %lld bytes: it is not the whole disc. Is it still being copied? %s"
-                                                     : "This file, of %lld bytes, is another disc, or not a whole one. %s", bytes, wanted );
+        snprintf( message, size, kind == IMAGE_SHORT ? Word( "This file has only %lld bytes: it is not the whole disc. Is it still being copied? %s" )
+                                                     : Word( "This file, of %lld bytes, is another disc, or not a whole one. %s" ), bytes, wanted );
     }
     return 0;
 }
@@ -515,13 +540,13 @@ static int CheckSectors( build_t *build )
         return 0;
     }
     if ( done < whole ) {
-        return Build_FailFile( build, "cannot be read", build->order.disc );
+        return Build_FailFile( build, WORD( "This cannot be read" ), build->order.disc );
     }
     Build_Log( build, "the %s release, %s; %d of %d sectors do not have their checksum\n", languageReleases[build->release].name, languageReleases[build->release].serial, damaged,
                whole );
     if ( damaged ) {
-        return Build_Fail( build, "In this disc image %d of %d parts are damaged, or have been changed. Please make a new one of your disc.%s%s", damaged, whole,
-                           Build_IsInApp( build ) ? "" : "\n", Build_IsInApp( build ) ? "" : build->order.disc );
+        return Build_Fail( build, "In this disc image %d of %d parts are damaged, or have been changed. Please make a new one of your disc.\n%s", damaged, whole,
+                           Build_IsInApp( build ) ? "" : build->order.disc );
     }
     return 1;
 }
@@ -554,7 +579,7 @@ int Build_FolderLooksRight( const char *path, char *message, int size )
 
     System_Whole( path, whole );
     if ( System_IsSystems( whole ) ) {
-        snprintf( message, size, "This folder belongs to the system, and Setup leaves those alone:\n%s\n\nPlease choose a folder of your own, such as one in your home folder.", whole );
+        snprintf( message, size, Word( "This folder belongs to the system, and Setup leaves those alone:\n%s\n\nPlease choose a folder of your own, such as one in your home folder." ), whole );
         return 0;
     }
     return 1;
@@ -677,7 +702,7 @@ static int SayUnpacked( build_t *build )
     if ( file ) {
         good &= System_Close( file );
     }
-    return good || Build_FailFile( build, "cannot be written", path );
+    return good || Build_FailFile( build, WORD( "This cannot be written" ), path );
 }
 
 // The app's own programs, under the names that the steps have for them. Each time anew: after an update of the app they lie in another folder.
@@ -696,11 +721,11 @@ static int LinkPrograms( build_t *build )
         end = strrchr( path, '/' );
         *end = 0;
         if ( !System_MakeFolders( path ) ) {
-            return Build_FailFile( build, "folder cannot be made", path );
+            return Build_FailFile( build, WORD( "This folder cannot be made" ), path );
         }
         *end = '/';
         if ( !System_RemoveFile( path ) || !System_MakeLink( path, to ) ) {
-            return Build_FailFile( build, "cannot be made", path );
+            return Build_FailFile( build, WORD( "This cannot be made" ), path );
         }
     }
     return 1;
@@ -724,12 +749,12 @@ static int PlaceInApp( build_t *build )
     file = System_Open( part, 0, 0 );
     good = file && System_Sync( file );
     if ( !good ) {
-        Build_FailFile( build, "cannot be written", part );
+        Build_FailFile( build, WORD( "This cannot be written" ), part );
     }
     if ( file ) {
         System_Close( file );
     }
-    return good && ( System_Move( part, to ) || Build_FailFile( build, "cannot be written", to ) );
+    return good && ( System_Move( part, to ) || Build_FailFile( build, WORD( "This cannot be written" ), to ) );
 }
 
 static int MakeWork( build_t *build )
@@ -741,16 +766,16 @@ static int MakeWork( build_t *build )
 
     if ( !Build_FolderLooksRight( game, message, sizeof( message ) ) || !Build_FolderLooksRight( work, message, sizeof( message ) ) ) {
         free( names );
-        return Build_Fail( build, "%s", message );
+        return Fail( build, "one of the folders belongs to the system", message );
     }
     build->madeGame = System_Look( game, NULL ) == THERE_NOT;
     if ( !System_MakeFolders( game ) ) {
         free( names );
-        return Build_FailFile( build, "folder cannot be made", game );
+        return Build_FailFile( build, WORD( "This folder cannot be made" ), game );
     }
     if ( !System_MakeFolders( work ) ) {
         free( names );
-        return Build_FailFile( build, "folder cannot be made", work );
+        return Build_FailFile( build, WORD( "This folder cannot be made" ), work );
     }
     System_List( work, AddName, names );
     good = !names->count || Has( work, MARK );
@@ -761,7 +786,7 @@ static int MakeWork( build_t *build )
     snprintf( path, sizeof( path ), "%s/" MARK, work );
     build->claim = System_Claim( path );
     if ( !build->claim ) {
-        return System_WhyKind() == WHY_DENIED || System_WhyKind() == WHY_FULL ? Build_FailFile( build, "cannot be written", path )
+        return System_WhyKind() == WHY_DENIED || System_WhyKind() == WHY_FULL ? Build_FailFile( build, WORD( "This cannot be written" ), path )
                                                                               : Build_Fail( build, "Setup is building the game in this folder already:\n%s", work );
     }
     build->goesOn = Build_IsInApp( build ) && IsUnpacked( build );
@@ -771,15 +796,15 @@ static int MakeWork( build_t *build )
     snprintf( path, sizeof( path ), "%s/log.txt", work );
     build->log = System_Open( path, build->goesOn ? OPEN_MORE : 1, 0 );
     if ( !build->log ) {
-        return Build_FailFile( build, "cannot be written", path );
+        return Build_FailFile( build, WORD( "This cannot be written" ), path );
     }
     System_Lock( build->lock );
     snprintf( build->progress.log, sizeof( build->progress.log ), "%s", path );
     System_Unlock( build->lock );
     if ( !System_RemoveTree( build->old ) || !System_RemoveTree( build->fresh ) ) {
-        return Build_FailFile( build, "cannot be removed", build->fresh );
+        return Build_FailFile( build, WORD( "This cannot be removed" ), build->fresh );
     }
-    return System_MakeFolders( build->fresh ) || Build_FailFile( build, "folder cannot be made", build->fresh );
+    return System_MakeFolders( build->fresh ) || Build_FailFile( build, WORD( "This folder cannot be made" ), build->fresh );
 }
 
 static int CheckRoom( build_t *build )
@@ -819,24 +844,24 @@ static int CopyFile( build_t *build, const char *from, const char *to, int progr
     int     n = 0, good = in && out, done = 0;
 
     if ( !good ) {
-        Build_FailFile( build, in ? "cannot be written" : "cannot be read", in ? to : from );
+        Build_FailFile( build, in ? WORD( "This cannot be written" ) : WORD( "This cannot be read" ), in ? to : from );
     }
     while ( good && !Build_IsStopped( build ) && ( n = System_Read( in, bytes, PIECE ) ) > 0 ) {
-        good = System_Write( out, bytes, n ) || Build_FailFile( build, "cannot be written", to );
+        good = System_Write( out, bytes, n ) || Build_FailFile( build, WORD( "This cannot be written" ), to );
         done += n;
         if ( counted ) {
             Build_Count( build, done / MB, counted );
         }
     }
     if ( good && n < 0 ) {
-        good = Build_FailFile( build, "cannot be read", from );
+        good = Build_FailFile( build, WORD( "This cannot be read" ), from );
     }
     free( bytes );
     if ( in ) {
         System_Close( in );
     }
     if ( out && !System_Close( out ) && good ) {
-        good = Build_FailFile( build, "cannot be written", to );
+        good = Build_FailFile( build, WORD( "This cannot be written" ), to );
     }
     return good && !Build_IsStopped( build );
 }
@@ -860,7 +885,7 @@ static int WriteDiscFile( build_t *build )
     if ( file ) {
         good &= System_Close( file );
     }
-    return good || Build_FailFile( build, "cannot be written", path );
+    return good || Build_FailFile( build, WORD( "This cannot be written" ), path );
 }
 
 // The program goes to the rest of the new game, which has been unpacked already; and what the system wants done to it.
@@ -892,7 +917,7 @@ static int Finish( build_t *build )
         words[count] = NULL;
         process = System_Start( words, build->fresh, none, output );
         if ( !process ) {
-            return Build_FailFile( build, "cannot be started", words[0] );
+            return Build_FailFile( build, WORD( "This cannot be started" ), words[0] );
         }
         while ( !System_Ended( process, &code ) ) {
             if ( Build_IsStopped( build ) ) {
@@ -971,9 +996,9 @@ static int Place( build_t *build )
         isOurs = System_Look( disc, NULL ) == THERE_FILE;
     }
     if ( good && !Installed_WriteList( build->fresh, build->parts.version, isOurs ? name : NULL ) ) {
-        good = Build_FailFile( build, "cannot be written", build->fresh );
+        good = Build_FailFile( build, WORD( "This cannot be written" ), build->fresh );
     }
-    good = good && CheckNames( build, names ) && ( System_MakeFolders( build->old ) || Build_FailFile( build, "folder cannot be made", build->old ) );
+    good = good && CheckNames( build, names ) && ( System_MakeFolders( build->old ) || Build_FailFile( build, WORD( "This folder cannot be made" ), build->old ) );
     if ( !good ) {
         Installed_FreeList( list );
         free( names );
@@ -983,11 +1008,11 @@ static int Place( build_t *build )
         int had = Has( game, names->names[i] );
 
         if ( had && !MoveIn( build, game, build->old, names->names[i] ) ) {
-            good = Build_FailFile( build, "older game cannot be replaced", game );
+            good = Build_FailFile( build, WORD( "This older game cannot be replaced" ), game );
             break;                                                          // this one is still there
         }
         if ( !MoveIn( build, build->fresh, game, names->names[i] ) ) {
-            good = Build_FailFile( build, "folder cannot be written", game );
+            good = Build_FailFile( build, WORD( "This folder cannot be written" ), game );
             i++;
             break;
         }
@@ -1042,7 +1067,11 @@ static int RunAll( build_t *build )
         return 0;
     }
     if ( build->order.disc && !Build_DiscLooksRight( build->order.disc, message, sizeof( message ) ) ) {
-        return Build_Fail( build, "%s", message );
+        long long size = 0;
+
+        System_Look( build->order.disc, &size );
+        Build_Log( build, "%lld bytes\n", size );
+        return Fail( build, "the disc image does not look right", message );
     }
     if ( build->order.disc ) {
         Build_LookAtDisc( build->order.disc, &build->release, &build->discBytes );
@@ -1163,7 +1192,8 @@ static void Run( void *data )
 const char *Build_StageName( stage_t stage )
 {
     static const char *const names[] = {
-        "Checking the download", "Checking the disc image", "Unpacking", "Building the game", "Trying out the game", "Putting the game in its place"
+        WORD( "Checking the download" ), WORD( "Checking the disc image" ), WORD( "Unpacking" ), WORD( "Building the game" ), WORD( "Trying out the game" ),
+        WORD( "Putting the game in its place" )
     };
 
     return names[stage];

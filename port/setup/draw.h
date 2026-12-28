@@ -14,6 +14,9 @@ void    Draw_Line( float x1, float y1, float x2, float y2, float thick, int colo
 void    Draw_Ring( float x, float y, float radius, float thick, int colour );                          // thick 0: a disc
 void    Draw_Shade( int colour, int percent );                              // over all there is
 
+// For who wants to know whether all has its place (rehearse.c): each line of text that is drawn, how it begins, and whether it was too long. text NULL: something lies over all before it.
+void    Draw_Watch( void (*line)( float x, float y, float w, float h, const char *text, int isCut ) );
+
 // y is the top of a line of size * LINE_HIGH
 #define LINE_HIGH   1.4f
 float   Draw_Text( float x, float y, float size, int colour, const char *text );                       // gives where it ends

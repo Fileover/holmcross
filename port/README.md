@@ -667,7 +667,7 @@ for zig's clang lays out the wasm in another way than wasi-sdk's.
     env -u SSH_CONNECTION -u SSH_CLIENT -u SSH_TTY open "Holmcross Setup.app"             # a Mac, over ssh
 
 `setup.sh` builds the game where there is nothing but Setup, in a folder with a space and Chinese letters, and then everything that can go wrong: no such disc, a CUE, another size, another checksum, a folder that is closed, too long, on a disk with too little
-room or that lets no program start, a damaged download, Ctrl+C, a second Setup, Setup killed, an older game, a disk that becomes full while it builds, a picture that differs, a file that does not compile; the disc image that is not where it was; and the pages by a script (`--script`, `rehearse.c`), drawn into memory. `SHOTS=FOLDER` keeps pictures of them. `setup_window.py` has a player with only a
+room or that lets no program start, a damaged download, Ctrl+C, a second Setup, Setup killed, an older game, a disk that becomes full while it builds, a picture that differs, a file that does not compile; the disc image that is not where it was; and the pages by a script (`--script`, `rehearse.c`), drawn into memory. `SHOTS=FOLDER` keeps pictures of them. On each page every text has to have its place, in all five languages (`words`; the script's command `fits`): none is cut, over another one, or out of its button. `setup_window.py` has a player with only a
 controller, from the first page to the game that runs, one with only the keyboard and one with only a mouse. `setup_remove.py`, which `setup.sh` runs too, makes game folders of its own and some 150 lists that are damaged or
 reach for somebody else's file, and compares every file before and after; it needs no disc and some seconds. `setup.ps1` does the same as `setup.sh` on
 a real Windows, with a removal of its own, without what would need a disk of its own (too little room and a disk that becomes full were tried by hand with the Windows Setup in Wine).
@@ -2455,10 +2455,14 @@ screen, messages, and the boxes that say why the game cannot start. With both di
 - **Room.** A help of two lines is one text in the files, and the port breaks it between words. `ownwords.py files` counts every text against its room.
 - **Asked for by nobody yet:** a setting for a language of the port's words other than the disc's.
 
-**Setup and the app for Android** still speak English. They could use the same files: `source.tar.xz` has them, and Setup's C can take `port/tools/words.c` for its own ones. Setup's window has all letters, so it would keep the UTF-8 instead of the codes. For the app the build can write
-`res/values-fr/strings.xml` and so on from files of the same form, and Android picks the language itself. What Setup and the app say is best kept in files of its own (`port/words/setup-french.txt`), for it needs no room in letters and goes by the system's language, as the boxes do.
+**Setup and the app for Android** have files of their own of the same form, `port/words/setup-*.txt`, one for each language and for both of them, since much of it is the same there. No disc has been chosen when they begin, so they go by the system's language: what Windows'
+menus are in, the first of the list on a Mac, the usual variables on Linux (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`), and in the app what Android says, which since Android 13 can be another one for this app alone. Any other language is English, and so is a text that a file lacks.
+- `Word( "Cancel" )` in `port/setup/` (`words.h`), with `WORD( ... )` around what lies in a table; `Words.of( "Close" )` in the app; `say` in `add-to-steam.sh`, which only Setup translates. A text is a whole one: what has a reason or a name in it has a `%s` there.
+- `make-setup.sh` makes C of the files (`wasmtool setupwords`), in UTF-8, for Setup's window has all letters; `make-apk.sh` puts them into the app as they are.
+- English stay: the log and all that Setup writes into files, for they are for us and for Setup itself, and the READMEs in the downloads. The game that both build speaks the language of its disc.
+- `holmcross-setup --language=german` is for tests, with a window as well.
 
-`port/tests/ownwords.py` tests all this.
+`port/tests/ownwords.py` tests all this for the game, `setup_words.py`, `setup.py` (`words`) and `android_app.py` for Setup and the app.
 
 ## Maps for the player
 
@@ -2890,6 +2894,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `wasm.py` | the 64-bit program against the 32-bit one, to the last bit: the start, films, a walk, 3 x and 16:9 in half a minute; with `map_`, `save_` and `battle_` every entrance, every save and all battles (image `wildarms-wasm`, after `make -C port zeroes`); see "64 bits" |
 | `sound.py` | the sound, measured, in half a minute; its scripts are `commonsound`, `mapsound`, `tune`, `xa`, `loop`, `listen`, `menusound` |
 | `windows.py` | the program for Windows against the one for Linux, to the last bit: films, maps, menus, a save, battles, and what the port puts into the game's pictures (the quick way into a battle, "Controller Config.", the map of the world). It says what to copy to a PC; `windows.py wine DIR` does it all here, with Wine, in a minute and a half: run that one after every change of the layout. `windows.py 64` does it with the 64-bit programs |
+| `setup_words.py` | the words of Setup and of the app for Android in four languages, against the source: every text in every file, the same signs, in its room. Needs only Python |
 | `setup.sh`, `setup.py`, `setup_window.py`, `setup.ps1` | Setup: its window, a build in a bare container and on a real Windows, all that can go wrong, the checksums of its pictures, and what is in the downloads ("Setup") |
 | `battles.py` | every action of a battle, every state, every group of monsters; see below |
 | `rudy.play` | a new game with Rudy along the story: the mayor, the scene in his house, the world map, Berry Cave |
@@ -2971,7 +2976,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
 - `port/stb/`: stb_vorbis, which reads Ogg Vorbis, not ours and unchanged as well (`PORT.txt`).
 - `port/sys/windows/`: what Windows does differently; see "For Windows". The icon, there and on every other system, is drawn by `port/tools/makeicon.py`: the name cut into sandstone, in the manner of the game's title (user, 2026-12-26). Letters and stone are our own, nothing of the game's picture is in it. Below 48 dots it is the first letter alone.
 - `port/wasm/`, `port/wasm.mk`: the 64-bit program; `inside/` is compiled for wasm like the rest of the port, `outside/` is what stands around the block; see "64 bits".
-- `port/words/`: the port's own words in French, German, Italian and Spanish, for everybody to correct ("The port's own words"; `port/sys/portwords.c`, `port/include/portwords.h`, `port/tools/words.c`).
+- `port/words/`: the port's own words in French, German, Italian and Spanish, and those of Setup and the app for Android (`setup-*.txt`), for everybody to correct ("The port's own words"; `port/sys/portwords.c`, `port/include/portwords.h`, `port/tools/words.c`).
 - `port/tests/`: what the players do, and the scripts that run them.
 - `port/media/`: the pictures and films that show the port to people ("Pictures and films to show the port").
 - `port/tools/`: `modtool`, which makes the names, the addresses and the function table; `wasmtool`, the same for the 64-bit program (`symbols.c`: how both read `port/names.txt`; `makenames.c` writes that list); `compare.py`, for pictures and

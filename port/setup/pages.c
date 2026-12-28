@@ -12,6 +12,7 @@
 #include "installed.h"
 #include "pages.h"
 #include "ui.h"
+#include "words.h"
 
 #define MOST_PLACES     20
 #define MOST_ENTRIES    5000
@@ -67,7 +68,7 @@ static struct {                                 // PAGE_WORK and after it
     build_t     *build;
     progress_t  progress;
     order_t     order;
-    char        title[100];
+    char        title[160];
     lock_t      *lock;                          // over the next two
     making_t    making;
     char        said[1000];
@@ -107,8 +108,10 @@ static float Wide( void )
 
 static void Title( const char *title, const char *below )
 {
+    int isLong = Draw_Width( 16, below ) > Wide();          // in another language than English: then it takes two lines, smaller ones
+
     Draw_Text( Left(), 24, 30, INK, title );
-    Draw_Text( Left(), 68, 16, INK_PALE, below );
+    Draw_Lines( Left(), isLong ? 62 : 68, Wide(), isLong ? 14 : 16, INK_PALE, below );
 }
 
 static void DrawPath( float x, float y, float w, float size, int colour, const char *path )
@@ -131,6 +134,14 @@ static int FootButton( int id, const char *text, button_t kind )
     id = Ui_Button( id, footRight, now.h - 88, wide, 46, text, kind );
     footRight -= 14;
     return id;
+}
+
+// Of a button that has its place on a page: as wide as "usual", or as its words want.
+static float ButtonWide( const char *text, float usual )
+{
+    float wide = Draw_Width( 18, text ) + 30;
+
+    return wide > usual ? wide : usual;
 }
 
 static void Hints( const char *back, const char *extra )
@@ -241,7 +252,7 @@ static int CompareGames( void )
 static void StartBuild( int isAsked )
 {
     if ( !now.hasDisc ) {
-        Message( "Please choose the disc image first: the .bin file of your own disc of Wild Arms, the American release or a European one.", ID_DISC );
+        Message( Word( "Please choose the disc image first: the .bin file of your own disc of Wild Arms, the American release or a European one." ), ID_DISC );
         return;
     }
     if ( *now.folderWrong ) {
@@ -263,14 +274,15 @@ static void StartBuild( int isAsked )
 
 static int DrawHome( void )
 {
-    float   left = Left(), wide = Wide(), room = wide - 40 - 160;
-    char    text[400];
-    int     moves = 0, mayFind = 0;
+    const char  *choose = Word( "Choose..." ), *find = Word( "Find it" );
+    float       left = Left(), wide = Wide(), chooseWide = ButtonWide( choose, 140 ), findWide = ButtonWide( find, 130 ), room = wide - 40 - 20 - chooseWide;
+    char        text[600];
+    int         moves = 0, mayFind = 0;
 
-    snprintf( text, sizeof( text ), "Builds Holmcross %s, a native port of Wild Arms, on this computer, out of your own disc.", now.version );
+    snprintf( text, sizeof( text ), Word( "Builds Holmcross %s, a native port of Wild Arms, on this computer, out of your own disc." ), now.version );
     Title( "Holmcross Setup", text );
 
-    Card( 104, "Disc image" );
+    Card( 104, Word( "Disc image" ) );
     if ( !now.hasDisc ) {
         Find_Look( &found );
         if ( *found.disc ) {
@@ -280,26 +292,26 @@ static int DrawHome( void )
                 Ui_Focus( ID_BUILD );
             }
         } else if ( found.runs ) {
-            Draw_Text( left + 20, 104 + 32, 18, INK, "Looking for it in the usual places..." );
+            Draw_Text( left + 20, 104 + 32, 18, INK, Word( "Looking for it in the usual places..." ) );
             moves = 1;
         } else if ( found.left ) {
             mayFind = 1;
-            Draw_Text( left + 20, 104 + 32, 18, INK, "Where is it?" );
+            Draw_Text( left + 20, 104 + 32, 18, INK, Word( "Where is it?" ) );
         } else {
-            Draw_Text( left + 20, 104 + 32, 18, INK_RED, "Not found in the usual places: please choose it." );
+            Draw_Text( left + 20, 104 + 32, 18, INK_RED, Word( "Not found in the usual places: please choose it." ) );
         }
         if ( mayFind ) {
-            Draw_Lines( left + 20, 104 + 62, room - 144, 14, INK_PALE, "\"Find it\" looks in Downloads and on drives. The system asks you then whether Setup may." );
+            Draw_Lines( left + 20, 104 + 62, room - 14 - findWide, 14, INK_PALE, Word( "\"Find it\" looks in Downloads and on drives. The system asks you then whether Setup may." ) );
         } else if ( !now.hasDisc ) {
-            Draw_Lines( left + 20, 104 + 64, room, 14, INK_PALE, "It is the .bin file of your own disc: the American release, 637,163,856 bytes, or a European one." );
+            Draw_Lines( left + 20, 104 + 64, room, 14, INK_PALE, Word( "It is the .bin file of your own disc: the American release, 637,163,856 bytes, or a European one." ) );
         }
     }
     if ( now.hasDisc ) {
         DrawPath( left + 20, 104 + 32, room, 18, INK, now.disc );
-        Draw_Text( left + 20, 104 + 64, 14, INK_PALE, now.isFound ? "Found by itself. It looks right; the rest is checked before anything is built."
-                                                                  : "It looks right; the rest is checked before anything is built." );
+        Draw_Lines( left + 20, 104 + 64, room, 14, INK_PALE, now.isFound ? Word( "Found by itself. It looks right; the rest is checked before anything is built." )
+                                                                         : Word( "It looks right; the rest is checked before anything is built." ) );
     }
-    if ( Ui_Button( ID_DISC, left + wide - 160, 104 + 33, 140, 46, "Choose...", BUTTON_PLAIN ) ) {
+    if ( Ui_Button( ID_DISC, left + wide - 20 - chooseWide, 104 + 33, chooseWide, 46, choose, BUTTON_PLAIN ) ) {
         OpenBrowse( 0 );
     }
     if ( mayFind ) {
@@ -307,54 +319,58 @@ static int DrawHome( void )
             Ui_Focus( ID_FIND );
             now.wasOffered = 1;                             // only the first time: from there the player goes where they want
         }
-        if ( Ui_Button( ID_FIND, left + wide - 160 - 144, 104 + 33, 130, 46, "Find it", BUTTON_PLAIN ) ) {
+        if ( Ui_Button( ID_FIND, left + wide - 20 - chooseWide - 14 - findWide, 104 + 33, findWide, 46, find, BUTTON_PLAIN ) ) {
             Find_Start( now.beside, now.game, 1 );
             Ui_Focus( ID_DISC );
             moves = 1;
         }
     }
 
-    Card( 228, "Folder for the game" );
+    Card( 228, Word( "Folder for the game" ) );
     DrawPath( left + 20, 228 + 32, room, 18, *now.folderWrong ? INK_RED : INK, now.game );
     if ( *now.folderWrong ) {
-        Draw_Text( left + 20, 228 + 64, 14, INK_RED, "This folder belongs to the system. Please choose one of your own." );
+        Draw_Lines( left + 20, 228 + 64, room, 14, INK_RED, Word( "This folder belongs to the system. Please choose one of your own." ) );
     } else if ( now.there.isThere ) {
-        int by = CompareGames();
+        int     by = CompareGames();
+        char    name[sizeof( now.there.version ) + 12];
 
-        snprintf( text, sizeof( text ), "Holmcross%s%s is there already%s. Saves, settings and what else is in the folder stay as they are.", *now.there.version ? " " : "",
-                  now.there.version, by < 0 ? ", an older one" : by > 0 ? ", and it is newer than this" : ", the same version: \"Repair\" builds it anew" );
+        snprintf( name, sizeof( name ), "Holmcross%s%s", *now.there.version ? " " : "", now.there.version );
+        snprintf( text, sizeof( text ), by < 0 ? Word( "%s is there already, an older one. Saves, settings and what else is in the folder stay as they are." ) : by > 0 ?
+                  Word( "%s is there already, and it is newer than this. Saves, settings and what else is in the folder stay as they are." ) :
+                  Word( "%s is there already, the same version: \"Repair\" builds it anew. Saves, settings and what else is in the folder stay as they are." ), name );
         Draw_Lines( left + 20, 228 + 62, room, 14, by > 0 ? INK_RED : INK_PALE, text );
     } else {
-        snprintf( text, sizeof( text ), "It takes 1 GB for some minutes, and 10 MB afterwards%s.", now.copyDisc ? ", and 608 MB for the disc image" : "" );
+        snprintf( text, sizeof( text ), "%s ", now.copyDisc ? Word( "It takes 1 GB for some minutes, and 10 MB afterwards, and 608 MB for the disc image." )
+                                                            : Word( "It takes 1 GB for some minutes, and 10 MB afterwards." ) );
         if ( now.freeBytes >= 0 ) {
-            snprintf( text + strlen( text ), sizeof( text ) - strlen( text ), " %.0f GB are free there.", now.freeBytes / 1e9 );
+            snprintf( text + strlen( text ), sizeof( text ) - strlen( text ), Word( "%.0f GB are free there." ), now.freeBytes / 1e9 );
         }
-        Draw_Text( left + 20, 228 + 64, 14, INK_PALE, text );
+        Draw_Lines( left + 20, 228 + 64, room, 14, INK_PALE, text );
     }
-    if ( Ui_Button( ID_GAME, left + wide - 160, 228 + 33, 140, 46, "Choose...", BUTTON_PLAIN ) ) {
+    if ( Ui_Button( ID_GAME, left + wide - 20 - chooseWide, 228 + 33, chooseWide, 46, choose, BUTTON_PLAIN ) ) {
         OpenBrowse( 1 );
     }
 
-    Card( 352, "Afterwards the game reads the disc image" );
+    Card( 352, Word( "Afterwards the game reads the disc image" ) );
     if ( IsDiscInside() ) {
-        Draw_Text( left + 20, 352 + 46, 18, INK, "from the game's folder, where it is already." );
+        Draw_Text( left + 20, 352 + 46, 18, INK, Word( "from the game's folder, where it is already." ) );
     } else {
-        if ( Ui_Button( ID_LEAVE, left + 14, 352 + 34, wide - 28, 34, "from where it lies now. It has to stay there", now.copyDisc ? BUTTON_CHOICE : BUTTON_CHOSEN ) ) {
+        if ( Ui_Button( ID_LEAVE, left + 14, 352 + 34, wide - 28, 34, Word( "from where it lies now. It has to stay there" ), now.copyDisc ? BUTTON_CHOICE : BUTTON_CHOSEN ) ) {
             now.copyDisc = 0;
         }
-        if ( Ui_Button( ID_COPY, left + 14, 352 + 70, wide - 28, 34, "from a copy in the game's folder, which takes 608 MB", now.copyDisc ? BUTTON_CHOSEN : BUTTON_CHOICE ) ) {
+        if ( Ui_Button( ID_COPY, left + 14, 352 + 70, wide - 28, 34, Word( "from a copy in the game's folder, which takes 608 MB" ), now.copyDisc ? BUTTON_CHOSEN : BUTTON_CHOICE ) ) {
             now.copyDisc = 1;
         }
     }
 
     footRight = left + wide;
-    if ( FootButton( ID_BUILD, !now.there.isThere ? "Build the game" : CompareGames() < 0 ? "Update" : CompareGames() ? "Replace it" : "Repair", BUTTON_MAIN ) ) {
+    if ( FootButton( ID_BUILD, !now.there.isThere ? Word( "Build the game" ) : CompareGames() < 0 ? Word( "Update" ) : CompareGames() ? Word( "Replace it" ) : Word( "Repair" ), BUTTON_MAIN ) ) {
         StartBuild( 0 );
     }
-    if ( FootButton( ID_QUIT, "Quit", BUTTON_PLAIN ) ) {
+    if ( FootButton( ID_QUIT, Word( "Quit" ), BUTTON_PLAIN ) ) {
         now.isOver = 1;
     }
-    if ( now.there.isThere && FootButton( ID_REMOVE, "Remove...", BUTTON_PLAIN ) ) {
+    if ( now.there.isThere && FootButton( ID_REMOVE, Word( "Remove..." ), BUTTON_PLAIN ) ) {
         OpenRemove();
         return 1;
     }
@@ -527,7 +543,7 @@ static void DrawEntry( int i, float x, float y, float w, int isOn )
         Draw_Line( x + 23, y + 32, x + 23, y + 13, 2.5f, INK_PALE );
         Draw_Line( x + 16, y + 20, x + 23, y + 13, 2.5f, INK_PALE );
         Draw_Line( x + 30, y + 20, x + 23, y + 13, 2.5f, INK_PALE );
-        snprintf( text, sizeof( text ), "Up to %.80s", IsTop( above ) ? above : strrchr( above, '/' ) + 1 );
+        snprintf( text, sizeof( text ), Word( "Up to %.80s" ), IsTop( above ) ? above : strrchr( above, '/' ) + 1 );
         DrawPath( x + 46, y + 10, w - 60, 17, INK_PALE, text );
         return;
     }
@@ -540,7 +556,7 @@ static void DrawEntry( int i, float x, float y, float w, int isOn )
         Draw_Ring( x + 23, y + 22, 3.5f, 0, PAPER_WHITE );
         *text = 0;
         if ( entry->size >= 1000000 ) {
-            snprintf( text, sizeof( text ), "%.0f MB%s", entry->size / 1e6, isIt ? ", the right size" : "" );
+            snprintf( text, sizeof( text ), isIt ? Word( "%.0f MB, the right size" ) : Word( "%.0f MB" ), entry->size / 1e6 );
         }
         wide = Draw_Width( 15, text ) + 16;
         Draw_Text( x + w - wide + 4, y + 11, 15, isIt ? INK_GREEN : INK_PALE, text );
@@ -554,7 +570,7 @@ static int DrawBrowse( void )
     char    path[PATH_MOST];
     int     i, got;
 
-    Title( browse.forFolder ? "Where the game goes" : "Choose the disc image", "" );
+    Title( browse.forFolder ? Word( "Where the game goes" ) : Word( "Choose the disc image" ), "" );
     DrawPath( left, 66, wide, 16, INK_PALE, browse.folder );
 
     for ( i = 0; i < browse.placeCount && ( i + 1 ) * 40 <= high; i++ ) {
@@ -570,8 +586,8 @@ static int DrawBrowse( void )
     }
     got = Ui_List( ID_ENTRIES, &browse.list, left + side + 16, top, wide - side - 16, high, browse.count, DrawEntry );
     if ( browse.count <= 1 ) {
-        Draw_Lines( left + side + 40, top + 64, wide - side - 60, 16, INK_PALE, browse.isClosed ? "The system does not let Setup look into this folder." :
-                    browse.forFolder ? "There are no folders in this one." : "There are no folders and no disc images in this one." );
+        Draw_Lines( left + side + 40, top + 64, wide - side - 60, 16, INK_PALE, browse.isClosed ? Word( "The system does not let Setup look into this folder." ) :
+                    browse.forFolder ? Word( "There are no folders in this one." ) : Word( "There are no folders and no disc images in this one." ) );
     }
     if ( got >= 0 ) {
         const entry_t *entry = &browse.entries[got];
@@ -595,9 +611,9 @@ static int DrawBrowse( void )
         int isChosen;
 
         GameFolderIn( browse.folder, path );
-        isChosen = FootButton( ID_USE, "Put it here", BUTTON_MAIN ) || Ui_Extra();
-        Draw_Text( left, now.h - 88, 14, INK_PALE, "The game's own folder will be:" );
-        DrawPath( left, now.h - 67, footRight - left - 134, 17, INK, path );
+        isChosen = FootButton( ID_USE, Word( "Put it here" ), BUTTON_MAIN ) || Ui_Extra();
+        Draw_Text( left, now.h - 88, 14, INK_PALE, Word( "The game's own folder will be:" ) );
+        DrawPath( left, now.h - 67, footRight - left - Ui_ButtonWidth( Word( "Cancel" ) ) - 14, 17, INK, path );
         if ( isChosen ) {
             char message[1000];
 
@@ -610,10 +626,10 @@ static int DrawBrowse( void )
             return 1;
         }
     } else {
-        Draw_Text( left, now.h - 72, 14, INK_PALE, "The .bin file, or the .cue that belongs to it." );
+        Draw_Text( left, now.h - 72, 14, INK_PALE, Word( "The .bin file, or the .cue that belongs to it." ) );
     }
-    Hints( "Back", browse.forFolder ? "Put it here" : NULL );
-    if ( FootButton( ID_CANCEL, "Cancel", BUTTON_PLAIN ) ) {
+    Hints( Word( "Back" ), browse.forFolder ? Word( "Put it here" ) : NULL );
+    if ( FootButton( ID_CANCEL, Word( "Cancel" ), BUTTON_PLAIN ) ) {
         CloseBrowse( browse.forFolder ? ID_GAME : ID_DISC );
         return 1;
     }
@@ -668,7 +684,7 @@ static int DrawWork( void )
         }
         return 1;
     }
-    Title( "Building Holmcross", "This takes some minutes. You can use the computer for something else meanwhile." );
+    Title( Word( "Building Holmcross" ), Word( "This takes some minutes. You can use the computer for something else meanwhile." ) );
     Draw_Box( left, y - 12, wide, 6 * 38 + 24, 8, PAPER_WHITE );
     Draw_Frame( left, y - 12, wide, 6 * 38 + 24, 8, 1, EDGE );
     for ( i = 0; i <= STAGE_PLACE; i++, y += 38 ) {
@@ -679,9 +695,9 @@ static int DrawWork( void )
         } else {
             Draw_Ring( left + 31, y + 19, isNow ? 7 : 4, isNow ? 3 : 0, isNow ? BLUE : 0xAFB8C1 );
         }
-        Draw_Text( left + 56, y + 6, 18, i <= (int)at->stage ? INK : INK_PALE, Build_StageName( i ) );
+        Draw_Text( left + 56, y + 6, 18, i <= (int)at->stage ? INK : INK_PALE, Word( Build_StageName( i ) ) );
         if ( isNow && at->total ) {
-            snprintf( text, sizeof( text ), i == STAGE_BUILD ? "%d of %d files" : i == STAGE_TEST ? "%d of %d pictures" : "%d of %d MB", at->done, at->total );
+            snprintf( text, sizeof( text ), i == STAGE_BUILD ? Word( "%d of %d files" ) : i == STAGE_TEST ? Word( "%d of %d pictures" ) : Word( "%d of %d MB" ), at->done, at->total );
             Draw_Text( left + wide - 20 - Draw_Width( 16, text ), y + 7, 16, INK_PALE, text );
         }
     }
@@ -697,12 +713,12 @@ static int DrawWork( void )
 
     footRight = left + wide;
     if ( now.isAsking == ASK_STOPPING ) {
-        Draw_Text( left, now.h - 72, 16, INK, "Stopping..." );
-    } else if ( FootButton( ID_STOP, "Stop", BUTTON_PLAIN ) || Ui_Back() ) {
+        Draw_Text( left, now.h - 72, 16, INK, Word( "Stopping..." ) );
+    } else if ( FootButton( ID_STOP, Word( "Stop" ), BUTTON_PLAIN ) || Ui_Back() ) {
         now.isAsking = ASK_STOP;
         Ui_Focus( ID_GO_ON );
     }
-    Hints( "Stop", NULL );
+    Hints( Word( "Stop" ), NULL );
     return 1;
 }
 
@@ -733,36 +749,34 @@ static int DrawDone( void )
     System_Unlock( work.lock );
 
     if ( minutes ) {
-        snprintf( text, sizeof( text ), "Built and tried out in %d minute%s and %d seconds.", minutes, minutes == 1 ? "" : "s", (int)work.progress.seconds % 60 );
+        snprintf( text, sizeof( text ), Word( "Built and tried out in %d:%02d minutes." ), minutes, (int)work.progress.seconds % 60 );
     } else {
-        snprintf( text, sizeof( text ), "Built and tried out in %d seconds.", (int)work.progress.seconds );
+        snprintf( text, sizeof( text ), Word( "Built and tried out in %d seconds." ), (int)work.progress.seconds );
     }
-    Title( "Holmcross is ready", text );
-    Draw_Text( left, y, 14, INK_PALE, "The game is in" );
+    Title( Word( "Holmcross is ready" ), text );
+    Draw_Text( left, y, 14, INK_PALE, Word( "The game is in" ) );
     DrawPath( left, y + 20, wide, 18, INK, now.game );
     y += 62;
-    Draw_Text( left, y, 14, INK_PALE, "It reads the disc image from" );
+    Draw_Text( left, y, 14, INK_PALE, Word( "It reads the disc image from" ) );
     if ( work.order.copyDisc ) {
-        y += Draw_Lines( left, y + 20, wide, 18, INK, "its own folder, where the copy is." ) + 34;
+        y += Draw_Lines( left, y + 20, wide, 18, INK, Word( "its own folder, where the copy is." ) ) + 34;
     } else {
         DrawPath( left, y + 20, wide, 18, INK, now.disc );
-        Draw_Text( left, y + 46, 14, INK_PALE, "Leave it there. When you move it, start Setup again and choose it at its new place." );
-        y += 84;
+        y += Draw_Lines( left, y + 46, wide, 14, INK_PALE, Word( "Leave it there. When you move it, start Setup again and choose it at its new place." ) ) + 64;
     }
-    Draw_Lines( left, y, wide, 16, INK_PALE, "In the game, press both sticks together, or F1, for the settings. Setup can be deleted now, or kept for the next time." );
-    y += 62;
+    y += Draw_Lines( left, y, wide, 16, INK_PALE, Word( "In the game, press both sticks together, or F1, for the settings. Setup can be deleted now, or kept for the next time." ) ) + 17;
     if ( making == ENTRY_RUNS ) {
-        Draw_Text( left, y, 17, INK, "One moment..." );
+        Draw_Text( left, y, 17, INK, Word( "One moment..." ) );
     } else if ( *said ) {
         Draw_Lines( left, y, wide, 17, INK, said );
     }
 
     footRight = left + wide;
-    if ( FootButton( ID_PLAY, "Play", BUTTON_MAIN ) ) {
+    if ( FootButton( ID_PLAY, Word( "Play" ), BUTTON_MAIN ) ) {
         if ( Desktop_Play( now.game ) ) {
             now.isOver = 1;
         } else {
-            Message( "The game does not start. Please start it yourself, in its folder.", ID_SHOW );
+            Message( Word( "The game does not start. Please start it yourself, in its folder." ), ID_SHOW );
         }
     }
     if ( entry && FootButton( ID_ENTRY, entry, BUTTON_PLAIN ) && making != ENTRY_RUNS ) {
@@ -771,10 +785,10 @@ static int DrawDone( void )
             work.making = ENTRY_NOT;
         }
     }
-    if ( FootButton( ID_SHOW, "Show the folder", BUTTON_PLAIN ) ) {
+    if ( FootButton( ID_SHOW, Word( "Show the folder" ), BUTTON_PLAIN ) ) {
         Desktop_ShowFolder( now.game );
     }
-    if ( FootButton( ID_CLOSE, "Close", BUTTON_PLAIN ) ) {
+    if ( FootButton( ID_CLOSE, Word( "Close" ), BUTTON_PLAIN ) ) {
         now.isOver = 1;
     }
     if ( Ui_Back() ) {
@@ -789,25 +803,25 @@ static int DrawFailed( void )
     float   left = Left(), wide = Wide(), y = 116;
     char    folder[PATH_MOST];
 
-    Title( "That did not work", now.there.isThere ? "The game that was there is as it was." : "Nothing of the game has been put in its folder." );
+    Title( Word( "That did not work" ), now.there.isThere ? Word( "The game that was there is as it was." ) : Word( "Nothing of the game has been put in its folder." ) );
     y += Draw_Lines( left, y, wide, 17, INK, now.failed ) + 24;
     if ( *work.progress.log && !strstr( work.progress.message, work.progress.log ) ) {
-        Draw_Text( left, y, 14, INK_PALE, "What was done is in this file. The names of your folders are not in it, so you can send it when you ask for help:" );
-        DrawPath( left, y + 22, wide, 16, INK, work.progress.log );
+        y += Draw_Lines( left, y, wide, 14, INK_PALE, Word( "What was done is in this file. The names of your folders are not in it, so you can send it when you ask for help:" ) );
+        DrawPath( left, y + 2, wide, 16, INK, work.progress.log );
     }
     footRight = left + wide;
-    if ( FootButton( ID_BACK, "Back", BUTTON_MAIN ) || Ui_Back() ) {
+    if ( FootButton( ID_BACK, Word( "Back" ), BUTTON_MAIN ) || Ui_Back() ) {
         GoTo( PAGE_HOME, ID_BUILD );
         return 1;
     }
-    if ( *work.progress.log && FootButton( ID_SHOW, "Show the file", BUTTON_PLAIN ) ) {
+    if ( *work.progress.log && FootButton( ID_SHOW, Word( "Show the file" ), BUTTON_PLAIN ) ) {
         FolderAbove( work.progress.log, folder );
         Desktop_ShowFolder( folder );
     }
-    if ( FootButton( ID_QUIT, "Quit", BUTTON_PLAIN ) ) {
+    if ( FootButton( ID_QUIT, Word( "Quit" ), BUTTON_PLAIN ) ) {
         now.isOver = 1;
     }
-    Hints( "Back", NULL );
+    Hints( Word( "Back" ), NULL );
     return 0;
 }
 
@@ -830,47 +844,51 @@ static void DrawStaying( float y )
     char text[600];
 
     if ( removal.plan.others ) {
-        snprintf( text, sizeof( text ), "%s%s: not from Setup, or changed since. So the folder stays too.", removal.plan.otherNames, removal.plan.others > 4 ? ", ..." : "" );
-        y = Point( y, "Other files in the folder", text, 0 );
+        snprintf( text, sizeof( text ), "%s%s: ", removal.plan.otherNames, removal.plan.others > 4 ? ", ..." : "" );
+        snprintf( text + strlen( text ), sizeof( text ) - strlen( text ), "%s", Word( "not from Setup, or changed since. So the folder stays too." ) );
+        y = Point( y, Word( "Other files in the folder" ), text, 0 );
     }
-    y = Point( y, "Saves, save states, settings and mods", removal.data, 1 );
+    y = Point( y, Word( "Saves, save states, settings and mods" ), removal.data, 1 );
 }
 
 static int DrawRemove( void )
 {
     float           left = Left(), wide = Wide(), y = 104, high = 134;
     const plan_t    *plan = &removal.plan;
+    const char      *steam = Word( "If you have added the game to Steam, take it out there yourself: in its menu, Manage, Remove non-Steam game from your library." );
+    float           bottom = now.h - 106.4f - Draw_Lines( 0, 0, wide, 14, -1, steam );
     char            text[600], why[PATH_MOST + 1000];
 
-    Title( "Remove Holmcross", "Only what Setup has put there goes, by the list that it has written." );
+    Title( Word( "Remove Holmcross" ), Word( "Only what Setup has put there goes, by the list that it has written." ) );
 
     Draw_Box( left, y, wide, high, 8, PAPER_WHITE );
     Draw_Frame( left, y, wide, high, 8, 1, EDGE );
-    Draw_Text( left + 20, y + 10, 17, INK_RED, "This goes" );
-    snprintf( text, sizeof( text ), "The game, version %s: %d files, %.0f MB%s%s", plan->version, plan->files, plan->bytes / 1e6 + 0.5, *plan->entry ? ". " : "", plan->entry );
+    Draw_Text( left + 20, y + 10, 17, INK_RED, Word( "This goes" ) );
+    snprintf( text, sizeof( text ), Word( "The game, version %s: %d files, %.0f MB" ), plan->version, plan->files, plan->bytes / 1e6 + 0.5 );
+    snprintf( text + strlen( text ), sizeof( text ) - strlen( text ), "%s%s", *plan->entry ? ". " : "", plan->entry );
     y = Point( y + 38, text, removal.game, 1 );
     if ( plan->hasDiscCopy ) {
-        if ( Ui_Button( ID_TICK, left + 9, y - 2, wide - 28, 34, "and the copy of the disc image that Setup has made there, 608 MB", removal.withDisc ? BUTTON_TICKED : BUTTON_TICK ) ) {
+        if ( Ui_Button( ID_TICK, left + 9, y - 2, wide - 28, 34, Word( "and the copy of the disc image that Setup has made there, 608 MB" ), removal.withDisc ? BUTTON_TICKED : BUTTON_TICK ) ) {
             removal.withDisc = !removal.withDisc;
         }
     } else {
-        Draw_Text( left + 20, y + 4, 14, INK_PALE, "Your disc image is not touched." );
+        Draw_Text( left + 20, y + 4, 14, INK_PALE, Word( "Your disc image is not touched." ) );
     }
 
     y = 104 + high + 14;
-    high = now.h - 100 - y - 26;
+    high = bottom - y;
     Draw_Box( left, y, wide, high, 8, PAPER_WHITE );
     Draw_Frame( left, y, wide, high, 8, 1, EDGE );
-    Draw_Text( left + 20, y + 10, 17, INK_GREEN, "This stays" );
+    Draw_Text( left + 20, y + 10, 17, INK_GREEN, Word( "This stays" ) );
     DrawStaying( y + 38 );
-    Draw_Text( left, now.h - 118, 14, INK_PALE, "If you have added the game to Steam, take it out there yourself: in its menu, Manage, Remove non-Steam game from your library." );
+    Draw_Lines( left, bottom + 8, wide, 14, INK_PALE, steam );
 
     footRight = left + wide;
-    if ( FootButton( ID_NO, "Cancel", BUTTON_MAIN ) || Ui_Back() ) {
+    if ( FootButton( ID_NO, Word( "Cancel" ), BUTTON_MAIN ) || Ui_Back() ) {
         GoTo( PAGE_HOME, ID_BUILD );
         return 1;
     }
-    if ( FootButton( ID_YES, "Remove", BUTTON_PLAIN ) ) {
+    if ( FootButton( ID_YES, Word( "Remove" ), BUTTON_PLAIN ) ) {
         if ( Installed_Remove( removal.game, removal.withDisc, &removal.isFolderLeft, why, sizeof( why ) ) ) {
             LookAtFolder();
             if ( IsDiscInside() && System_Look( now.disc, NULL ) == THERE_NOT ) {
@@ -884,7 +902,7 @@ static int DrawRemove( void )
         }
         return 1;
     }
-    Hints( "Back", NULL );
+    Hints( Word( "Back" ), NULL );
     return 0;
 }
 
@@ -892,21 +910,22 @@ static int DrawRemoved( void )
 {
     float left = Left(), y = 116;
 
-    Title( "Holmcross has been removed", "Setup itself is not installed: to be rid of it too, delete the folder that you have unpacked." );
+    Title( Word( "Holmcross has been removed" ), Word( "Setup itself is not installed: to be rid of it too, delete the folder that you have unpacked." ) );
     if ( removal.isFolderLeft ) {
-        y = Point( y, removal.plan.hasDiscCopy && !removal.withDisc ? "The folder is still there, with the copy of your disc image" : "The folder is still there, for something else is in it",
+        y = Point( y, removal.plan.hasDiscCopy && !removal.withDisc ? Word( "The folder is still there, with the copy of your disc image" ) :
+                   Word( "The folder is still there, for something else is in it" ),
                    removal.game, 1 );
     }
     DrawStaying( y );
     footRight = left + Wide();
-    if ( FootButton( ID_CLOSE, "Close", BUTTON_MAIN ) ) {
+    if ( FootButton( ID_CLOSE, Word( "Close" ), BUTTON_MAIN ) ) {
         now.isOver = 1;
     }
-    if ( FootButton( ID_BACK, "Back to the start", BUTTON_PLAIN ) || Ui_Back() ) {
+    if ( FootButton( ID_BACK, Word( "Back to the start" ), BUTTON_PLAIN ) || Ui_Back() ) {
         GoTo( PAGE_HOME, ID_BUILD );
         return 1;
     }
-    Hints( "Back", NULL );
+    Hints( Word( "Back" ), NULL );
     return 0;
 }
 
@@ -935,15 +954,19 @@ static void DrawMessage( void )
 
 static void DrawQuestion( void )
 {
-    float   x = ( now.w - 640 ) / 2, y = OpenBox( 190 );
+    const char  *text = now.there.isThere ? Word( "Stop building?\n\nWhat has been built so far is thrown away. The game that was there stays as it is." )
+                                          : Word( "Stop building?\n\nWhat has been built so far is thrown away." );
+    const char  *goOn = Word( "Go on" ), *stop = Word( "Stop it" );
+    float       x = ( now.w - 640 ) / 2, high = Draw_Lines( 0, 0, 640 - 56, 17, -1, text ), goWide = ButtonWide( goOn, 130 ), stopWide = ButtonWide( stop, 130 ), y;
 
-    Draw_Lines( x + 28, y + 24, 640 - 56, 17, INK, now.there.isThere ? "Stop building?\n\nWhat has been built so far is thrown away. The game that was there stays as it is."
-                                                               : "Stop building?\n\nWhat has been built so far is thrown away." );
-    if ( Ui_Button( ID_GO_ON, x + 640 - 28 - 130, y + 122, 130, 46, "Go on", BUTTON_MAIN ) || Ui_Back() ) {
+    high = high > 78 ? high : 78;
+    y = OpenBox( high + 112 );
+    Draw_Lines( x + 28, y + 24, 640 - 56, 17, INK, text );
+    if ( Ui_Button( ID_GO_ON, x + 640 - 28 - goWide, y + high + 44, goWide, 46, goOn, BUTTON_MAIN ) || Ui_Back() ) {
         now.isAsking = ASK_NOT;
         Ui_Focus( ID_STOP );
     }
-    if ( Ui_Button( ID_REALLY, x + 640 - 28 - 130 - 14 - 130, y + 122, 130, 46, "Stop it", BUTTON_PLAIN ) ) {
+    if ( Ui_Button( ID_REALLY, x + 640 - 28 - goWide - 14 - stopWide, y + high + 44, stopWide, 46, stop, BUTTON_PLAIN ) ) {
         now.isAsking = ASK_STOPPING;
         Build_Stop( work.build );
     }
@@ -951,19 +974,20 @@ static void DrawQuestion( void )
 
 static void DrawNewer( void )
 {
-    float   x = ( now.w - 640 ) / 2, high, y;
-    char    text[500];
+    const char  *cancel = Word( "Cancel" ), *put = Word( "Put it there" );
+    float       x = ( now.w - 640 ) / 2, noWide = ButtonWide( cancel, 130 ), putWide = ButtonWide( put, 200 ), high, y;
+    char        text[700];
 
-    snprintf( text, sizeof( text ), "Put the older one there?\n\nThe game in this folder is version %s, and this Setup builds version %s. Your saves stay, but save states and "
-              "settings of the newer one may be more than the older one can read.", now.there.version, now.version );
+    snprintf( text, sizeof( text ), Word( "Put the older one there?\n\nThe game in this folder is version %s, and this Setup builds version %s. Your saves stay, but save states and "
+              "settings of the newer one may be more than the older one can read." ), now.there.version, now.version );
     high = Draw_Lines( 0, 0, 640 - 56, 17, -1, text );
     y = OpenBox( high + 112 );
     Draw_Lines( x + 28, y + 24, 640 - 56, 17, INK, text );
-    if ( Ui_Button( ID_NO, x + 640 - 28 - 130, y + high + 44, 130, 46, "Cancel", BUTTON_MAIN ) || Ui_Back() ) {
+    if ( Ui_Button( ID_NO, x + 640 - 28 - noWide, y + high + 44, noWide, 46, cancel, BUTTON_MAIN ) || Ui_Back() ) {
         now.isAsking = ASK_NOT;
         Ui_Focus( ID_BUILD );
     }
-    if ( Ui_Button( ID_YES, x + 640 - 28 - 130 - 14 - 200, y + high + 44, 200, 46, "Put it there", BUTTON_PLAIN ) ) {
+    if ( Ui_Button( ID_YES, x + 640 - 28 - noWide - 14 - putWide, y + high + 44, putWide, 46, put, BUTTON_PLAIN ) ) {
         now.isAsking = ASK_NOT;
         StartBuild( 1 );
     }
@@ -1074,17 +1098,21 @@ void Pages_End( void )
 
 const char *Pages_Title( void )
 {
+    const char *page = now.page == PAGE_DONE ? Word( "Holmcross is ready" ) : now.page == PAGE_REMOVE ? Word( "Remove Holmcross" ) : now.page == PAGE_REMOVED ? Word( "Holmcross has been removed" ) :
+                       now.page == PAGE_FAILED ? Word( "That did not work" ) : now.page != PAGE_BROWSE ? NULL : browse.forFolder ? Word( "Where the game goes" ) : Word( "Choose the disc image" );
+
     if ( now.page == PAGE_WORK ) {
         const progress_t *at = &work.progress;
 
-        snprintf( work.title, sizeof( work.title ), "%s - Holmcross Setup", Build_StageName( at->stage ) );
         if ( at->stage == STAGE_BUILD && at->total ) {
             snprintf( work.title, sizeof( work.title ), "%d%% - Holmcross Setup", at->done * 100 / at->total );
+        } else {
+            snprintf( work.title, sizeof( work.title ), "%s - Holmcross Setup", Word( Build_StageName( at->stage ) ) );
         }
-        return work.title;
+    } else {
+        snprintf( work.title, sizeof( work.title ), "%s%sHolmcross Setup", page ? page : "", page ? " - " : "" );
     }
-    return now.page == PAGE_DONE ? "Holmcross is ready" : now.page == PAGE_REMOVE ? "Remove - Holmcross Setup" : now.page == PAGE_REMOVED ? "Removed - Holmcross Setup" : now.page == PAGE_FAILED ? "That did not work - Holmcross Setup" : now.page != PAGE_BROWSE ? "Holmcross Setup" :
-           browse.forFolder ? "Where the game goes - Holmcross Setup" : "Choose the disc image - Holmcross Setup";
+    return work.title;
 }
 
 const char *Pages_Name( void )

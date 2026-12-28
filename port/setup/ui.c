@@ -4,6 +4,7 @@
 #include "draw.h"
 #include "system.h"
 #include "ui.h"
+#include "words.h"
 
 #define MOST_SPOTS      100
 #define DRAG            10                      // so far a finger may slip and still mean what is under it
@@ -302,21 +303,21 @@ static float Hint( float x, float y, const char *key, const char *what )
 void Ui_Hints( float x, float y, const char *back, const char *extra )
 {
     static const char *const names[][4] = {
-        [DEVICE_KEYS] = { "Enter", "Esc", "F2", "Page Up, Page Down" }, [DEVICE_PAD] = { "A", "B", "X", "L1, R1" }, [DEVICE_PAD_SONY] = { "Cross", "Circle", "Square", "L1, R1" }
+        [DEVICE_KEYS] = { "Enter", "Esc", "F2", WORD( "Page Up, Page Down" ) }, [DEVICE_PAD] = { "A", "B", "X", "L1, R1" }, [DEVICE_PAD_SONY] = { WORD( "Cross" ), WORD( "Circle" ), WORD( "Square" ), "L1, R1" }
     };
 
     if ( device == DEVICE_POINTER ) {
         return;
     }
-    x = Hint( x, y, names[device][0], "Choose" );
+    x = Hint( x, y, Word( names[device][0] ), Word( "Choose" ) );
     if ( back ) {
-        x = Hint( x, y, names[device][1], back );
+        x = Hint( x, y, Word( names[device][1] ), back );
     }
     if ( extra ) {
-        x = Hint( x, y, names[device][2], extra );
+        x = Hint( x, y, Word( names[device][2] ), extra );
     }
     if ( rows.count * ROW_HIGH > rows.h ) {
-        Hint( x, y, names[device][3], "Scroll" );
+        Hint( x, y, Word( names[device][3] ), Word( "Scroll" ) );
     }
 }
 
@@ -331,6 +332,18 @@ static int AddSpot( int id, float x, float y, float w, float h )
         return 1;
     }
     return 0;
+}
+
+int Ui_Spot( int i, float *x, float *y, float *w, float *h )
+{
+    if ( i >= spotCount ) {
+        return 0;
+    }
+    *x = spots[i].x;
+    *y = spots[i].y;
+    *w = spots[i].w;
+    *h = spots[i].h;
+    return 1;
 }
 
 static int IsUnder( float x, float y, float w, float h )

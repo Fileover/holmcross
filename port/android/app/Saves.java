@@ -103,7 +103,7 @@ final class Saves {
 
         clear( stage );
         if ( !stage.mkdirs() ) {
-            throw new IOException( "no room beside the saves" );
+            throw new IOException( Words.of( "no room beside the saves" ) );
         }
         while ( have < 4 && ( n = from.read( head, have, 4 - have ) ) > 0 ) {
             have += n;
@@ -133,12 +133,12 @@ final class Saves {
                 }
             }
         } catch ( ZipException | java.io.EOFException e ) {
-            throw new Wrong( "This ZIP file is damaged, or not whole." );
+            throw new Wrong( Words.of( "This ZIP file is damaged, or not whole." ) );
         } catch ( IllegalArgumentException e ) {                // a name in no language that it knows
-            throw new Wrong( "This ZIP file cannot be read." );
+            throw new Wrong( Words.of( "This ZIP file cannot be read." ) );
         }
         if ( found.isEmpty() ) {
-            throw new Wrong( "There are no saves in this ZIP file. Wanted are card1.mcd, card2.mcd, settings.txt, or save states (.wastate)." );
+            throw new Wrong( Words.of( "There are no saves in this ZIP file. Wanted are card1.mcd, card2.mcd, settings.txt, or save states (.wastate)." ) );
         }
     }
 
@@ -149,7 +149,7 @@ final class Saves {
         byte[]  head = new byte[8];
 
         if ( found.containsKey( name ) ) {
-            throw new Wrong( "\"" + name + "\" is in this ZIP file more than once, so it is not clear which one is meant." );
+            throw new Wrong( Words.of( "\"%s\" is in this ZIP file more than once, so it is not clear which one is meant.", name ) );
         }
         try ( FileOutputStream out = new FileOutputStream( to ) ) {
             size = copy( from, out, most );
@@ -161,17 +161,17 @@ final class Saves {
             }
         }
         if ( isCard && ( size != CARD || ( head[0] != 'M' || head[1] != 'C' ) && !name.matches( OLD_CARDS ) ) ) {
-            throw new Wrong( ( name.equals( CARD_ONLY ) ? "This file" : "\"" + name + "\" in this ZIP file" )
-                             + " is no image of a memory card. Wanted is a raw one, as most emulators have it (.mcd, .mcr, .mc): 131,072 bytes, which begin with \"MC\"." );
+            throw new Wrong( ( name.equals( CARD_ONLY ) ? Words.of( "This file is no image of a memory card." ) : Words.of( "\"%s\" in this ZIP file is no image of a memory card.", name ) ) + " "
+                             + Words.of( "Wanted is a raw one, as most emulators have it (.mcd, .mcr, .mc): 131,072 bytes, which begin with \"MC\"." ) );
         }
         if ( isMaps && ( size > most || !new String( head, "ISO-8859-1" ).startsWith( "WAMAPS" ) ) ) {
-            throw new Wrong( "\"" + name + "\" in this ZIP file is not what the game keeps of the maps." );
+            throw new Wrong( Words.of( "\"%s\" in this ZIP file is not what the game keeps of the maps.", name ) );
         }
         if ( name.contains( "/" ) && ( size > most || !new String( head, "ISO-8859-1" ).equals( "WASTATE\n" ) ) ) {
-            throw new Wrong( "\"" + name + "\" in this ZIP file is no save state." );
+            throw new Wrong( Words.of( "\"%s\" in this ZIP file is no save state.", name ) );
         }
         if ( name.matches( SETTINGS ) && size > most ) {
-            throw new Wrong( "The settings in this ZIP file are none." );
+            throw new Wrong( Words.of( "The settings in this ZIP file are none." ) );
         }
         found.put( name, to );
     }
@@ -226,13 +226,13 @@ final class Saves {
                 pack( data, old, out );
             }
             if ( !part.renameTo( zip ) ) {
-                throw new IOException( "the old saves cannot be put aside" );
+                throw new IOException( Words.of( "the old saves cannot be put aside" ) );
             }
         }
         new File( data, "states" ).mkdirs();
         for ( String name : names ) {
             if ( !new File( stage, name.replace( '/', '-' ) ).renameTo( new File( data, target( name, card ) ) ) ) {
-                throw new IOException( "\"" + target( name, card ) + "\" does not get to its place" );
+                throw new IOException( Words.of( "\"%s\" does not get to its place", target( name, card ) ) );
             }
         }
         clear( stage );

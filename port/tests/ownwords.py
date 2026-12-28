@@ -66,13 +66,13 @@ def wanted():
 
 # ===== The files =====
 
-def parts(name):
-    """a file's lines: (kind, text) each, with the number of the line; the head is left out"""
-    lines = (WORDS / (name + '.txt')).read_text(encoding='utf8').split('\n')
+def parts(name, whose=''):
+    """a file's lines: (kind, text) each, with the number of the line; the head is left out. whose: "setup-" for those of Setup (setup_words.py)"""
+    lines = (WORDS / (whose + name + '.txt')).read_text(encoding='utf8').split('\n')
     first = next(i for i, line in enumerate(lines) if line.startswith('== '))
     for number, line in enumerate(lines[first:], first + 1):
         kind = re.match(r'== |# |room |en: |%s:' % FILES[name], line)
-        assert kind or not line, '%s.txt, line %d: what is that?' % (name, number)
+        assert kind or not line, '%s%s.txt, line %d: what is that?' % (whose, name, number)
         if line:
             yield kind[0].strip(' :'), line[len(kind[0]):].strip(), number
 
@@ -81,10 +81,10 @@ def plain(text):
     return re.sub(r'\{(\d)\}', '\x11\\1', text.replace('\\n', '\n'))
 
 
-def read(name):
+def read(name, whose=''):
     """[(English, translation, room, number of the line)]"""
     found, room, english = [], '-', None
-    for kind, text, number in parts(name):
+    for kind, text, number in parts(name, whose):
         if kind == 'room':
             room = text
         elif kind == 'en':

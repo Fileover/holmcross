@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "parts.h"
+#include "words.h"
 
 #define MOST_JOBS       16
 #define MOST_VARIABLES  16
@@ -229,7 +230,7 @@ static int MakeFolderOf( build_t *build, const char *work, const char *name )
 
     snprintf( whole, sizeof( whole ), "%s/%s", work, name );
     *strrchr( whole, '/' ) = 0;
-    return System_Look( whole, NULL ) == THERE_FOLDER || System_MakeFolders( whole ) || Build_FailFile( build, "cannot be made", whole );
+    return System_Look( whole, NULL ) == THERE_FOLDER || System_MakeFolders( whole ) || Build_FailFile( build, WORD( "This cannot be made" ), whole );
 }
 
 // "list FILE WORD...": a word on each line
@@ -244,7 +245,7 @@ static int WriteList( build_t *build, const char *work, const line_t *line )
     for ( i = 2; file && good && i < line->count; i++ ) {
         good = System_Write( file, line->words[i], strlen( line->words[i] ) ) && System_Write( file, "\n", 1 );
     }
-    return ( file && System_Close( file ) && good ) || Build_FailFile( build, "cannot be written", whole );
+    return ( file && System_Close( file ) && good ) || Build_FailFile( build, WORD( "This cannot be written" ), whole );
 }
 
 // Begins the next command of the job's step, or says that there is none any more (process is NULL then). 0: failed for good
@@ -277,7 +278,7 @@ static int Next( build_t *build, const list_t *list, const char *work, job_t *jo
             return Build_Fail( build, "The system lets no program start in this folder (%s). It may be on a card or a disk that is for files only, or a virus scanner may "
                                "have stopped it. Please choose another folder:\n%s", System_Why(), work );
         }
-        return job->process || Build_FailFile( build, "cannot be started", program );
+        return job->process || Build_FailFile( build, WORD( "This cannot be started" ), program );
     }
     return 1;
 }
@@ -363,7 +364,7 @@ static void SayDone( file_t *done, const step_t *step, long long size )
 }
 
 // A command has ended and says something else than 0, twice, or has not made what it should.
-static int FailStep( build_t *build, const step_t *step, int code, const char *work, const char *log )
+static int FailStep( build_t *build, const step_t *step, int code, const char *work )
 {
     long long room = System_FreeDisk( work ), memory = System_FreeMemory();
 
@@ -371,14 +372,11 @@ static int FailStep( build_t *build, const step_t *step, int code, const char *w
         return Build_Fail( build, "The disk is full. Please make some room, about 1 GB, and try again. An older game is as it was." );
     }
     if ( memory >= 0 && memory < 256 << 20 ) {
-        return Build_Fail( build, "There is too little memory. Please close other %s and try again. An older game is as it was.", Build_IsInApp( build ) ? "apps" : "programs" );
+        return Build_Fail( build, Build_IsInApp( build ) ? WORD( "There is too little memory. Please close other apps and try again. An older game is as it was." )
+                                                         : WORD( "There is too little memory. Please close other programs and try again. An older game is as it was." ) );
     }
-    if ( Build_IsInApp( build ) ) {
-        return Build_Fail( build, "Building the game has failed at \"%s\" (%d). An older game is as it was.\n\nThis should not happen. Please try again; if that does not help, "
-                           "share the log with us.", step->says, code );
-    }
-    return Build_Fail( build, "Building the game has failed at \"%s\" (%d). An older game is as it was.\n\nThis should not happen. Please send us the file with all that was said:\n%s",
-                       step->says, code, log );
+    return Build_Fail( build, "Building the game has failed at \"%s\" (%d). An older game is as it was.\n\nThis should not happen. Please try again; if that does not help, "
+                       "send us the log.", step->says, code );
 }
 
 static int ChooseJobs( build_t *build, int halves )
@@ -405,14 +403,12 @@ int Steps_Run( build_t *build, const char *path, const char *work, int jobs, int
     job_t       running[MOST_JOBS] = {};
     process_t   *processes[MOST_JOBS];
     int         i, k, count = 0, done = 0, again = -1, good;
-    char        log[PATH_MOST];
     file_t      *said = NULL;                   // DONE_FILE
     long long   size, memory, least = -1;       // of free memory, for the log
 
     if ( !ReadList( build, path, &list ) ) {
         return 0;
     }
-    snprintf( log, sizeof( log ), "%s/log.txt", work );
     jobs = jobs > 0 ? jobs < MOST_JOBS ? jobs : MOST_JOBS : ChooseJobs( build, halves );
     Build_Jobs( build, jobs );
     good = HasSource( build, &list, work );
@@ -494,7 +490,7 @@ int Steps_Run( build_t *build, const char *path, const char *work, int jobs, int
             if ( again < 0 && step->tries == 1 ) {
                 again = job->step;
             } else if ( step->tries > 1 ) {
-                good = FailStep( build, step, code, work, log );
+                good = FailStep( build, step, code, work );
             }
         }
         // one more that has failed while another one waits for its second time

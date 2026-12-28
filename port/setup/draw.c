@@ -29,6 +29,7 @@ typedef struct {
 
 static unsigned         *canvas;
 static int              canvasW, canvasH, clipL, clipT, clipR, clipB;
+static void             (*watch)( float x, float y, float w, float h, const char *text, int isCut );        // Draw_Watch
 static float            scale;
 static stbtt_fontinfo   font;
 static letter_t         letters[MOST_LETTERS];
@@ -147,6 +148,9 @@ void Draw_Shade( int colour, int percent )
 {
     int i;
 
+    if ( watch ) {
+        watch( 0, 0, 0, 0, NULL, 0 );
+    }
     for ( i = 0; i < canvasW * canvasH; i++ ) {
         Mix( canvas + i, colour, percent / 100.0f );
     }
@@ -311,10 +315,16 @@ float Draw_Width( float size, const char *text )
     return WidthTo( size, text, text + strlen( text ) );
 }
 
+void Draw_Watch( void (*line)( float x, float y, float w, float h, const char *text, int isCut ) )
+{
+    watch = line;
+}
+
 static float TextTo( float x, float y, float size, int colour, const char *text, const char *end )
 {
-    float   pen = x * scale;
-    int     base = roundf( ( y + size * 1.05f ) * scale );
+    const char  *from = text;
+    float       pen = x * scale;
+    int         base = roundf( ( y + size * 1.05f ) * scale );
 
     while ( *text && text < end ) {
         const letter_t  *letter = Letter( Next( &text ), size );
@@ -331,6 +341,9 @@ static float TextTo( float x, float y, float size, int colour, const char *text,
         }
         pen += letter->wide;
     }
+    if ( watch && text > from && y >= clipT / scale && y + size * LINE_HIGH <= clipB / scale + 1 ) {
+        watch( x, y, pen / scale - x, size * LINE_HIGH, from, 0 );
+    }
     return pen / scale;
 }
 
@@ -344,10 +357,14 @@ void Draw_Path( float x, float y, float w, float size, int colour, const char *p
     static const char   dots[] = "\xE2\x80\xA6";
     const char          *end = path + strlen( path ), *head = path, *tail = end;
     float               room = w - Draw_Width( size, dots ), used = 0;
+    int                 isPath = strchr( path, '/' ) || strchr( path, '\\' );
 
     if ( Draw_Width( size, path ) <= w ) {
         Draw_Text( x, y, size, colour, path );
         return;
+    }
+    if ( watch && !isPath ) {
+        watch( x, y, w, size * LINE_HIGH, path, 1 );
     }
     // a third for how it begins, the rest for how it ends, which says more
     while ( head < end ) {
@@ -381,6 +398,15 @@ void Draw_Path( float x, float y, float w, float size, int colour, const char *p
     Draw_Text( x, y, size, colour, tail );
 }
 
+// Not before a sign and not within a number, where French has a blank: "Où est-elle ?", "637 163 856".
+static int MayBreak( const char *line, const char *blank )
+{
+    const char *next = blank + 1;
+
+    return !( *next && strchr( "?!:;", *next ) ) && strncmp( next, "\xC2\xBB", 2 ) && !( blank >= line + 2 && !strncmp( blank - 2, "\xC2\xAB", 2 ) ) &&
+        !( blank > line && blank[-1] >= '0' && blank[-1] <= '9' && *next >= '0' && *next <= '9' );
+}
+
 float Draw_Lines( float x, float y, float w, float size, int colour, const char *text )
 {
     float top = y;
@@ -397,7 +423,7 @@ float Draw_Lines( float x, float y, float w, float size, int colour, const char 
             if ( wide > w && p > text ) {
                 break;
             }
-            if ( *p == ' ' ) {
+            if ( *p == ' ' && MayBreak( text, p ) ) {
                 good = p;
             }
             p = next;

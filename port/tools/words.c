@@ -8,6 +8,8 @@
 //
 // In a line \n is a new line and {3} the game's code for its colour 3. What a line is filled in with (%d, %s) and '#', a button's picture, have to be the same and in the same order in
 // both, and every letter has to be one of the game's font: else the build stops here and says where. A line that one language lacks is English there, and is counted.
+//
+// "setupwords OUT.c FILE..." does the same with Setup's words (port/setup/words.c): its window has letters of its own, so every letter is good and there is no table for the font.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,6 +26,7 @@ static word_t       words[MOST_WORDS];
 static int          wordCount;
 static const char   *file;
 static int          line;
+static int          hasFont;
 
 // Which letter of UTF-8 has which code in the font of the European discs: that of the IBM set 850, of those that port/sys/accents.c knows to be there or can make.
 static const struct { const char *letter; unsigned char code; } letters[] = {
@@ -64,7 +67,7 @@ static void SignsOf( const char *text, char *to )
 {
     for ( ; *text; text++ ) {
         if ( *text == '%' ) {
-            int size = strcspn( text + 1, "dsuxXc%" ) + 2;
+            int size = strcspn( text + 1, "dsuxXcf%" ) + 2;
 
             memcpy( to, text, size );
             to += size;
@@ -110,7 +113,7 @@ static void Check( const char *key, const char *is )
     if ( strcmp( one, other ) ) {
         Wrong( "the English is filled in with \"%s\" and this with \"%s\": it has to be the same, in the same order", one, other );
     }
-    for ( at = is; *at; ) {
+    for ( at = is; hasFont && *at; ) {
         CodeOf( &at );
     }
 }
@@ -195,11 +198,12 @@ static void Write( FILE *to, const char *text, int inFont )
     fputc( '"', to );
 }
 
-void WriteWords( const char *path, int count, char **files )
+void WriteWords( const char *path, int count, char **files, int isForGame )
 {
     FILE    *to;
     int     i, k, inFont;
 
+    hasFont = isForGame;
     if ( count > MOST_LANGUAGES ) {
         Die( "more than %d languages", MOST_LANGUAGES );
     }
@@ -211,14 +215,14 @@ void WriteWords( const char *path, int count, char **files )
     if ( !to ) {
         Die( "%s cannot be written", path );
     }
-    fprintf( to, "// Written by port/tools/words.c from port/words/: the port's own words, for port/sys/portwords.c\n#include <stddef.h>\n\n"
-             "const int portWordCount = %d;\nconst char *const portWordKeys[] = {\n", wordCount );
+    fprintf( to, "// Written by port/tools/words.c from port/words/: the port's own words, for port/%swords.c\n#include <stddef.h>\n\n"
+             "const int portWordCount = %d;\nconst char *const portWordKeys[] = {\n", hasFont ? "sys/port" : "setup/", wordCount );
     for ( i = 0; i < wordCount; i++ ) {
         Write( to, words[i].key, 0 );
         fprintf( to, ",\n" );
     }
     fprintf( to, "NULL };\n" );
-    for ( inFont = 0; inFont < 2; inFont++ ) {
+    for ( inFont = 0; inFont <= hasFont; inFont++ ) {
         for ( k = 0; k < count; k++ ) {
             int missing = 0;
 

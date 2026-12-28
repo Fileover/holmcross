@@ -39,6 +39,7 @@ else
     cp -r $app/res "$work/"
     if [ $what = holmcross ]; then mkdir "$work/assets/licences"; cp LICENSE "$work/assets/licences/LICENSE.txt"; echo "This app is for one device only." > "$work/assets/licences/README.txt"; else cp -r $kit/assets/. "$work/assets/"; fi
     cp /opt/apk/sdl2/LICENSE.txt "$work/assets/licences/SDL2.txt"
+    mkdir "$work/assets/words"; cp port/words/setup-*.txt "$work/assets/words/"            # Words.java
     [ $what != kittest ] || sed -i 's/android:label="Holmcross"/android:label="Holmcross Test"/' "$work/AndroidManifest.xml"
     python3 port/tools/makeicon.py --android "$work/res/mipmap-xxxhdpi/ground.png" "$work/res/mipmap-xxxhdpi/figure.png"
     cat > "$work/res/mipmap-anydpi/icon.xml" <<'E'

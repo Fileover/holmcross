@@ -9,6 +9,7 @@
 //     wait SECONDS             and draws meanwhile
 //     shot FILE                writes the picture, as PPM
 //     say                      prints the page's name
+//     fits                     whether every text of the picture has its place: no two over each other, none cut or half on a button, none at the edge
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,6 +52,61 @@ static int Shot( const char *path )
     }
     free( bytes );
     return good;
+}
+
+/* ===== Whether all has its place ===== */
+
+typedef struct { float x, y, w, h; int isCut; char text[60]; } text_t;
+
+static text_t   texts[400];
+static int      textCount;
+
+static void SeeText( float x, float y, float w, float h, const char *text, int isCut )
+{
+    if ( !text ) {
+        textCount = 0;
+    } else if ( textCount < (int)( sizeof( texts ) / sizeof( texts[0] ) ) && ( *text != ' ' || text[1] ) ) {
+        text_t *to = &texts[textCount++];
+
+        *to = (text_t){ x, y, w, h, isCut };
+        snprintf( to->text, sizeof( to->text ), "%s", text );
+    }
+}
+
+// The rows of letters in the lines, that is: lines have air above and below.
+static int Meet( const text_t *a, float x, float y, float w, float h )
+{
+    return a->x < x + w - 1 && x < a->x + a->w - 1 && a->y + a->h * 0.2f < y + h && y < a->y + a->h * 0.9f;
+}
+
+// What has no place is said, and the script goes on: it ends with 1 then.
+static int misfits;
+
+static void Fits( void )
+{
+    float   unit = dotsW / 960.0f < dotsH / 600.0f ? dotsW / 960.0f : dotsH / 600.0f, x, y, w, h;
+    int     i, k;
+
+    textCount = 0;
+    Draw_Watch( SeeText );
+    Draw_Begin( pixels, dotsW, dotsH, unit );
+    Pages_Draw( dotsW / unit, dotsH / unit );
+    Draw_Watch( NULL );
+    for ( i = 0; i < textCount; i++ ) {
+        const text_t    *a = &texts[i];
+        const char      *what = a->isCut ? "is cut" : a->x < 24 || a->x + a->w > dotsW / unit - 24 || a->y + a->h > dotsH / unit ? "is at the edge" : NULL;
+
+        for ( k = 0; k < i && !what; k++ ) {
+            what = !texts[k].isCut && Meet( a, texts[k].x, texts[k].y + texts[k].h * 0.2f, texts[k].w, texts[k].h * 0.7f ) ? "lies over another text" : NULL;
+        }
+        for ( k = 0; !what && Ui_Spot( k, &x, &y, &w, &h ); k++ ) {
+            what = Meet( a, x, y, w, h ) && ( a->x < x + 6 || a->x + a->w > x + w - 6 ) ? "is not within its button" : NULL;
+        }
+        if ( what ) {
+            printf( "\"%s\", on the page \"%s\", %s\n", a->text, Pages_Name(), what );
+            misfits++;
+        }
+    }
 }
 
 static int Press( const char *word )
@@ -133,6 +189,10 @@ static int Do( const char *line )
     if ( !strcmp( word, "shot" ) ) {
         return Shot( rest );
     }
+    if ( !strcmp( word, "fits" ) ) {
+        Fits();
+        return 1;
+    }
     if ( !strcmp( word, "say" ) ) {
         printf( "%s\n", Pages_Name() );
         return 1;
@@ -169,5 +229,5 @@ int Rehearse_Run( const wishes_t *wishes, const char *files, const char *script 
     }
     printf( Pages_IsOver() ? "over\n" : "the script is at its end\n" );
     Pages_End();
-    return 0;
+    return misfits > 0;
 }

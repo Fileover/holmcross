@@ -1,0 +1,1156 @@
+# Spanish. How this file works: README.md beside it. These are the words of Setup, which builds the game, and of the app for Android; spanish.txt has the port's own.
+# Style: "tú" where the player does something, infinitives on buttons; ¿ and ¡ where they belong. Every letter is good here.
+# Glossary, so that one thing has one word:
+#   app             app                     player's own    tu, tuyo
+#   build, to       compilar                port            port, el
+#   disc image      imagen del disco        saves           partidas
+#   download        descarga                save state      estado guardado
+#   file, folder    archivo, carpeta        settings        ajustes
+#   log             registro                source          código fuente
+#   memory card     tarjeta de memoria      start menu      menú Inicio
+
+== Setup, the first page: the frame for the disc image
+
+# %s is the version, such as 1.0.1
+room 116
+en: Builds Holmcross %s, a native port of Wild Arms, on this computer, out of your own disc.
+es: Compila Holmcross %s, un port nativo de Wild Arms, en este ordenador, a partir de tu propio disco.
+
+room 60
+en: Disc image
+es: Imagen del disco
+
+room 72
+en: Looking for it in the usual places...
+es: Buscándola en los lugares habituales...
+
+room 50
+en: Where is it?
+es: ¿Dónde está?
+
+room 70
+en: Not found in the usual places: please choose it.
+es: No está en los lugares habituales: elígela tú.
+
+# a button, on a Mac only
+room 16
+en: Find it
+es: Buscarla
+
+room 88 x 2
+en: "Find it" looks in Downloads and on drives. The system asks you then whether Setup may.
+es: "Buscarla" mira en Descargas y en las unidades. El sistema te pregunta entonces si Setup puede hacerlo.
+
+room 108 x 2
+en: It is the .bin file of your own disc: the American release, 637,163,856 bytes, or a European one.
+es: Es el archivo .bin de tu propio disco: la edición americana, 637.163.856 bytes, o una europea.
+
+room 108 x 2
+en: Found by itself. It looks right; the rest is checked before anything is built.
+es: Se ha encontrado sola. Parece correcta; lo demás se comprueba antes de compilar.
+
+room 108 x 2
+en: It looks right; the rest is checked before anything is built.
+es: Parece correcta; lo demás se comprueba antes de compilar.
+
+# a button
+room 16
+en: Choose...
+es: Elegir...
+
+en: Please choose the disc image first: the .bin file of your own disc of Wild Arms, the American release or a European one.
+es: Elige primero la imagen del disco: el archivo .bin de tu propio disco de Wild Arms, la edición americana o una europea.
+
+== Setup, the first page: the frame for the folder
+
+room 60
+en: Folder for the game
+es: Carpeta para el juego
+
+room 108 x 2
+en: This folder belongs to the system. Please choose one of your own.
+es: Esta carpeta es del sistema. Elige una tuya.
+
+# %s is "Holmcross 1.0.0"
+room 108 x 2
+en: %s is there already, an older one. Saves, settings and what else is in the folder stay as they are.
+es: %s ya está ahí, uno más antiguo. Las partidas, los ajustes y lo demás de la carpeta se quedan como están.
+
+room 108 x 2
+en: %s is there already, and it is newer than this. Saves, settings and what else is in the folder stay as they are.
+es: %s ya está ahí y es más nuevo que este. Las partidas, los ajustes y lo demás de la carpeta se quedan como están.
+
+# Repair: the word on the button
+room 108 x 2
+en: %s is there already, the same version: "Repair" builds it anew. Saves, settings and what else is in the folder stay as they are.
+es: %s ya está ahí, la misma versión: "Reparar" lo compila de nuevo. Las partidas, los ajustes y lo demás de la carpeta se quedan como están.
+
+room 108
+en: It takes 1 GB for some minutes, and 10 MB afterwards, and 608 MB for the disc image.
+es: Ocupa 1 GB durante unos minutos, después 10 MB, y 608 MB para la imagen del disco.
+
+room 108
+en: It takes 1 GB for some minutes, and 10 MB afterwards.
+es: Ocupa 1 GB durante unos minutos, después 10 MB.
+
+# follows on the line before
+room 60
+en: %.0f GB are free there.
+es: Ahí hay %.0f GB libres.
+
+== Setup, the first page: the frame for how the game reads the disc image, and the buttons
+
+# goes on in one of the next three
+room 80
+en: Afterwards the game reads the disc image
+es: Después el juego lee la imagen del disco
+
+room 80
+en: from the game's folder, where it is already.
+es: de la carpeta del juego, donde ya está.
+
+room 80
+en: from where it lies now. It has to stay there
+es: de donde está ahora. Tiene que quedarse ahí
+
+room 80
+en: from a copy in the game's folder, which takes 608 MB
+es: de una copia en la carpeta del juego, que ocupa 608 MB
+
+# a button, and so are the next five
+room 20
+en: Build the game
+es: Compilar el juego
+
+room 20
+en: Update
+es: Actualizar
+
+room 20
+en: Replace it
+es: Reemplazarlo
+
+room 20
+en: Repair
+es: Reparar
+
+room 16
+en: Quit
+es: Salir
+
+room 20
+en: Remove...
+es: Quitar...
+
+== Setup, choosing a file or a folder
+
+# the title of the page, and a button of the app
+room 50
+en: Choose the disc image
+es: Elegir la imagen del disco
+
+# the title of the page
+room 50
+en: Where the game goes
+es: Dónde va el juego
+
+# the player's own folder, in a column on the left; and so are the next six
+room 20
+en: Home
+es: Carpeta personal
+
+room 20
+en: Downloads
+es: Descargas
+
+room 20
+en: Desktop
+es: Escritorio
+
+room 20
+en: Documents
+es: Documentos
+
+room 20
+en: Computer
+es: Equipo
+
+# with a letter behind it, as in "Disk C:"
+room 16
+en: Disk
+es: Disco
+
+# with a letter behind it
+room 16
+en: Drive
+es: Unidad
+
+# %s is the folder above this one
+room 40
+en: Up to %.80s
+es: Subir a %.80s
+
+# beside a file
+room 34
+en: %.0f MB, the right size
+es: %.0f MB, el tamaño correcto
+
+room 20
+en: %.0f MB
+es: %.0f MB
+
+en: The system does not let Setup look into this folder.
+es: El sistema no deja que Setup mire en esta carpeta.
+
+en: There are no folders in this one.
+es: En esta no hay carpetas.
+
+en: There are no folders and no disc images in this one.
+es: En esta no hay carpetas ni imágenes de discos.
+
+room 50
+en: The game's own folder will be:
+es: La carpeta del juego será:
+
+room 70
+en: The .bin file, or the .cue that belongs to it.
+es: El archivo .bin, o el .cue que le corresponde.
+
+# a button: the game
+room 20
+en: Put it here
+es: Ponerlo aquí
+
+# a button
+room 14
+en: Cancel
+es: Cancelar
+
+# a button, in Setup and in the app
+room 14
+en: Back
+es: Volver
+
+== Setup, one line at the foot of each page: what a key or a button of the controller does
+
+room 14
+en: Choose
+es: Elegir
+
+room 14
+en: Scroll
+es: Desplazar
+
+# keys
+room 24
+en: Page Up, Page Down
+es: Re Pág, Av Pág
+
+# the buttons of a Sony controller
+room 10
+en: Cross
+es: Cruz
+
+room 10
+en: Circle
+es: Círculo
+
+room 10
+en: Square
+es: Cuadrado
+
+== Setup, building
+
+# the title of the page
+room 50
+en: Building Holmcross
+es: Compilando Holmcross
+
+room 116
+en: This takes some minutes. You can use the computer for something else meanwhile.
+es: Tarda unos minutos. Mientras tanto puedes usar el ordenador para otra cosa.
+
+# what it does now: these six are a list, and the title of the window; also in the app
+room 40
+en: Checking the download
+es: Comprobar la descarga
+
+room 40
+en: Checking the disc image
+es: Comprobar la imagen del disco
+
+room 40
+en: Unpacking
+es: Descomprimir
+
+room 40
+en: Building the game
+es: Compilar el juego
+
+room 40
+en: Trying out the game
+es: Probar el juego
+
+room 40
+en: Putting the game in its place
+es: Poner el juego en su sitio
+
+room 30
+en: %d of %d files
+es: %d de %d archivos
+
+room 30
+en: %d of %d pictures
+es: %d de %d imágenes
+
+room 30
+en: %d of %d MB
+es: %d de %d MB
+
+# a button, in Setup and in the app
+room 16
+en: Stop
+es: Parar
+
+room 40
+en: Stopping...
+es: Parando...
+
+en: Stop building?\n\nWhat has been built so far is thrown away. The game that was there stays as it is.
+es: ¿Parar la compilación?\n\nLo que se ha compilado hasta ahora se pierde. El juego que había se queda como está.
+
+en: Stop building?\n\nWhat has been built so far is thrown away.
+es: ¿Parar la compilación?\n\nLo que se ha compilado hasta ahora se pierde.
+
+# a button: do not stop
+room 18
+en: Go on
+es: Seguir
+
+# a button
+room 18
+en: Stop it
+es: Parar
+
+en: Put the older one there?\n\nThe game in this folder is version %s, and this Setup builds version %s. Your saves stay, but save states and settings of the newer one may be more than the older one can read.
+es: ¿Poner ahí el más antiguo?\n\nEl juego de esta carpeta es la versión %s, y este Setup compila la versión %s. Tus partidas se quedan, pero puede que el antiguo no sepa leer los estados guardados y los ajustes del nuevo.
+
+# a button
+room 22
+en: Put it there
+es: Ponerlo ahí
+
+== Setup, when the game is ready
+
+# the title of the page
+room 50
+en: Holmcross is ready
+es: Holmcross está listo
+
+room 100
+en: Built and tried out in %d:%02d minutes.
+es: Compilado y probado en %d:%02d minutos.
+
+room 100
+en: Built and tried out in %d seconds.
+es: Compilado y probado en %d segundos.
+
+# a folder is in the line below
+room 100
+en: The game is in
+es: El juego está en
+
+# the place is in the line below, or the next text
+room 100
+en: It reads the disc image from
+es: Lee la imagen del disco de
+
+room 90
+en: its own folder, where the copy is.
+es: su propia carpeta, donde está la copia.
+
+room 130 x 2
+en: Leave it there. When you move it, start Setup again and choose it at its new place.
+es: Déjala ahí. Si la mueves, abre Setup otra vez y elígela en su nuevo sitio.
+
+room 116 x 2
+en: In the game, press both sticks together, or F1, for the settings. Setup can be deleted now, or kept for the next time.
+es: En el juego, pulsa los dos sticks a la vez, o F1, para los ajustes. Ya puedes borrar Setup, o guardarlo para la próxima vez.
+
+# a button
+room 18
+en: Play
+es: Jugar
+
+# a button
+room 22
+en: Show the folder
+es: Ver la carpeta
+
+# a button, in Setup and in the app
+room 14
+en: Close
+es: Cerrar
+
+room 60
+en: One moment...
+es: Un momento...
+
+en: The game does not start. Please start it yourself, in its folder.
+es: El juego no arranca. Ábrelo tú mismo, en su carpeta.
+
+== Setup, an entry in the start menu or in Steam
+
+# a button, on Windows
+room 26
+en: Add to the start menu
+es: Añadir al menú Inicio
+
+en: Holmcross is in the start menu now.
+es: Holmcross ya está en el menú Inicio.
+
+en: Windows did not let Setup do that. The game is in its folder: Holmcross.exe.
+es: Windows no ha dejado que Setup lo haga. El juego está en su carpeta: Holmcross.exe.
+
+# what Windows shows about the entry
+en: Wild Arms, a native port
+es: Wild Arms, un port nativo
+
+# a button, on Linux
+room 26
+en: Add to Steam
+es: Añadir a Steam
+
+# the words of Steam's own menu, in this language
+en: This did not work. In Steam's desktop mode: Games, Add a Non-Steam Game, Browse, and choose Holmcross in the game's folder.
+es: No ha funcionado. En Steam, en modo escritorio: Juegos, Añadir un juego que no es de Steam, Examinar, y elige Holmcross en la carpeta del juego.
+
+# from here on what add-to-steam.sh says
+en: Holmcross cannot start here: the system has no 32-bit C library (glibc), or this folder may hold no programs.\n%s
+es: Holmcross no puede arrancar aquí: el sistema no tiene la biblioteca C de 32 bits (glibc), o en esta carpeta no puede haber programas.\n%s
+
+en: The application menu has an entry for the game already, which starts the copy in\n%s\nIt stays as it is. To have this copy instead, delete that entry and run this again:\n%s
+es: El menú de aplicaciones ya tiene una entrada para el juego, que abre la copia de\n%s\nSe queda como está. Para tener esta copia, borra esa entrada e inténtalo de nuevo:\n%s
+
+en: Steam has this game in its library already: look under Non-Steam.
+es: Steam ya tiene este juego en la biblioteca: mira en los que no son de Steam.
+
+en: Steam has an entry for the game already, which starts another copy; it stays as it is. To start this one with it: its Properties in Steam, Target:\n"%s"
+es: Steam ya tiene una entrada para el juego, que abre otra copia; se queda como está. Para abrir esta: sus Propiedades en Steam, Destino:\n"%s"
+
+en: Holmcross has been passed on to Steam: look in the library under Non-Steam.
+es: Holmcross se ha pasado a Steam: mira en la biblioteca, en los que no son de Steam.
+
+en: Holmcross is in the application menu. In Steam: Games, Add a Non-Steam Game, tick Holmcross.
+es: Holmcross está en el menú de aplicaciones. En Steam: Juegos, Añadir un juego que no es de Steam, marca Holmcross.
+
+== Setup, when the building has failed
+
+# the title of the page; what follows is why
+room 50
+en: That did not work
+es: No ha funcionado
+
+room 116
+en: The game that was there is as it was.
+es: El juego que había sigue como estaba.
+
+room 116
+en: Nothing of the game has been put in its folder.
+es: No se ha puesto nada en la carpeta del juego.
+
+room 130 x 2
+en: What was done is in this file. The names of your folders are not in it, so you can send it when you ask for help:
+es: Lo que se ha hecho está en este archivo. Los nombres de tus carpetas no están en él, así que puedes enviarlo si pides ayuda:
+
+# a button
+room 22
+en: Show the file
+es: Ver el archivo
+
+== Setup, removing the game
+
+# the title of the page
+room 50
+en: Remove Holmcross
+es: Quitar Holmcross
+
+room 116
+en: Only what Setup has put there goes, by the list that it has written.
+es: Solo se quita lo que Setup ha puesto ahí, según la lista que ha escrito.
+
+room 60
+en: This goes
+es: Esto se quita
+
+# the next two may follow on the line
+room 70
+en: The game, version %s: %d files, %.0f MB
+es: El juego, versión %s: %d archivos, %.0f MB
+
+room 50
+en: The entry in the application menu
+es: La entrada del menú de aplicaciones
+
+room 50
+en: The entry in the start menu
+es: La entrada del menú Inicio
+
+room 80
+en: and the copy of the disc image that Setup has made there, 608 MB
+es: y la copia de la imagen del disco que Setup hizo ahí, 608 MB
+
+room 100
+en: Your disc image is not touched.
+es: Tu imagen del disco no se toca.
+
+room 60
+en: This stays
+es: Esto se queda
+
+room 80
+en: Other files in the folder
+es: Otros archivos de la carpeta
+
+# the names of the files stand before it, with a colon
+en: not from Setup, or changed since. So the folder stays too.
+es: no son de Setup, o han cambiado desde entonces. Así que la carpeta también se queda.
+
+room 80
+en: Saves, save states, settings and mods
+es: Partidas, estados guardados, ajustes y mods
+
+# the words of Steam's own menu, in this language
+room 130 x 2
+en: If you have added the game to Steam, take it out there yourself: in its menu, Manage, Remove non-Steam game from your library.
+es: Si has añadido el juego a Steam, quítalo ahí tú mismo: en su menú, Administrar, Quitar de tu biblioteca el juego que no es de Steam.
+
+# a button
+room 16
+en: Remove
+es: Quitar
+
+# the title of the page
+room 50
+en: Holmcross has been removed
+es: Holmcross se ha quitado
+
+room 116
+en: Setup itself is not installed: to be rid of it too, delete the folder that you have unpacked.
+es: Setup no está instalado: para quitarlo también, borra la carpeta que descomprimiste.
+
+room 100
+en: The folder is still there, with the copy of your disc image
+es: La carpeta sigue ahí, con la copia de tu imagen del disco
+
+room 100
+en: The folder is still there, for something else is in it
+es: La carpeta sigue ahí, porque hay algo más dentro
+
+# a button
+room 22
+en: Back to the start
+es: Volver al inicio
+
+# %s is the folder; "Update" is the word on the button
+en: There is no list of what Setup has put into this folder: this game is from before there was one, or was not put there by Setup. So Setup removes nothing in it.\n\n"Update" builds the game again and writes the list; after that it can be removed. Or delete the folder yourself: your saves are not in it.\n\n%s
+es: No hay una lista de lo que Setup ha puesto en esta carpeta: este juego es de antes de que la hubiera, o no lo puso Setup. Por eso Setup no quita nada ahí.\n\n"Actualizar" compila el juego de nuevo y escribe la lista; después se puede quitar. O borra tú la carpeta: tus partidas no están en ella.\n\n%s
+
+en: The list of what Setup has put into this folder is damaged or has been changed. So Setup removes nothing in it.\n\n"Update" builds the game again and writes a new list; after that it can be removed.\n\n%s
+es: La lista de lo que Setup ha puesto en esta carpeta está dañada o se ha cambiado. Por eso Setup no quita nada ahí.\n\n"Actualizar" compila el juego de nuevo y escribe otra lista; después se puede quitar.\n\n%s
+
+en: Another program is using a file of the game:\n%s\n\nPlease close the game, and other windows that show its folder, and try again.
+es: Otro programa está usando un archivo del juego:\n%s\n\nCierra el juego y las demás ventanas que muestran su carpeta, e inténtalo de nuevo.
+
+en: This cannot be removed (%s):\n%s\n\nWhat has not been removed yet is still in the list, so you can try again.
+es: Esto no se puede quitar (%s):\n%s\n\nLo que aún no se ha quitado sigue en la lista, así que puedes intentarlo de nuevo.
+
+en: The game is running. Please close it first, and try again.
+es: El juego está en marcha. Ciérralo primero e inténtalo de nuevo.
+
+en: Setup is building the game in this folder just now:\n%s
+es: Setup está compilando el juego en esta carpeta ahora mismo:\n%s
+
+== What is wrong with a disc image
+
+# stands behind most of the next ones
+en: It has to be the .bin file of your own disc of Wild Arms: the American release (637,163,856 bytes) or a European one.
+es: Tiene que ser el archivo .bin de tu propio disco de Wild Arms: la edición americana (637.163.856 bytes) o una europea.
+
+en: There is no such file:\n%s
+es: Este archivo no existe:\n%s
+
+en: This is a folder:\n%s\n\n%s
+es: Esto es una carpeta:\n%s\n\n%s
+
+en: This file cannot be read (%s):\n%s
+es: Este archivo no se puede leer (%s):\n%s
+
+en: This is the small .cue file, which only describes the disc. The large .bin file that belongs to it is not beside it. Please choose that one.\n\n%s
+es: Este es el pequeño archivo .cue, que solo describe el disco. El archivo .bin grande que le corresponde no está al lado. Elige ese.\n\n%s
+
+en: This file is packed. Please unpack it first, and choose the .bin file in it.\n\n%s
+es: Este archivo está comprimido. Descomprímelo primero y elige el archivo .bin que contiene.\n\n%s
+
+en: This is another kind of disc image than the game can read. %s
+es: Es un tipo de imagen de disco que el juego no sabe leer. %s
+
+en: This file has only %lld bytes: it is not the whole disc. Is it still being copied? %s
+es: Este archivo solo tiene %lld bytes: no es el disco entero. ¿Se está copiando todavía? %s
+
+en: This file, of %lld bytes, is another disc, or not a whole one. %s
+es: Este archivo, de %lld bytes, es otro disco, o no está entero. %s
+
+en: In this disc image %d of %d parts are damaged, or have been changed. Please make a new one of your disc.\n%s
+es: En esta imagen del disco, %d de %d partes están dañadas o se han cambiado. Haz una nueva de tu disco.\n%s
+
+en: The disc image in this app is damaged (checksum %s). Please choose the disc image once more.
+es: La imagen del disco en esta app está dañada (suma de comprobación %s). Elige la imagen del disco otra vez.
+
+en: This disc image has the right size, but something in it is different (checksum %s). It may be damaged, or have been changed. Please make a new one of your disc.\n%s
+es: Esta imagen del disco tiene el tamaño correcto, pero algo en ella es distinto (suma de comprobación %s). Puede que esté dañada o que se haya cambiado. Haz una nueva de tu disco.\n%s
+
+== What can go wrong in building
+
+# the first half of a sentence, for the three below; the file is in the next line
+en: This cannot be read
+es: Esto no se puede leer
+
+en: This cannot be written
+es: Esto no se puede escribir
+
+en: This cannot be made
+es: Esto no se puede crear
+
+en: This cannot be removed
+es: Esto no se puede quitar
+
+en: This cannot be started
+es: Esto no se puede abrir
+
+en: This folder cannot be made
+es: Esta carpeta no se puede crear
+
+en: This folder cannot be written
+es: En esta carpeta no se puede escribir
+
+en: This older game cannot be replaced
+es: Este juego más antiguo no se puede reemplazar
+
+# with what it cannot do in place of the first %s: one of the eight before it
+en: %s, for the system does not allow it:\n%s\n\nPlease choose a folder of your own, such as one in your home folder. A virus scanner that guards folders can be the reason too.
+es: %s, porque el sistema no lo permite:\n%s\n\nElige una carpeta tuya, por ejemplo dentro de tu carpeta personal. También puede ser por un antivirus que protege carpetas.
+
+# with what it cannot do in place of the first %s: one of the eight before it
+en: %s, for another program is using it:\n%s\n\nPlease close the game, and other windows that show this folder, and try again.
+es: %s, porque otro programa lo está usando:\n%s\n\nCierra el juego y las demás ventanas que muestran esta carpeta, e inténtalo de nuevo.
+
+en: The disk is full. Please make some room, about %d MB, and try again.
+es: El disco está lleno. Libera espacio, unos %d MB, e inténtalo de nuevo.
+
+en: The disk is full. Please make some room, about 1 GB, and try again. An older game is as it was.
+es: El disco está lleno. Libera espacio, cerca de 1 GB, e inténtalo de nuevo. Un juego más antiguo sigue como estaba.
+
+en: There is too little memory. Please close other apps and try again. An older game is as it was.
+es: Hay muy poca memoria. Cierra otras apps e inténtalo de nuevo. Un juego más antiguo sigue como estaba.
+
+en: There is too little memory. Please close other programs and try again. An older game is as it was.
+es: Hay muy poca memoria. Cierra otros programas e inténtalo de nuevo. Un juego más antiguo sigue como estaba.
+
+en: There is too little room on this device: building the game takes %d MB, and %lld MB are free. (Afterwards the game takes only %d MB.) Please make some room, and try again.
+es: Hay muy poco espacio en este dispositivo: compilar el juego ocupa %d MB, y hay %lld MB libres. (Después el juego solo ocupa %d MB.) Libera espacio e inténtalo de nuevo.
+
+en: There is too little room on the disk: building the game takes %d MB, and %lld MB are free. (Afterwards the game takes only %d MB.) Please make some room, or choose a folder on another disk.\n%s
+es: Hay muy poco espacio en el disco: compilar el juego ocupa %d MB, y hay %lld MB libres. (Después el juego solo ocupa %d MB.) Libera espacio, o elige una carpeta en otro disco.\n%s
+
+en: There is too little room on the disk: the game takes %d MB, and %lld MB are free.\n%s
+es: Hay muy poco espacio en el disco: el juego ocupa %d MB, y hay %lld MB libres.\n%s
+
+en: This folder belongs to the system, and Setup leaves those alone:\n%s\n\nPlease choose a folder of your own, such as one in your home folder.
+es: Esta carpeta es del sistema, y Setup no toca esas:\n%s\n\nElige una carpeta tuya, por ejemplo dentro de tu carpeta personal.
+
+en: The path of this folder is %d letters too long for the programs that build the game. Please choose one with a shorter path:\n%s
+es: La ruta de esta carpeta tiene %d letras de más para los programas que compilan el juego. Elige una con una ruta más corta:\n%s
+
+en: There are other files in the folder where the game would be built. Please choose an empty one:\n%s
+es: Hay otros archivos en la carpeta donde se compilaría el juego. Elige una vacía:\n%s
+
+en: There are other files in the folder for the game, and one of them is called "%s", as one of the game's. Please choose an empty folder:\n%s
+es: Hay otros archivos en la carpeta para el juego, y uno se llama "%s", como uno de los del juego. Elige una carpeta vacía:\n%s
+
+en: Setup is building the game in this folder already:\n%s
+es: Setup ya está compilando el juego en esta carpeta:\n%s
+
+en: The game in this folder is running. Please close the game first, and try again.\n%s
+es: El juego de esta carpeta está en marcha. Cierra primero el juego e inténtalo de nuevo.\n%s
+
+en: The game in this folder is newer (%s) than what this Setup builds (%s). Its save states and settings may be more than the older one can read. Please load a newer Setup, or choose another folder.\n%s
+es: El juego de esta carpeta es más nuevo (%s) que el que compila este Setup (%s). Puede que el antiguo no sepa leer sus estados guardados y sus ajustes. Descarga un Setup más nuevo, o elige otra carpeta.\n%s
+
+en: The disc image would be copied to this file, but there is another one already, and it is not the right one. Please move it away, or let the game read the image from where it lies.\n%s
+es: La imagen del disco se copiaría en este archivo, pero ya hay otro, y no es el correcto. Muévelo a otro sitio, o deja que el juego lea la imagen de donde está.\n%s
+
+en: The game was built, but the last thing to be done to it has failed (%s, %d). An older game is as it was.
+es: El juego se ha compilado, pero lo último que había que hacerle ha fallado (%s, %d). Un juego más antiguo sigue como estaba.
+
+en: Building the game has failed at "%s" (%d). An older game is as it was.\n\nThis should not happen. Please try again; if that does not help, send us the log.
+es: La compilación del juego ha fallado en "%s" (%d). Un juego más antiguo sigue como estaba.\n\nEsto no debería pasar. Inténtalo de nuevo; si no sirve, envíanos el registro.
+
+en: The game has been built, but it does not play as it should: it looks different after %d of %d pictures. An older game is as it was.\n\nThis should not happen. Please send us the log.
+es: El juego se ha compilado, pero no funciona como debería: se ve distinto después de %d de %d imágenes. Un juego más antiguo sigue como estaba.\n\nEsto no debería pasar. Envíanos el registro.
+
+en: The game has been built, but it does not play as it should: it stops after %d of %d pictures. An older game is as it was.\n\nThis should not happen. Please send us the log.
+es: El juego se ha compilado, pero no funciona como debería: se para después de %d de %d imágenes. Un juego más antiguo sigue como estaba.\n\nEsto no debería pasar. Envíanos el registro.
+
+en: The game has been built, but it does not play as it should: nothing more comes after %d of %d pictures. An older game is as it was.\n\nThis should not happen. Please send us the log.
+es: El juego se ha compilado, pero no funciona como debería: no llega nada más después de %d de %d imágenes. Un juego más antiguo sigue como estaba.\n\nEsto no debería pasar. Envíanos el registro.
+
+en: This device lets the app start no program (%s), so the game cannot be built on it.
+es: Este dispositivo no deja que la app abra ningún programa (%s), así que el juego no se puede compilar en él.
+
+en: The system lets no program start in this folder (%s). It may be on a card or a disk that is for files only, or a virus scanner may have stopped it. Please choose another folder:\n%s
+es: El sistema no deja que se abra ningún programa en esta carpeta (%s). Puede que esté en una tarjeta o un disco solo para archivos, o que lo haya impedido un antivirus. Elige otra carpeta:\n%s
+
+== When the download is not whole
+
+en: The download is damaged. Please load it once more.
+es: La descarga está dañada. Descárgala otra vez.
+
+en: The download is damaged (parts.txt). Please load it once more.
+es: La descarga está dañada (parts.txt). Descárgala otra vez.
+
+en: The download is damaged: no step can begin. Please load it once more.
+es: La descarga está dañada: no puede empezar ningún paso. Descárgala otra vez.
+
+en: The download is damaged ("%.100s" in its list of steps). Please load it once more.
+es: La descarga está dañada ("%.100s" en su lista de pasos). Descárgala otra vez.
+
+en: The download is damaged, or there is too little memory. Please close other programs and try again; if that does not help, load it once more.
+es: La descarga está dañada, o hay muy poca memoria. Cierra otros programas e inténtalo de nuevo; si no sirve, descárgala otra vez.
+
+en: The download is not complete: "%s" is missing. Please load it once more.
+es: La descarga no está completa: falta "%s". Descárgala otra vez.
+
+# a file
+en: %s is missing
+es: Falta %s
+
+en: Files of the download are missing. Please unpack all of it into one folder, and start Setup there.\n(%s)
+es: Faltan archivos de la descarga. Descomprímela entera en una carpeta y abre Setup ahí.\n(%s)
+
+en: Files of the download are missing. Please unpack all of it into one folder, and start Setup there.
+es: Faltan archivos de la descarga. Descomprímela entera en una carpeta y abre Setup ahí.
+
+en: A file of the download is missing. Please unpack all of it into one folder, and start Setup there.\n(%s)
+es: Falta un archivo de la descarga. Descomprímela entera en una carpeta y abre Setup ahí.\n(%s)
+
+en: A file of the download is damaged. Please load the download once more.\n(%s)
+es: Un archivo de la descarga está dañado. Descárgala otra vez.\n(%s)
+
+en: Something of this app is missing or damaged. Please install the app once more, over this one: your saves stay as they are.
+es: Falta algo de esta app, o está dañado. Instala la app otra vez encima de esta: tus partidas se quedan como están.
+
+en: Setup's window needs SDL2, which cannot be used here. Please unpack all of the download into one folder, and start Setup there.
+es: La ventana de Setup necesita SDL2, que aquí no se puede usar. Descomprime toda la descarga en una carpeta y abre Setup ahí.
+
+en: No window can be opened (%s).
+es: No se puede abrir ninguna ventana (%s).
+
+== Setup in a terminal: what holmcross-setup --help says
+
+en: Setup builds the game out of its source. It wants this download, all of it in one folder, and the image of your own disc:\nWild Arms, the American release (the .bin file of 637,163,856 bytes) or a European one. Nothing has to be installed.
+es: Setup compila el juego a partir de su código fuente. Necesita esta descarga, entera en una carpeta, y la imagen de tu propio disco:\nWild Arms, la edición americana (el archivo .bin de 637.163.856 bytes) o una europea. No hay que instalar nada.
+
+en: Without options it opens a window. For a terminal:
+es: Sin opciones abre una ventana. Para una terminal:
+
+en: usage:
+es: uso:
+
+en: or:
+es: o:
+
+# what the options do, one line each
+en: the disc image; --disc=none: the game is built, but not tried out
+es: la imagen del disco; --disc=none: el juego se compila, pero no se prueba
+
+en: where the game goes. An older one there is replaced, and only when the new one is ready
+es: dónde va el juego. Uno más antiguo se reemplaza, solo cuando el nuevo está listo
+
+en: the disc image is copied to that folder; without it the game reads it from where it lies now
+es: la imagen del disco se copia en esa carpeta; si no, el juego la lee de donde está ahora
+
+en: a newer game there is replaced as well
+es: también se reemplaza un juego más nuevo
+
+en: where it is built, 1 GB for some minutes (default: a folder in that of the game)
+es: dónde se compila, 1 GB durante unos minutos (por defecto: una carpeta dentro de la del juego)
+
+en: N programs at a time (default: what the machine has processors and memory for)
+es: N programas a la vez (por defecto: según los procesadores y la memoria de la máquina)
+
+en: the folder where it was built stays
+es: la carpeta donde se compiló se queda
+
+en: where the download is (default: where this program is)
+es: dónde está la descarga (por defecto: donde está este programa)
+
+# the names of the languages are typed like this, so they stay English
+en: english, french, german, italian or spanish (default: the system's)
+es: english, french, german, italian o spanish (por defecto: el idioma del sistema)
+
+en: the window all the same, with these options chosen already
+es: la ventana de todos modos, con estas opciones ya elegidas
+
+en: Removes the game in that folder: what is in the list that Setup has written there, and nothing else. Saves, save states, settings, mods and your\ndisc image stay. --with-disc-copy: a copy of the image that Setup has made there goes too.
+es: Quita el juego de esa carpeta: lo que está en la lista que Setup escribió ahí, y nada más. Las partidas, los estados guardados, los ajustes, los\nmods y tu imagen del disco se quedan. --with-disc-copy: también se quita una copia de la imagen que Setup hizo ahí.
+
+== Setup in a terminal: what it says while it works, and at the end
+
+room 30
+en: %d of %d
+es: %d de %d
+
+en: Done, in %.0f seconds. The game is in: %s
+es: Listo, en %.0f segundos. El juego está en: %s
+
+en: It reads the disc image from where it lies now: please leave it there.
+es: Lee la imagen del disco de donde está ahora: déjala ahí.
+
+en: It looks for the disc image in the same folder.
+es: Busca la imagen del disco en la misma carpeta.
+
+en: Stopped. An older game is as it was.
+es: Parado. Un juego más antiguo sigue como estaba.
+
+en: What was done is in:
+es: Lo que se ha hecho está en:
+
+en: Holmcross %s has been removed: %d files.
+es: Holmcross %s se ha quitado: %d archivos.
+
+# %s is the file of the entry in the menu
+en: %s has been removed too.
+es: También se ha quitado %s.
+
+en: %d other files or folders are as they were: %s
+es: %d archivos o carpetas más siguen como estaban: %s
+
+en: The copy of the disc image has been removed too.
+es: También se ha quitado la copia de la imagen del disco.
+
+en: The copy of the disc image is still there.
+es: La copia de la imagen del disco sigue ahí.
+
+en: The folder is still there:
+es: La carpeta sigue ahí:
+
+en: The folder is gone:
+es: La carpeta ya no está:
+
+en: Saves, save states, settings and mods are still in:
+es: Las partidas, los estados guardados, los ajustes y los mods siguen en:
+
+== The Android app: building the game
+
+# a title, and the notice while it works
+en: The game is being built
+es: El juego se está compilando
+
+en: This device makes the game out of its source now. That takes some minutes, and only once for each version. You may do something else meanwhile; if it is ended, it goes on later where it was.
+es: Este dispositivo crea ahora el juego a partir de su código fuente. Tarda unos minutos, y solo una vez por cada versión. Mientras tanto puedes hacer otra cosa; si se interrumpe, sigue después donde estaba.
+
+# before the first of the stages
+room 40
+en: Looking at what is needed
+es: Comprobando lo que hace falta
+
+# a title
+en: The building has been stopped
+es: La compilación se ha parado
+
+# a title
+en: The game has not been built
+es: El juego no se ha compilado
+
+# the building
+en: It goes on where it was.
+es: Sigue donde estaba.
+
+# a button, and so are the next six
+en: Go on with the building
+es: Seguir compilando
+
+en: Try again
+es: Intentar de nuevo
+
+en: Play the older version
+es: Jugar a la versión anterior
+
+en: Choose the disc image again
+es: Elegir otra vez la imagen del disco
+
+en: Files and saves
+es: Archivos y partidas
+
+en: Share the log
+es: Compartir el registro
+
+en: Build it now
+es: Compilar ahora
+
+# a title
+en: There is a newer version of the game
+es: Hay una versión más nueva del juego
+
+en: This version of the app brings it, and has to build it first, which takes some minutes. Your saves, save states, settings and mods stay as they are. The older version stays until the new one has been tried out.
+es: Esta versión de la app la trae, y primero tiene que compilarla, lo que tarda unos minutos. Tus partidas, estados guardados, ajustes y mods se quedan como están. La versión anterior se queda hasta que se haya probado la nueva.
+
+# %s is what the system says
+en: That did not work: %s
+es: No ha funcionado: %s
+
+en: The game was built, but it is not there.
+es: El juego se ha compilado, pero no está.
+
+en: Android ends the building each time, most likely for want of memory. Please close other apps, or start the device anew, and try again.
+es: Android interrumpe la compilación cada vez, seguramente por falta de memoria. Cierra otras apps, o reinicia el dispositivo, e inténtalo de nuevo.
+
+== The Android app: the disc image
+
+en: The game needs the disc image of your own disc: the .bin file of Wild Arms, American or European, 637 MB. It is copied into this app once; after that you may delete the one that you have chosen.
+es: El juego necesita la imagen de tu propio disco: el archivo .bin de Wild Arms, americano o europeo, 637 MB. Se copia una vez en esta app; después puedes borrar la que has elegido.
+
+en: Then this device builds the game, which takes some minutes.
+es: Después este dispositivo compila el juego, lo que tarda unos minutos.
+
+en: This device has nothing to choose a file with.
+es: Este dispositivo no tiene nada para elegir un archivo.
+
+en: Looking at the file ...
+es: Mirando el archivo...
+
+en: Copying ...
+es: Copiando...
+
+# a title, while it is being done
+en: The disc image is copied and checked
+es: La imagen del disco se copia y se comprueba
+
+en: Please leave this page open meanwhile.
+es: Mientras tanto deja abierta esta página.
+
+en: The disc image is here, and it is the right one. The file that you have chosen is not needed any more.
+es: La imagen del disco está aquí, y es la correcta. El archivo que elegiste ya no hace falta.
+
+en: There is not enough room on this device: %,d MB are needed, and %,d are free.
+es: No hay bastante espacio en este dispositivo: hacen falta %,d MB, y hay %,d libres.
+
+en: Of that, 650 MB stay in use afterwards; the rest is for building the game.
+es: De eso, 650 MB quedan ocupados después; el resto es para compilar el juego.
+
+# stands behind most of the next ones
+en: Wanted is the .bin file of your own disc of Wild Arms, American or European, of about 637 MB.
+es: Hace falta el archivo .bin de tu propio disco de Wild Arms, americano o europeo, de unos 637 MB.
+
+en: This is the small .cue file, which only describes the disc. Please choose the large .bin file that belongs to it.
+es: Este es el pequeño archivo .cue, que solo describe el disco. Elige el archivo .bin grande que le corresponde.
+
+en: This file is packed. Please unpack it first, and choose the .bin file in it.
+es: Este archivo está comprimido. Descomprímelo primero y elige el archivo .bin que contiene.
+
+en: This is another kind of disc image than the game can read.
+es: Es un tipo de imagen de disco que el juego no sabe leer.
+
+en: "%s" has %,d bytes, so it is another disc, or not the whole one.
+es: "%s" tiene %,d bytes: es otro disco, o no está entero.
+
+en: The file is larger than it should be, or another disc.
+es: El archivo es más grande de lo que debería, o es otro disco.
+
+en: The file ends after %,d bytes, or is another disc.
+es: El archivo termina después de %,d bytes, o es otro disco.
+
+en: This disc image has the right size, but something in it is different. It may be damaged, or have been changed. Please make a new one of your disc.
+es: Esta imagen del disco tiene el tamaño correcto, pero algo en ella es distinto. Puede que esté dañada o que se haya cambiado. Haz una nueva de tu disco.
+
+# what went wrong, in the middle of a sentence; so are the next three
+en: the copy does not get its name
+es: la copia no recibe su nombre
+
+en: the file cannot be opened
+es: el archivo no se puede abrir
+
+en: the new file cannot be opened
+es: el archivo nuevo no se puede abrir
+
+# a memory card
+en: the card in this app is none
+es: la tarjeta de esta app no es válida
+
+== The Android app: beside the game
+
+# a title
+en: The game has stopped
+es: El juego se ha parado
+
+en: The game was ended from outside, without a word of its own, because the memory was full.
+es: El juego se cerró desde fuera, sin avisar, porque la memoria estaba llena.
+
+# %s is a number
+en: The game was ended from outside, without a word of its own (Android's reason %s).
+es: El juego se cerró desde fuera, sin avisar (motivo según Android: %s).
+
+en: The game was ended from outside, without a word of its own.
+es: El juego se cerró desde fuera, sin avisar.
+
+# a button, and so are the next nine
+en: Start again
+es: Abrir de nuevo
+
+en: Go back to the older version of the game
+es: Volver a la versión anterior del juego
+
+en: Use the newer version of the game again
+es: Usar otra vez la versión más nueva del juego
+
+en: Back to the game (it starts anew, where you were)
+es: Volver al juego (empieza de nuevo, donde estabas)
+
+en: Back to the game
+es: Volver al juego
+
+en: Start the game
+es: Abrir el juego
+
+en: Copy all saves out of this app (one ZIP file)
+es: Copiar todas las partidas fuera de la app (un archivo ZIP)
+
+en: Copy memory card %d out of this app
+es: Copiar la tarjeta de memoria %d fuera de la app
+
+en: Take saves in (a ZIP file or a memory card)
+es: Traer partidas (un archivo ZIP o una tarjeta de memoria)
+
+en: Licences
+es: Licencias
+
+# after something that did not work
+en: Nothing of yours has been lost.
+es: No has perdido nada.
+
+# in place of a file's name, when it has none
+en: The file
+es: El archivo
+
+en: This device has nothing to share it with.
+es: Este dispositivo no tiene nada para compartirlo.
+
+== The Android app: copying saves out and taking them in
+
+en: Your memory cards, save states and settings are copied.
+es: Tus tarjetas de memoria, estados guardados y ajustes están copiados.
+
+en: The memory card is copied.
+es: La tarjeta de memoria está copiada.
+
+en: Which slot is this memory card for?
+es: ¿Para qué ranura es esta tarjeta de memoria?
+
+en: Slot 1
+es: Ranura 1
+
+en: Slot 2
+es: Ranura 2
+
+# a button
+en: Leave everything as it is
+es: Dejarlo todo como está
+
+# what a file holds, one behind the other with commas; so are the next seven
+en: memory card %s
+es: la tarjeta de memoria %s
+
+# the maps of the game, which are drawn as the player walks
+en: what you have seen of the maps (card %s)
+es: lo que has visto de los mapas (tarjeta %s)
+
+en: an older memory card (%s)
+es: una tarjeta de memoria más antigua (%s)
+
+en: the settings
+es: los ajustes
+
+en: the quick save
+es: el guardado rápido
+
+en: save state %d
+es: el estado guardado %d
+
+en: one save state
+es: un estado guardado
+
+en: %d save states
+es: %d estados guardados
+
+# a title
+en: Replace what is here?
+es: ¿Reemplazar lo que hay aquí?
+
+en: This would be replaced: %s. What is here now is put aside first, in a ZIP file in the app's folder.
+es: Se reemplazaría: %s. Lo que hay ahora se guarda antes aparte, en un archivo ZIP en la carpeta de la app.
+
+# a button, and so is the next one
+en: No, leave everything as it is
+es: No, dejarlo todo como está
+
+en: Replace
+es: Reemplazar
+
+en: Taken in: %s.
+es: Se ha traído: %s.
+
+# %s is the name of a file
+en: What was here before is in %s.
+es: Lo que había antes está en %s.
+
+en: This ZIP file is damaged, or not whole.
+es: Este archivo ZIP está dañado o incompleto.
+
+en: This ZIP file cannot be read.
+es: Este archivo ZIP no se puede leer.
+
+en: There are no saves in this ZIP file. Wanted are card1.mcd, card2.mcd, settings.txt, or save states (.wastate).
+es: En este archivo ZIP no hay partidas. Hacen falta card1.mcd, card2.mcd, settings.txt o estados guardados (.wastate).
+
+en: "%s" is in this ZIP file more than once, so it is not clear which one is meant.
+es: "%s" está más de una vez en este archivo ZIP, y no está claro cuál es el bueno.
+
+en: This file is no image of a memory card.
+es: Este archivo no es la imagen de una tarjeta de memoria.
+
+en: "%s" in this ZIP file is no image of a memory card.
+es: "%s", en este archivo ZIP, no es la imagen de una tarjeta de memoria.
+
+# an image of a memory card, after one of the two before it
+en: Wanted is a raw one, as most emulators have it (.mcd, .mcr, .mc): 131,072 bytes, which begin with "MC".
+es: Hace falta una sin formato, como la de la mayoría de los emuladores (.mcd, .mcr, .mc): 131.072 bytes, que empiezan por "MC".
+
+en: "%s" in this ZIP file is not what the game keeps of the maps.
+es: "%s", en este archivo ZIP, no es lo que el juego guarda de los mapas.
+
+en: "%s" in this ZIP file is no save state.
+es: "%s", en este archivo ZIP, no es un estado guardado.
+
+en: The settings in this ZIP file are none.
+es: Los ajustes de este archivo ZIP no son válidos.
+
+# what went wrong, in the middle of a sentence; so are the next two
+en: no room beside the saves
+es: no hay espacio junto a las partidas
+
+en: the old saves cannot be put aside
+es: las partidas antiguas no se pueden guardar aparte
+
+en: "%s" does not get to its place
+es: "%s" no llega a su sitio

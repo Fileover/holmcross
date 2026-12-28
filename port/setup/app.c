@@ -1,6 +1,6 @@
 // app.c -- Setup within the app for Android: a program without a window that builds the game and says how far it is, for the app's page to show (port/android/app/Kit.java)
 //
-//     libsetup.so --from=FOLDER --programs=FOLDER --work=FOLDER --to=FOLDER --disc=FILE [--jobs=N] [--halves=N]
+//     libsetup.so --from=FOLDER --programs=FOLDER --work=FOLDER --to=FOLDER --disc=FILE [--jobs=N] [--halves=N] [--language=german]
 //
 // from: parts.txt and the two archives. programs: where Android has put the programs that came in the app; they are called lib*.so there, for only what is called so is unpacked
 // and may be started. work, to: build.h says what lies there. The building is the same as everywhere (build.c), and no other program of ours is wanted for it.
@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include "build.h"
 #include "system.h"
+#include "words.h"
 
 static build_t *building;
 
@@ -86,6 +87,8 @@ int main( int argc, char **argv )
             order.disc = value;
         } else if ( ( value = Value( argv[i], "--jobs=" ) ) ) {
             order.jobs = atoi( value );
+        } else if ( ( value = Value( argv[i], "--language=" ) ) ) {
+            Words_Choose( value );
         } else if ( ( value = Value( argv[i], "--halves=" ) ) ) {
             order.halves = atoi( value );
         } else {

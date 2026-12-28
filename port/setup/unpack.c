@@ -6,6 +6,7 @@
 #include <string.h>
 #include "../sys/layer.h"
 #include "parts.h"
+#include "words.h"
 
 #define DICTIONARY      ( 64 << 20 )            // as far as "xz -9" looks back
 #define ENOUGH          ( 32 << 20 )            // more than that before what is done with goes: moving it costs time
@@ -70,7 +71,7 @@ static int TakeHead( tar_t *tar )
 {
     int         i, sum = 0;
     char        link[101], kind = tar->head[156];
-    static const char damaged[] = "The download is damaged. Please load it once more.";
+    static const char damaged[] = WORD( "The download is damaged. Please load it once more." );
 
     if ( !*tar->head ) {
         tar->isAtEnd = 1;
@@ -93,15 +94,15 @@ static int TakeHead( tar_t *tar )
             TakePath( tar );
             tar->file = System_Open( tar->path, 1, Number( &tar->head[100], 8 ) & 0100 );
         }
-        return tar->file || Build_FailFile( tar->build, "cannot be written", tar->path );
+        return tar->file || Build_FailFile( tar->build, WORD( "This cannot be written" ), tar->path );
     case '5':
-        return System_MakeFolders( tar->path ) || Build_FailFile( tar->build, "cannot be made", tar->path );
+        return System_MakeFolders( tar->path ) || Build_FailFile( tar->build, WORD( "This cannot be made" ), tar->path );
     case '2':
         snprintf( link, sizeof( link ), "%.100s", (char *)&tar->head[157] );
         if ( *link == '/' || strstr( link, ".." ) ) {
             return Build_FailDownload( tar->build, damaged );
         }
-        return System_MakeLink( tar->path, link ) || Build_FailFile( tar->build, "cannot be made", tar->path );
+        return System_MakeLink( tar->path, link ) || Build_FailFile( tar->build, WORD( "This cannot be made" ), tar->path );
     default:
         return Build_FailDownload( tar->build, damaged );
     }
@@ -112,7 +113,7 @@ static int CloseFile( tar_t *tar )
     file_t *file = tar->file;
 
     tar->file = NULL;
-    return System_Close( file ) || Build_FailFile( tar->build, "cannot be written", tar->path );
+    return System_Close( file ) || Build_FailFile( tar->build, WORD( "This cannot be written" ), tar->path );
 }
 
 static int Take( tar_t *tar, const unsigned char *bytes, int size )
@@ -123,7 +124,7 @@ static int Take( tar_t *tar, const unsigned char *bytes, int size )
         if ( tar->file ) {
             n = tar->left < size ? tar->left : size;
             if ( n && !System_Write( tar->file, bytes, n ) ) {
-                Build_FailFile( tar->build, "cannot be written", tar->path );
+                Build_FailFile( tar->build, WORD( "This cannot be written" ), tar->path );
                 return 0;
             }
             tar->left -= n;
@@ -161,13 +162,13 @@ int Unpack( build_t *build, const char *archive, const char *folder, const char 
     unxz_t          *of;
 
     if ( System_Look( archive, &size ) != THERE_FILE || size > 0x40000000 || !( file = System_Open( archive, 0, 0 ) ) ) {
-        return Build_FailFile( build, "cannot be read", archive );
+        return Build_FailFile( build, WORD( "This cannot be read" ), archive );
     }
     packed = malloc( size );
     if ( !packed || System_Read( file, packed, size ) != size ) {
         System_Close( file );
         free( packed );
-        return Build_FailFile( build, "cannot be read", archive );
+        return Build_FailFile( build, WORD( "This cannot be read" ), archive );
     }
     System_Close( file );
 

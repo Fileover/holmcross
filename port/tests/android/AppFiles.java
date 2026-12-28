@@ -1,4 +1,4 @@
-// AppFiles.java -- the app's Java that has nothing of Android's in it, tried on a computer: Disc, Saves, Web (port/tests/android_app.py starts it)
+// AppFiles.java -- the app's Java that has nothing of Android's in it, tried on a computer: Disc, Saves, Web, Words (port/tests/android_app.py starts it)
 //
 //     AppFiles FOLDER CARD STATE DISC [URL WITHOUT_CERTIFICATE]       a real memory card, a real save state, the disc image or "none", then European ones
 package app.holmcross;
@@ -13,9 +13,13 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -229,8 +233,39 @@ public class AppFiles {
         check( status[0] == 0 && new String( body ).contains( "no secure connection" ), "without encryption to somewhere else: " + new String( body ) );
     }
 
+    // Every text of the app in the four other languages, filled in as the app does it: the numbers as that language writes them.
+    private static void words() throws IOException {
+        String[][] languages = { { "fr", "CA", "french", "Fermer" }, { "de", "AT", "german", "Schließen" }, { "it", "IT", "italian", "Chiudi" }, { "es", "MX", "spanish", "Cerrar" } };
+
+        for ( String[] language : languages ) {
+            int count = 0, same = 0;
+
+            Words.choose( new Locale( language[0], language[1] ), name -> new FileInputStream( "port/" + name ) );
+            for ( String line : Files.readAllLines( new File( "port/words/setup-" + language[2] + ".txt" ).toPath(), StandardCharsets.UTF_8 ) ) {
+                if ( line.startsWith( "en: " ) && !line.contains( "%lld" ) && !line.matches( ".*%\\.\\d+f.*" ) ) {      // those are of the C only
+                    String          english = line.substring( 4 ).replace( "\\n", "\n" );
+                    List<Object>    what = new ArrayList<>();
+                    Matcher         sign = Pattern.compile( "%[,.\\d]*([ds])" ).matcher( english );
+
+                    while ( sign.find() ) {
+                        what.add( sign.group( 1 ).equals( "d" ) ? (Object)1234567 : "x" );
+                    }
+                    same += Words.of( english, what.toArray() ).equals( String.format( Locale.US, what.isEmpty() ? "%s" : english, what.isEmpty() ? new Object[]{ english } : what.toArray() ) ) ? 1 : 0;
+                    count++;
+                }
+            }
+            check( count > 200 && same < 20 && Words.name().equals( language[2] ) && Words.of( "Close" ).equals( language[3] ) && Words.of( "not there" ).equals( "not there" ),
+                   language[2] + ": " + count + " texts, " + same + " as in English; " + Words.of( "There is not enough room on this device: %,d MB are needed, and %,d are free.", 1750, 1234 ) );
+        }
+        Words.choose( new Locale( "nl" ), name -> { throw new IOException( name ); } );
+        check( Words.name().equals( "english" ) && Words.of( "Close" ).equals( "Close" ), "another language: English" );
+        Words.choose( Locale.FRENCH, name -> { throw new IOException( name ); } );
+        check( Words.name().equals( "english" ) && Words.of( "Close" ).equals( "Close" ), "a file that is not there: English" );
+    }
+
     public static void main( String[] args ) throws Exception {
         folder = new File( args[0] );
+        words();
         saves( get( new File( args[1] ) ), get( new File( args[2] ) ) );
         disc( args[3].equals( "none" ) ? null : new File( args[3] ) );
         if ( args.length > 5 ) {

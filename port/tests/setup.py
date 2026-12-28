@@ -466,21 +466,27 @@ def build(system, disc, *names):
         assert code == 0, text
         (AT / 'disc.txt').write_text(kept)
 
-    @test
-    def window():
-        """the pages of the window, drawn into memory (port/setup/rehearse.c): a wrong file, a folder chosen in the list, a stop, a building, and another"""
+    def pages(options=(), environment={}, name=''):
+        """goes through the pages of the window, drawn into memory (port/setup/rehearse.c): a wrong file, a folder chosen in the list, a stop, a building, and another. Every text
+        of each has to fit. The language is what the options or the environment say; the pictures are in SHOTS/name"""
         home = here / 'home'
         shutil.rmtree(home, ignore_errors=True)
         (home / 'Downloads/a/b/c').mkdir(parents=True)
         (home / 'Games/old').mkdir(parents=True)
         (home / 'Downloads/a/b/c/Wild Arms (USA).bin').symlink_to(disc)        # what is found is no link: so not this one
-        shots = os.environ.get('SHOTS')
+        (home / 'only.cue').write_text('FILE "gone.bin" BINARY\n')
+        (home / 'packed.zip').write_bytes(b'PK\3\4')
+        shots = os.environ.get('SHOTS') and Path(os.environ['SHOTS']) / name
+        if shots:
+            shots.mkdir(parents=True, exist_ok=True)
 
-        def run(script, *options, **more):
+        def run(script, *more, **also):
             path = here / 'script.txt'
-            path.write_text('\n'.join(line for line in script.split('\n') if shots or not line.strip().startswith('shot')).replace('SHOTS', str(shots)).replace('    ', ''))
-            said = subprocess.run([download / BUILDER, '--script=%s' % path, *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(more, HOME=str(home)), timeout=600)
-            assert said.returncode == 0, said.stdout.decode()
+            lines = [line.strip() for line in script.split('\n')]
+            path.write_text('\n'.join('fits\n%s' % (line if shots else '') if line.startswith('shot') else line for line in lines).replace('SHOTS', str(shots)).replace('HOME', str(home)))
+            said = subprocess.run([download / BUILDER, '--script=%s' % path, *options, *more], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  env=dict(environment, **also, HOME=str(home)), timeout=600)
+            assert said.returncode == 0, '%s%s' % (name, said.stdout.decode())
             return said.stdout.decode()
 
         game = home / 'Games/Holmcross'
@@ -495,11 +501,21 @@ def build(system, disc, *names):
             until message 0
             shot SHOTS/2-wrong-file.ppm
             press accept
+            drop HOME/only.cue
+            until message 0
+            shot SHOTS/2-cue.ppm
+            press accept
+            drop HOME/packed.zip
+            until message 0
+            shot SHOTS/2-packed.ppm
+            press accept
             drop %s
             until home 0
             shot SHOTS/3-home.ppm
             press accept
             until work 5
+            wait 1
+            shot SHOTS/4-work.ppm
             press back
             press left
             shot SHOTS/4-stop.ppm
@@ -610,6 +626,29 @@ def build(system, disc, *names):
             shot SHOTS/16-not-found.ppm
             press accept
             until browse 0''', SETUP_LIKE_MAC='1')
+
+    @test
+    def window():
+        """the pages of the window (pages, above) in English"""
+        pages()
+
+    @test
+    def words():
+        """the same in the four other languages, which come from the system or from --language, and what it says in a terminal"""
+        def of(language, begins):
+            """the first line of the text that begins like this in English"""
+            text = Path('port/words/setup-%s.txt' % language).read_text()
+            return re.search(r'(?m)^en: %s.*\n\w\w: (.*)$' % re.escape(begins), text).group(1).split('\\n')[0]
+        for name, options, environment in (('french', [], {'LANG': 'fr_CA.UTF-8'}), ('german', [], {'LANG': 'en_US.UTF-8', 'LANGUAGE': 'de:en'}),
+                                           ('italian', ['--language=italian'], {'LANG': 'fr_FR.UTF-8'}), ('spanish', [], {'LANG': 'de_DE', 'LC_ALL': 'es_MX.UTF-8'})):
+            for more, code, begins in ((['--help'], 2, 'Without options'), (['--disc=/nowhere.bin', '--to=/tmp/nowhere'], 1, 'There is no such file'),
+                                       (['--remove=/tmp/nowhere'], 1, 'There is no list of what Setup has put')):
+                said = subprocess.run([download / BUILDER, *options, *more], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=environment, timeout=60)
+                assert said.returncode == code and of(name, begins) in said.stdout.decode(), (name, said.stdout.decode())
+            pages(options, environment, name)
+        for environment in {}, {'LANG': 'C.UTF-8'}, {'LANG': 'nl_NL.UTF-8'}:
+            said = subprocess.run([download / BUILDER, '--help'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=environment, timeout=60).stdout.decode()
+            assert 'Without options it opens a window' in said, said
 
     @test
     def remove():

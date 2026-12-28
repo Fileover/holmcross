@@ -11,6 +11,7 @@
 #include "draw.h"
 #include "ui.h"
 #include "window.h"
+#include "words.h"
 
 #define FUNCTIONS( F )                                                                                                              \
     F( Init ) F( Quit ) F( SetMainReady ) F( GetError ) F( SetHint ) F( CreateWindow ) F( SetWindowMinimumSize ) F( SetWindowTitle ) \
@@ -284,15 +285,15 @@ int Window_Run( const wishes_t *wishes, const char *files, const char *library, 
 
     *why = message;
     if ( !Draw_Load( files ) ) {
-        snprintf( message, sizeof( message ), "Files of the download are missing. Please unpack all of it into one folder, and start Setup there." );
+        snprintf( message, sizeof( message ), Word( "Files of the download are missing. Please unpack all of it into one folder, and start Setup there." ) );
         return -1;
     }
     if ( !Load( library ) ) {
-        snprintf( message, sizeof( message ), "Setup's window needs SDL2, which cannot be used here. Please unpack all of the download into one folder, and start Setup there." );
+        snprintf( message, sizeof( message ), Word( "Setup's window needs SDL2, which cannot be used here. Please unpack all of the download into one folder, and start Setup there." ) );
         return -1;
     }
     if ( !Open() ) {
-        snprintf( message, sizeof( message ), "No window can be opened (%s).", sdl.GetError() );
+        snprintf( message, sizeof( message ), Word( "No window can be opened (%s)." ), sdl.GetError() );
         sdl.Quit();
         return -1;
     }
@@ -301,7 +302,7 @@ int Window_Run( const wishes_t *wishes, const char *files, const char *library, 
         if ( isDue ) {
             Draw();
             if ( strcmp( title, Pages_Title() ) ) {
-                if ( !strcmp( Pages_Title(), "Holmcross is ready" ) ) {
+                if ( !strcmp( Pages_Name(), "done" ) ) {
                     sdl.FlashWindow( window, SDL_FLASH_UNTIL_FOCUSED );
                 }
                 snprintf( title, sizeof( title ), "%s", Pages_Title() );

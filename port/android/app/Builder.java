@@ -69,7 +69,7 @@ public class Builder extends Service {
                 said = kit.build( disc, isCareful, Builder::take );
             } catch ( Exception e ) {
                 Log.e( "Holmcross", "the building", e );
-                said = "That did not work: " + ( e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName() );
+                said = Words.of( "That did not work: %s", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName() );
             }
             try {
                 kit.putLog( new File( Folders.of( whole ), "building-log.txt" ) );
@@ -104,7 +104,7 @@ public class Builder extends Service {
     public int onStartCommand( Intent intent, int flags, int id ) {
         NotificationManager notes = getSystemService( NotificationManager.class );
 
-        notes.createNotificationChannel( new NotificationChannel( CHANNEL, "Building the game", NotificationManager.IMPORTANCE_LOW ) );
+        notes.createNotificationChannel( new NotificationChannel( CHANNEL, Words.of( "Building the game" ), NotificationManager.IMPORTANCE_LOW ) );
         startForeground( NOTE, note() );
         tell();
         return START_NOT_STICKY;                                // the page begins it, not Android
@@ -124,7 +124,7 @@ public class Builder extends Service {
         Kit.State       now = state();
         PendingIntent   page = PendingIntent.getActivity( this, 0, getPackageManager().getLaunchIntentForPackage( getPackageName() ), PendingIntent.FLAG_IMMUTABLE );
 
-        return new Notification.Builder( this, CHANNEL ).setSmallIcon( getApplicationInfo().icon ).setContentTitle( Kit.STAGES[now.stage] ).setContentIntent( page )
+        return new Notification.Builder( this, CHANNEL ).setSmallIcon( getApplicationInfo().icon ).setContentTitle( Kit.stageName( now.stage ) ).setContentIntent( page )
             .setProgress( now.total, now.done, now.total == 0 ).setOngoing( true ).setOnlyAlertOnce( true ).build();
     }
 

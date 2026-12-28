@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "parts.h"
+#include "words.h"
 
 #define MOST_RUNS       8
 #define MOST_WORDS      32
@@ -116,7 +117,7 @@ static int Play( trial_t *trial, char *options, const char *loader, const char *
     trial->read = trial->restSize = 0;
     process = System_Start( loader ? words : words + 1, work, variables, trial->output );
     if ( !process ) {
-        return Build_FailFile( trial->build, "cannot be started", program );
+        return Build_FailFile( trial->build, WORD( "This cannot be started" ), program );
     }
     while ( !System_Ended( process, &code ) ) {
         System_Wait( &process, 1, 200 );
@@ -138,11 +139,13 @@ static int Play( trial_t *trial, char *options, const char *loader, const char *
     if ( trial->wrong || trial->next || code ) {
         Build_LogFile( trial->build, trial->output );
         Build_Log( trial->build, "%d of %d pictures were right; it ended with %d\n", trial->line, trial->whole, code );
-        return Build_Fail( trial->build, "The game has been built, but it does not play as it should: %s after %d of %d pictures. An older game is as it was.\n\n"
-                           "This should not happen. Please %s%s%s",
-                           trial->wrong ? "it looks different" : code ? "it stops" : "nothing more comes", trial->line, trial->whole,
-                           Build_IsInApp( trial->build ) ? "share the log with us." : "send us the file with all that was said:\n",
-                           Build_IsInApp( trial->build ) ? "" : work, Build_IsInApp( trial->build ) ? "" : "/log.txt" );
+        return Build_Fail( trial->build, trial->wrong ?
+                               WORD( "The game has been built, but it does not play as it should: it looks different after %d of %d pictures. An older game is as it was.\n\n"
+                                     "This should not happen. Please send us the log." ) : code ?
+                               WORD( "The game has been built, but it does not play as it should: it stops after %d of %d pictures. An older game is as it was.\n\n"
+                                     "This should not happen. Please send us the log." ) :
+                               WORD( "The game has been built, but it does not play as it should: nothing more comes after %d of %d pictures. An older game is as it was.\n\n"
+                                     "This should not happen. Please send us the log." ), trial->line, trial->whole );
     }
     System_RemoveTree( trial->output );
     return 1;

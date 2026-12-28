@@ -15,6 +15,7 @@
 #include "build.h"
 #include "desktop.h"
 #include "installed.h"
+#include "words.h"
 #include "../sys/places.h"
 #include "../rcheevos/src/rhash/md5.h"
 
@@ -321,9 +322,9 @@ filelist_t *Installed_ReadList( const char *game, char *why, int size )
     snprintf( path, sizeof( path ), "%.4000s/" LIST_FILE, game );
     if ( System_Look( path, &bytes ) == THERE_NOT ) {
         if ( why ) {
-            snprintf( why, size, "There is no list of what Setup has put into this folder: this game is from before there was one, or was not put there by Setup. "
+            snprintf( why, size, Word( "There is no list of what Setup has put into this folder: this game is from before there was one, or was not put there by Setup. "
                       "So Setup removes nothing in it.\n\n\"Update\" builds the game again and writes the list; after that it can be removed. Or delete the folder yourself: "
-                      "your saves are not in it.\n\n%s", game );
+                      "your saves are not in it.\n\n%s" ), game );
         }
         return NULL;
     }
@@ -351,8 +352,8 @@ filelist_t *Installed_ReadList( const char *game, char *why, int size )
         Installed_FreeList( list );
         list = NULL;
         if ( why ) {
-            snprintf( why, size, "The list of what Setup has put into this folder is damaged or has been changed. So Setup removes nothing in it.\n\n\"Update\" builds the game again "
-                      "and writes a new list; after that it can be removed.\n\n%s", path );
+            snprintf( why, size, Word( "The list of what Setup has put into this folder is damaged or has been changed. So Setup removes nothing in it.\n\n\"Update\" builds the game again "
+                      "and writes a new list; after that it can be removed.\n\n%s" ), path );
         }
     }
     return list;
@@ -570,9 +571,9 @@ int Installed_Plan( const char *game, plan_t *to, char *why, int size )
 static int CannotRemove( const char *path, char *why, int size )
 {
     if ( System_WhyKind() == WHY_BUSY ) {
-        snprintf( why, size, "Another program is using a file of the game:\n%s\n\nPlease close the game, and other windows that show its folder, and try again.", path );
+        snprintf( why, size, Word( "Another program is using a file of the game:\n%s\n\nPlease close the game, and other windows that show its folder, and try again." ), path );
     } else {
-        snprintf( why, size, "This cannot be removed (%s):\n%s\n\nWhat has not been removed yet is still in the list, so you can try again.", System_Why(), path );
+        snprintf( why, size, Word( "This cannot be removed (%s):\n%s\n\nWhat has not been removed yet is still in the list, so you can try again." ), System_Why(), path );
     }
     return 0;
 }
@@ -637,14 +638,14 @@ int Installed_Remove( const char *game, int withDisc, int *isFolderLeft, char *w
         return 0;
     }
     if ( Installed_Program( game, path ) && System_IsRunning( path ) ) {
-        snprintf( why, size, "The game is running. Please close it first, and try again." );
+        snprintf( why, size, Word( "The game is running. Please close it first, and try again." ) );
         Installed_FreeList( list );
         return 0;
     }
     if ( HasWork( game, path ) ) {                                          // of a Setup that builds here now, or free
         claim = System_Claim( path );
         if ( !claim ) {
-            snprintf( why, size, "Setup is building the game in this folder just now:\n%s", game );
+            snprintf( why, size, Word( "Setup is building the game in this folder just now:\n%s" ), game );
             Installed_FreeList( list );
             return 0;
         }

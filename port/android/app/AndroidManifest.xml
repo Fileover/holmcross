@@ -10,9 +10,10 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <!-- extractNativeLibs: the libraries become files that Android has made and the app cannot change. allowBackup: nothing of the player's goes to Google by itself.
-         hasFragileUserData: who removes the app is asked whether to keep the saves. -->
+         hasFragileUserData: who removes the app is asked whether to keep the saves. localeConfig: Android 12 and older do not know it, and leave it alone. -->
     <application android:label="Holmcross" android:icon="@mipmap/icon" android:appCategory="game" android:isGame="true" android:extractNativeLibs="true" android:allowBackup="false"
-        android:hasFragileUserData="true" android:hardwareAccelerated="true" android:networkSecurityConfig="@xml/network" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        android:hasFragileUserData="true" android:hardwareAccelerated="true" android:networkSecurityConfig="@xml/network" android:localeConfig="@xml/locales"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <!-- what SDL2 takes as its settings before the game starts: both ways round but never upright; Back is a button of the game; the device's position is no controller;
              controllers by Android itself, for SDL2's own way asks the player for each one on a cable -->
         <meta-data android:name="SDL_ENV.SDL_IOS_ORIENTATIONS" android:value="LandscapeLeft LandscapeRight" />
