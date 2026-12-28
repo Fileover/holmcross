@@ -63,9 +63,9 @@ int MapPage_Button( mapPage_t *page, int x, int y, int symbol )
 
 int MapPage_CloseButton( mapPage_t *page, int x, int y )
 {
-    const char  *word = PortWord( "Close" );
+    const char  *words[] = { PortWord( "Close" ), PortWord( "Back" ) };
     unsigned    uses = Actions_Buttons( page->uses );
-    int         number = BUTTON_SELECT & uses ? Actions_Number( SYMBOL_CIRCLE ) : NUMBER_SELECT, i, end;
+    int         number = BUTTON_SELECT & uses ? Actions_Number( SYMBOL_CIRCLE ) : NUMBER_SELECT, i, ends[2];
 
     for ( i = 1; i >= 0; i-- ) {
         if ( Input_ButtonOf( mapButtons[i] ) & ~uses ) {
@@ -73,11 +73,15 @@ int MapPage_CloseButton( mapPage_t *page, int x, int y )
         }
     }
     x += SetMenu_WriteButton( page->dots, page->w, page->h, x, y, page->by, number ) + 3 * page->by;
-    end = x + (int)strlen( word ) * MENU_LETTER_STEP * page->by;
-    if ( end <= page->w ) {                     // with wide pictures before it there may be no room for it
-        MapPage_Write( page, x, y, word );
+    for ( i = 0; i < 2; i++ ) {
+        ends[i] = x + (int)strlen( words[i] ) * MENU_LETTER_STEP * page->by;
     }
-    return end;
+    for ( i = 0; i < 4; i++ ) {                 // with wide pictures or long words before it there may be room for the shorter word only, or up to the very edge, or for none
+        if ( ends[i % 2] <= page->w - ( i < 2 ? 2 * page->by : 0 ) ) {
+            return MapPage_Write( page, x, y, words[i % 2] );
+        }
+    }
+    return ends[0];
 }
 
 void MapPage_Items( mapPage_t *page, mapItems_t *items, int gap )

@@ -32,7 +32,7 @@ void MapPage_Close( pageEnd_t end );            // the game goes on
 // The game's letters, or the picture of the player's button for what SYMBOL_CROSS and so on do on a page, from x, y on; where the next thing goes.
 int  MapPage_Write( mapPage_t *page, int x, int y, const char *text );
 int  MapPage_Button( mapPage_t *page, int x, int y, int symbol );
-int  MapPage_CloseButton( mapPage_t *page, int x, int y );  // the last on the line: the one that closes it, and "Close"; where the line ends
+int  MapPage_CloseButton( mapPage_t *page, int x, int y );  // the last on the line: the one that closes it, and "Close", or "Back" where that is too long; where the line ends
 // The buttons of the line at the bottom, from x on and gap apart, for which it returns where they end; and that line, nearer together where the words of
 // another language are too long for it.
 typedef int mapItems_t( mapPage_t *page, int x, int gap );
