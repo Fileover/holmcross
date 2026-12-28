@@ -308,12 +308,14 @@ static int ReadOriginal( const space_t *of, unsigned at, void *to, unsigned size
     return of->sector < 0 ? Disc_ReadImage( at, to, size ) : ReadFilePart( of->sector, at, to, size );
 }
 
-int Space_Read( const space_t *of, const layer_t *through, unsigned at, void *to, unsigned size )
-{
-    const pieces_t  *in = through ? &through->pieces : NULL;
-    unsigned        i = in ? Pieces_Find( in, at ) : 0, end = at + size;
+typedef int (*under_t)( const space_t *of, unsigned at, void *to, unsigned size );
 
-    if ( !( in && i < in->count && in->list[i].at <= at && in->list[i].at + in->list[i].size >= end ) && !ReadOriginal( of, at, to, size ) ) {
+// "under" gives what no piece covers.
+static int ReadOver( const pieces_t *in, const store_t *stores, under_t under, const space_t *of, unsigned at, void *to, unsigned size )
+{
+    unsigned i = in ? Pieces_Find( in, at ) : 0, end = at + size;
+
+    if ( !( in && i < in->count && in->list[i].at <= at && in->list[i].at + in->list[i].size >= end ) && !under( of, at, to, size ) ) {
         return 0;
     }
     for ( ; in && i < in->count && in->list[i].at < end; i++ ) {
@@ -323,12 +325,28 @@ int Space_Read( const space_t *of, const layer_t *through, unsigned at, void *to
 
         if ( p->kind == FROM_BYTE ) {
             memset( place, p->from, last - first );
-        } else if ( !( p->kind == FROM_DISC ? ReadOriginal( of, p->from + ( first - p->at ), place, last - first )
-                                            : Store_Read( &through->stores[p->store], p->from + ( first - p->at ), place, last - first ) ) ) {
+        } else if ( !( p->kind == FROM_DISC ? under( of, p->from + ( first - p->at ), place, last - first )
+                                            : Store_Read( &stores[p->store], p->from + ( first - p->at ), place, last - first ) ) ) {
             return 0;
         }
     }
     return 1;
+}
+
+int Space_Read( const space_t *of, const layer_t *through, unsigned at, void *to, unsigned size )
+{
+    return ReadOver( through ? &through->pieces : NULL, through ? through->stores : NULL, ReadOriginal, of, at, to, size );
+}
+
+static int ReadRawImage( const space_t *of, unsigned at, void *to, unsigned size )
+{
+    (void)of;
+    return Disc_ReadRawImage( at, to, size );
+}
+
+int Layer_ReadOverImage( const layer_t *of, unsigned at, void *to, unsigned size )
+{
+    return ReadOver( &of->pieces, of->stores, ReadRawImage, NULL, at, to, size );
 }
 
 int Layer_Read( const layer_t *of, unsigned at, void *to, unsigned size )

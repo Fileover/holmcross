@@ -6,6 +6,9 @@
 // The image may lie on a memory card or a drive that is away for a moment after the machine has slept, so a read that fails
 // is tried again for some seconds, with the file opened anew.
 //
+// The game's files are those of the American disc. A European one is laid out as that when it is opened (relay.c), and what is made of it lies as a layer right over
+// the image: all that is read of "the disc", by the game, the mods or anybody else, is read through it.
+//
 // With mods (mods.c) everything is read through a list of pieces that they put over the image (layer.c), the directory too. Without one the
 // image is read as it is.
 #define _GNU_SOURCE
@@ -19,19 +22,24 @@
 #include <unistd.h>
 #include "port.h"
 #include "disc.h"
+#include "language.h"
+#include "relay.h"
 #include "../include/mapview.h"
 
 #define RAW_DATA            24          // sync, header and subheader before the data (mode 2)
 #define ROOT_SECTOR         16          // the volume descriptor
 #define RETRIES             100         // a tenth of a second each
-#define GAME_FILE           "\\EXE\\SCUS_946.08;1"    // only the American release has it
+#define GAME_FILE           "\\EXE\\SCUS_946.08;1"    // the American release has it, and what is made of another
 
 #define DEEPEST             8           // folders within folders
 #define DIRECTORY_MOST      1024        // sectors of all of them
 
 static int              image = -1;
 static char             imagePath[PATH_MAX];
-static unsigned         imageSize;      // bytes
+static unsigned         fileSize;       // bytes of whole sectors in the image
+static unsigned         imageSize;      // the same with what was added to a disc that was laid out anew
+static layer_t          relaid;         // that disc's: what it has other than the image; without any piece it is an American one
+static int              release = -1;
 static discList_t       original;       // of the disc as it is
 static discList_t       list;           // of the disc as the game sees it
 static const layer_t    *layer;         // what the mods put over it, or NULL
@@ -65,17 +73,27 @@ unsigned Disc_ImageSize( void )
     return imageSize;
 }
 
-int Disc_ReadImage( unsigned at, void *to, unsigned size )
+int Disc_ReadRawImage( unsigned at, void *to, unsigned size )
 {
-    unsigned there = at >= imageSize ? 0 : size < imageSize - at ? size : imageSize - at;
+    unsigned there = at >= fileSize ? 0 : size < fileSize - at ? size : fileSize - at;
 
     memset( (char *)to + there, 0, size - there );
     return !there || ReadBytes( at, to, there );
 }
 
+int Disc_ReadImage( unsigned at, void *to, unsigned size )
+{
+    return relaid.pieces.count ? Layer_ReadOverImage( &relaid, at, to, size ) : Disc_ReadRawImage( at, to, size );
+}
+
+int Disc_Release( void )
+{
+    return release;
+}
+
 static int ReadThrough( off_t at, void *data, int size )
 {
-    return layer ? Layer_Read( layer, at, data, size ) : ReadBytes( at, data, size );
+    return layer ? Layer_Read( layer, at, data, size ) : relaid.pieces.count ? Disc_ReadImage( at, data, size ) : ReadBytes( at, data, size );
 }
 
 static void ReadData( int sector, void *data )
@@ -202,6 +220,40 @@ unsigned Disc_LayoutSum( const discList_t *of )
     return sum;
 }
 
+// Is it a European disc, it becomes one like the American.
+static void LayOut( const char *path )
+{
+    const discFile_t    *boot = NULL;
+    relayCounts_t       counts;
+    unsigned            sectors, began = Clock_Microseconds();
+    char                name[64], why[200];
+    int                 i, k;
+
+    for ( i = 0; i < LANGUAGE_RELEASES && !boot; i++ ) {
+        snprintf( name, sizeof( name ), "\\EXE\\%s;1", languageReleases[i].boot );
+        for ( k = 0; k < original.count && strcmp( original.files[k].name, name ); k++ ) {
+        }
+        if ( k < original.count ) {
+            boot = &original.files[k];
+            release = i;
+        }
+    }
+    if ( !boot ) {
+        Port_Stop( "This is no disc of Wild Arms that the port knows, neither the American one (SCUS-94608) nor a European one:\n%s", path );
+    }
+    if ( !Relay_Make( &original, boot, fileSize / RAW_SECTOR_BYTES, Disc_ReadRawImage, &relaid, &sectors, &counts, why, sizeof( why ) ) ) {
+        Port_Stop( "This disc is the %s release (%s), but it cannot be used: %s\n%s", languageReleases[release].name, languageReleases[release].serial, why, path );
+    }
+    imageSize = sectors * RAW_SECTOR_BYTES;
+    if ( !Disc_List( NULL, sectors, &original ) ) {
+        Log_Always( "the directory of the disc that was laid out anew is not quite right" );
+    }
+    Log_Print( LOG_CD, "the %s release (%s), laid out as the American one: %d tables (%d not found), %d pieces of data (%d not found), %d texts (%d at another "
+               "place), %d maps (%d with another place for their program, %d sounds moved, %d too long, %d calls), %u bytes, %u ms", languageReleases[release].name,
+               languageReleases[release].serial, counts.parts, counts.partsLost, counts.pieces, counts.piecesLost, counts.texts, counts.textsMoved, counts.maps,
+               counts.mapsChanged, counts.soundsMoved, counts.mapsTooLong, counts.calls, counts.bytes, ( (unsigned)Clock_Microseconds() - began ) / 1000 );
+}
+
 void Disc_Open( const char *path )
 {
     unsigned char   data[SECTOR_BYTES];
@@ -222,13 +274,14 @@ void Disc_Open( const char *path )
         Port_Stop( "The disc image is not complete: %lld of %lld bytes. Is it still being copied?\n%s",
                    (long long)st.st_size, (long long)Word( data + 80 ) * RAW_SECTOR_BYTES, path );
     }
-    imageSize = ( st.st_size < 0x7FFF0000 ? st.st_size : 0x7FFF0000 ) / RAW_SECTOR_BYTES * RAW_SECTOR_BYTES;
+    fileSize = imageSize = ( st.st_size < 0x7FFF0000 ? st.st_size : 0x7FFF0000 ) / RAW_SECTOR_BYTES * RAW_SECTOR_BYTES;
     if ( !Disc_List( NULL, imageSize / RAW_SECTOR_BYTES, &original ) ) {
         Log_Always( "the directory of the disc is not quite right" );
     }
     list = original;
     if ( !Disc_FindFile( GAME_FILE, &sector, &size ) ) {
-        Port_Stop( "This disc is not the American release of Wild Arms (SCUS-94608):\n%s", path );
+        LayOut( path );
+        list = original;
     }
     Log_Print( LOG_CD, "%s: %d files", path, list.count );
 }

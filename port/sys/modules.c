@@ -28,7 +28,7 @@ typedef struct {
     unsigned            base;       // the address of that place
     const function_t    *functions; // in the order of their addresses
     unsigned            entry;      // of a program of its own; 0: an overlay
-    unsigned            clearFrom, clearTo;     // the variables its start-up code clears
+    unsigned            clearFrom, clearTo;     // the variables its start-up code clears. Of a map: 0, and the end of them
     const moduleRange_t *ranges;    // what in it is no data that the port reads
 } module_t;
 
@@ -127,9 +127,12 @@ void Module_PatchSector( int sector, unsigned char *data )
 
 /* ===== For mods (modcheck.c) ===== */
 
+#define MAP_ENTRY       "__SN_ENTRY_POINT"      // where the program of a map starts
+
 int Module_Place( int number, modulePlace_t *to )
 {
-    const module_t *m = &portModules[number];
+    const module_t      *m = &portModules[number];
+    const function_t    *f;
 
     if ( !m->name ) {
         return 0;
@@ -139,6 +142,11 @@ int Module_Place( int number, modulePlace_t *to )
     to->offset = m->offset;
     to->base = m->base;
     to->isProgram = m->entry != 0;
+    to->entry = m->entry;
+    for ( f = m->functions; !to->entry && f->addr; f++ ) {
+        to->entry = strcmp( f->name, MAP_ENTRY ) ? 0 : f->addr;
+    }
+    to->clearTo = m->clearTo;
     to->ranges = m->ranges;
     for ( to->end = 0; m->ranges[to->end].kind; to->end++ ) {
     }
@@ -181,6 +189,35 @@ int Module_IsStart( int number, unsigned addr )
     for ( m = portModules; m->name && strcmp( m->name, "main" ); m++ ) {
     }
     return m->name && !portModules[number].entry && FunctionOf( m, addr, 1 );
+}
+
+/* ===== For a disc that is laid out anew (relay.c) ===== */
+
+int Module_NextRoom( int number, unsigned after, unsigned *from, unsigned *to )
+{
+    const module_t      *m = &portModules[number];
+    const moduleRange_t *range;
+    const function_t    *f = m->functions;
+
+    for ( range = m->ranges; range->kind; range++ ) {
+        unsigned at = range->from > after ? range->from : after;
+
+        if ( range->kind != RANGE_CODE || at >= range->to ) {
+            continue;
+        }
+        while ( f->addr && f->addr + JUMP_SIZE <= at ) {
+            f++;
+        }
+        for ( ; f->addr && f->addr < range->to && f->addr <= at; f++ ) {
+            at = ( f->addr + JUMP_SIZE + 3 ) & ~3u;
+        }
+        if ( at < range->to ) {
+            *from = at;
+            *to = f->addr && f->addr < range->to ? f->addr : range->to;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* ===== For the maps (port/game/services.c) ===== */

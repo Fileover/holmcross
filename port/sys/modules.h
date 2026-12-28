@@ -18,11 +18,15 @@ typedef struct {
     const char          *name, *file;
     unsigned            offset, base, end;      // it begins there in the file, and has these addresses
     int                 isProgram;              // not an overlay: its file has a header
+    unsigned            entry, clearTo;         // of a program, that of a map too: where it starts, and the end of its variables. 0: an overlay
     const moduleRange_t *ranges;                // in the order of their addresses
 } modulePlace_t;
 
 int  Module_Place( int number, modulePlace_t *to );                     // 0 after the last
 int  Module_IsStart( int number, unsigned addr );                       // whether a function that this module can call begins there
 const char *Module_FunctionNear( int number, unsigned addr );           // the one at an address or before it
+
+// The next stretch of machine code from "after" on, that no jump to a native function is written into: nobody reads what is there. 0: there is no more.
+int  Module_NextRoom( int number, unsigned after, unsigned *from, unsigned *to );
 
 #endif

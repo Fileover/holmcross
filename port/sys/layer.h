@@ -53,6 +53,7 @@ typedef struct {
 int  Layer_AddFile( layer_t *to, const char *path, unsigned from, unsigned size );       // the number of the store, or -1 and errno. size 0: the whole file
 int  Layer_AddMemory( layer_t *to, unsigned char *bytes, unsigned size );       // the layer frees them
 int  Layer_Read( const layer_t *of, unsigned at, void *to, unsigned size );     // through it; 0 when something cannot be read. From any thread
+int  Layer_ReadOverImage( const layer_t *of, unsigned at, void *to, unsigned size );    // the same, but over the image file itself: for a disc that is laid out anew
 void Layer_OpenAgain( const layer_t *of );      // a card or a drive was away for a moment
 void Layer_Free( layer_t *of );
 

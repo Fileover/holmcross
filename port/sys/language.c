@@ -14,6 +14,7 @@
 #include <strings.h>
 #include "accents.h"
 #include "language.h"
+#include "lineup.h"
 #include "../include/mapcommands.h"
 
 const languageRelease_t languageReleases[LANGUAGE_RELEASES] = {
@@ -170,56 +171,6 @@ static void FindMarks( const block_t *in, marks_t *to )
 static int MarkScore( const mark_t *a, const mark_t *b )
 {
     return a->count != b->count ? 0 : a->count ? 10 + a->count : a->apart == b->apart ? 4 : 1;
-}
-
-/* ===== Two rows beside each other ===== */
-
-// So that the sum of the scores is the highest, and nothing crosses: partner[i] is the number in the second row, or -1. 0: there is no memory.
-typedef int (*score_t)( const void *a, const void *b, int i, int j );
-
-static int LineUp( const void *a, int countA, const void *b, int countB, score_t score, int *partner )
-{
-    unsigned char   *ways = malloc( (size_t)( countA + 1 ) * ( countB + 1 ) );      // 0: both, 1: one of the first is left out, 2: one of the second
-    int             *sums = calloc( countB + 1, sizeof( *sums ) );
-    int             i, j;
-
-    if ( !ways || !sums ) {
-        free( ways );
-        free( sums );
-        return 0;
-    }
-    memset( ways, 2, countB + 1 );
-    for ( i = 1; i <= countA; i++ ) {
-        unsigned char   *row = ways + (size_t)i * ( countB + 1 );
-        int             before = 0;             // the sum to the left in the row above
-
-        row[0] = 1;
-        for ( j = 1; j <= countB; j++ ) {
-            int worth = score( a, b, i - 1, j - 1 ), best = worth ? before + worth : -1, way = 0;
-
-            before = sums[j];
-            if ( sums[j] > best ) {
-                best = sums[j];
-                way = 1;
-            }
-            if ( sums[j - 1] > best ) {
-                best = sums[j - 1];
-                way = 2;
-            }
-            sums[j] = best;
-            row[j] = way;
-        }
-    }
-    for ( i = countA, j = countB; i > 0; ) {
-        int way = j > 0 ? ways[(size_t)i * ( countB + 1 ) + j] : 1;
-
-        partner[i - 1] = way == 0 ? j - 1 : -1;
-        i -= way != 2;
-        j -= way != 1;
-    }
-    free( ways );
-    free( sums );
-    return 1;
 }
 
 static int ScoreMarks( const void *a, const void *b, int i, int j )

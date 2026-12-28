@@ -271,10 +271,23 @@ check-names: $(OUT)/names.txt
 	@diff $(LIST) $< > $(OUT)/names.diff && echo "$(LIST) is what the matching build gives: OK" || \
 	    { head -20 $(OUT)/names.diff; echo "$(LIST) is behind (< it, > the matching build): make -C port names"; exit 1; }
 
+# How the data is laid out, for European discs (port/sys/relay.c). The maps are laid out by what is in them.
+MAKELAYOUT := $(OUT)/tools/makelayout
+RELAYED    := main boot opening ut0 $(filter cdef% cdgd%,$(MODULES))
+$(MAKELAYOUT): port/tools/makelayout.c port/tools/symbols.c port/tools/symbols.h port/sys/relay.h
+	@mkdir -p $(@D)
+	gcc -O2 -Wall -o $@ $(filter %.c,$^)
+$(OUT)/relaylist.c: $(MAKELAYOUT) $(LIST) $(foreach m,$(RELAYED),$(wildcard build/$(m).elf))
+	@$(MAKELAYOUT) $(RELAYED) > $@
+layout: $(OUT)/relaylist.c
+	@cmp -s $< port/sys/relaylist.c && echo "port/sys/relaylist.c stays as it is" || { cp $< port/sys/relaylist.c; echo "port/sys/relaylist.c is new"; }
+check-layout: $(OUT)/relaylist.c
+	@cmp $< port/sys/relaylist.c && echo "port/sys/relaylist.c is what the matching build gives: OK"
+
 clean:
 	rm -rf $(OUT)
 
-.PHONY: all clean state-parts other zeroes names check-names
+.PHONY: all clean state-parts other zeroes names check-names layout check-layout
 endif
 endif
 endif

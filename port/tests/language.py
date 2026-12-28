@@ -48,7 +48,7 @@ MAP, MAP_DATA = 0x91000, 0x15000
 HEAD, AT, TABLES = 0x800, 0x80011420, 0x10000       # of WILDARMS.EXE: before its first part, where that stands, and as far as it has texts
 MOST = 0x18000                                      # that the port reads of the other disc's
 SIZED = 0x80011ABC, 0x80011B00, 0x80011B4C, 0x80019A98, 0x80019AF2      # the tables without addresses
-READERS = ['port/sys/accents.c', 'port/sys/otherimage.c', 'port/sys/modfiles.c', 'port/sys/zipfile.c', 'port/sys/inflate.c']
+READERS = ['port/sys/accents.c', 'port/sys/lineup.c', 'port/sys/otherimage.c', 'port/sys/modfiles.c', 'port/sys/zipfile.c', 'port/sys/inflate.c']
 
 
 def need():

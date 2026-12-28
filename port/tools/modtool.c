@@ -26,6 +26,8 @@
 #include <string.h>
 #include "symbols.h"
 
+#define MAP_ROOM    0x15000             // that a map has in memory for its tables, scripts, sounds and program
+
 static int          windows;                        // -w
 static const char   *lead = "";                     // what the compiler puts before every C name
 
@@ -311,6 +313,13 @@ static void WriteTable( module_t *main, int count, char **names )
 
         LoadModule( &m, names[i] );
         DiscPlace( names[i], &file, &offset, &base );
+        for ( j = 0; !strncmp( names[i], "cdstg", 5 ) && j < m.count; j++ ) {      // a map's program clears nothing, but it has variables behind its end
+            const symbol_t *s = &m.syms[j];
+
+            if ( s->addr >= base && s->addr < base + MAP_ROOM && s->addr + s->size > m.clearTo ) {
+                m.clearTo = s->addr + s->size;
+            }
+        }
         printf( "\t.long 1f, 2f, 0x%x, 0x%x, %s_functions, 0x%x, 0x%x, 0x%x, %s_ranges\n\t%s\n"
                 "1:\t.string \"%s\"\n2:\t.string \"%s;1\"\n\t%s\n", offset, base, names[i], IsProgram( names[i] ) ? m.entry : 0,
                 m.clearFrom, m.clearTo, names[i], texts, names[i], file, table );
