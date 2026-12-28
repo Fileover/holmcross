@@ -337,7 +337,7 @@ def build(system, disc, *names):
         small = here / 'game.chd'
         small.write_text('FILE')
         refuses('another kind of disc image', '--disc=%s' % small)
-        refuses('has 4 bytes, so it is another release', '--disc=%s' % small.rename(here / 'x.bin'))
+        refuses('of 4 bytes, is another disc, or not a whole one', '--disc=%s' % small.rename(here / 'x.bin'))
         wrong = here / 'wrong.bin'
         with open(wrong, 'wb') as file:
             file.truncate(637163856)
@@ -434,9 +434,9 @@ def build(system, disc, *names):
     def version():
         """a newer game is not replaced unasked, nor one that runs, nor somebody's file where the copy of the image would go"""
         listed = (AT / 'setup-files.txt').read_text()
-        relist(AT, '0.10')
+        relist(AT, '99.10')
         code, text = setup(download, good, '--to=%s' % AT)
-        assert code == 1 and 'is newer (0.10) than what this Setup builds' in text, text
+        assert code == 1 and 'is newer (99.10) than what this Setup builds' in text, text
         (AT / 'setup-files.txt').write_text(listed)
         game = subprocess.Popen([AT / 'Holmcross', '--headless', '--frames=100000', '--card1=none', '--card2=none', '--settings=none', '--no-mods'], stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, env={'HOME': '/tmp', 'WILDARMS_DISC': disc})
