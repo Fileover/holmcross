@@ -4,7 +4,7 @@
     python3 port/tests/setup_words.py               needs nothing but Python
 
 Each text of the source is in each file and no other; same places, remarks, rooms and signs in the four; every text fits in its room. A room is only a help for who translates: whether
-the pages of the window hold every text says "words" of port/tests/setup.py, which goes through them in each language, and whether Java can fill them in port/tests/android_app.py.
+the pages of the window hold every text says "languages" of port/tests/setup.py, which goes through them in each language, and whether Java can fill them in port/tests/android_app.py.
 """
 import re
 import sys

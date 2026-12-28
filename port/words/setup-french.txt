@@ -333,7 +333,7 @@ en: Stop it
 fr: Arrêter
 
 en: Put the older one there?\n\nThe game in this folder is version %s, and this Setup builds version %s. Your saves stay, but save states and settings of the newer one may be more than the older one can read.
-fr: Y mettre le plus ancien ?\n\nLe jeu de ce dossier est en version %s, et ce Setup compile la version %s. Vos sauvegardes restent, mais l'ancien risque de ne pas savoir lire les états sauvegardés et les réglages du plus récent.
+fr: Y mettre une version plus ancienne ?\n\nLe jeu de ce dossier est en version %s, et ce Setup compile la version %s. Vos sauvegardes restent, mais l'ancien risque de ne pas savoir lire les états sauvegardés et les réglages du plus récent.
 
 # a button
 room 22
@@ -477,11 +477,11 @@ fr: Supprimer Holmcross
 
 room 116
 en: Only what Setup has put there goes, by the list that it has written.
-fr: Seul part ce que Setup y a mis, d'après la liste qu'il a écrite.
+fr: N'est supprimé que ce que Setup y a mis, d'après la liste qu'il a écrite.
 
 room 60
 en: This goes
-fr: Ceci part
+fr: Sera supprimé
 
 # the next two may follow on the line
 room 70
@@ -506,7 +506,7 @@ fr: Votre image du disque reste intacte.
 
 room 60
 en: This stays
-fr: Ceci reste
+fr: Restera
 
 room 80
 en: Other files in the folder

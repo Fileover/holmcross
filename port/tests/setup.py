@@ -633,7 +633,7 @@ def build(system, disc, *names):
         pages()
 
     @test
-    def words():
+    def languages():
         """the same in the four other languages, which come from the system or from --language, and what it says in a terminal"""
         def of(language, begins):
             """the first line of the text that begins like this in English"""

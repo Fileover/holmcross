@@ -333,7 +333,7 @@ en: Stop it
 es: Parar
 
 en: Put the older one there?\n\nThe game in this folder is version %s, and this Setup builds version %s. Your saves stay, but save states and settings of the newer one may be more than the older one can read.
-es: ¿Poner ahí el más antiguo?\n\nEl juego de esta carpeta es la versión %s, y este Setup compila la versión %s. Tus partidas se quedan, pero puede que el antiguo no sepa leer los estados guardados y los ajustes del nuevo.
+es: ¿Poner ahí una versión más antigua?\n\nEl juego de esta carpeta es la versión %s, y este Setup compila la versión %s. Tus partidas se quedan, pero puede que el antiguo no sepa leer los estados guardados y los ajustes del nuevo.
 
 # a button
 room 22
@@ -481,7 +481,7 @@ es: Solo se quita lo que Setup ha puesto ahí, según la lista que ha escrito.
 
 room 60
 en: This goes
-es: Esto se quita
+es: Se quitará
 
 # the next two may follow on the line
 room 70
@@ -506,7 +506,7 @@ es: Tu imagen del disco no se toca.
 
 room 60
 en: This stays
-es: Esto se queda
+es: Se quedará
 
 room 80
 en: Other files in the folder

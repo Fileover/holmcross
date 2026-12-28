@@ -667,7 +667,7 @@ for zig's clang lays out the wasm in another way than wasi-sdk's.
     env -u SSH_CONNECTION -u SSH_CLIENT -u SSH_TTY open "Holmcross Setup.app"             # a Mac, over ssh
 
 `setup.sh` builds the game where there is nothing but Setup, in a folder with a space and Chinese letters, and then everything that can go wrong: no such disc, a CUE, another size, another checksum, a folder that is closed, too long, on a disk with too little
-room or that lets no program start, a damaged download, Ctrl+C, a second Setup, Setup killed, an older game, a disk that becomes full while it builds, a picture that differs, a file that does not compile; the disc image that is not where it was; and the pages by a script (`--script`, `rehearse.c`), drawn into memory. `SHOTS=FOLDER` keeps pictures of them. On each page every text has to have its place, in all five languages (`words`; the script's command `fits`): none is cut, over another one, or out of its button. `setup_window.py` has a player with only a
+room or that lets no program start, a damaged download, Ctrl+C, a second Setup, Setup killed, an older game, a disk that becomes full while it builds, a picture that differs, a file that does not compile; the disc image that is not where it was; and the pages by a script (`--script`, `rehearse.c`), drawn into memory. `SHOTS=FOLDER` keeps pictures of them. On each page every text has to have its place, in all five languages (`languages`; the script's command `fits`): none is cut, over another one, or out of its button. `setup_window.py` has a player with only a
 controller, from the first page to the game that runs, one with only the keyboard and one with only a mouse. `setup_remove.py`, which `setup.sh` runs too, makes game folders of its own and some 150 lists that are damaged or
 reach for somebody else's file, and compares every file before and after; it needs no disc and some seconds. `setup.ps1` does the same as `setup.sh` on
 a real Windows, with a removal of its own, without what would need a disk of its own (too little room and a disk that becomes full were tried by hand with the Windows Setup in Wine).
@@ -2462,7 +2462,7 @@ menus are in, the first of the list on a Mac, the usual variables on Linux (`LAN
 - English stay: the log and all that Setup writes into files, for they are for us and for Setup itself, and the READMEs in the downloads. The game that both build speaks the language of its disc.
 - `holmcross-setup --language=german` is for tests, with a window as well.
 
-`port/tests/ownwords.py` tests all this for the game, `setup_words.py`, `setup.py` (`words`) and `android_app.py` for Setup and the app.
+`port/tests/ownwords.py` tests all this for the game, `setup_words.py`, `setup.py` (`languages`) and `android_app.py` for Setup and the app.
 
 ## Maps for the player
 

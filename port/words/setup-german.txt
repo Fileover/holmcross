@@ -333,7 +333,7 @@ en: Stop it
 de: Abbrechen
 
 en: Put the older one there?\n\nThe game in this folder is version %s, and this Setup builds version %s. Your saves stay, but save states and settings of the newer one may be more than the older one can read.
-de: Das ältere dorthin?\n\nDas Spiel in diesem Ordner hat die Version %s, und dieses Setup baut die Version %s. Die Spielstände bleiben, aber mit Savestates und Einstellungen des neueren kann das ältere vielleicht nichts anfangen.
+de: Eine ältere Version dorthin?\n\nDas Spiel in diesem Ordner hat die Version %s, und dieses Setup baut die Version %s. Die Spielstände bleiben, aber mit Savestates und Einstellungen des neueren kann das ältere vielleicht nichts anfangen.
 
 # a button
 room 22
@@ -477,11 +477,11 @@ de: Holmcross entfernen
 
 room 116
 en: Only what Setup has put there goes, by the list that it has written.
-de: Nur was Setup dorthin gebracht hat, geht weg, nach der Liste, die es geschrieben hat.
+de: Entfernt wird nur, was Setup dorthin gebracht hat, nach der Liste, die es geschrieben hat.
 
 room 60
 en: This goes
-de: Das geht weg
+de: Wird entfernt
 
 # the next two may follow on the line
 room 70
@@ -506,7 +506,7 @@ de: Das eigene Disc-Image bleibt unberührt.
 
 room 60
 en: This stays
-de: Das bleibt
+de: Bleibt
 
 room 80
 en: Other files in the folder
