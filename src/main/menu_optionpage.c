@@ -5,6 +5,9 @@
 
 #include "common.h"
 #include "main/main.h"
+#ifdef PORT
+#include "owntext.h"    // PORT: the longer texts of a European disc
+#endif
 
 // OPTION_MAP and OPTION_TELEPORT build their list from this slot of menuListIds/menuListCounts on
 #define PAGE_LIST_FIRST 64
@@ -233,6 +236,10 @@ void Menu_OptionPageOpen( menuWindow_t *win )
         }
         break;
     }
+#ifdef PORT
+    // PORT: the program of the later European discs has two wider windows here
+    win->panel.rect.w = OwnText_PageWidth( win->mode, win->panel.rect.w );
+#endif
     Menu_OpenWindow( win, noPanels, 0 );
 }
 
@@ -550,7 +557,13 @@ s32 Menu_OptionPageDraw( menuWindow_t *win, u_long *ot )
                 Menu_Printf( x + 12, y + i * 16, textColour, 0, mvsLabels[i] + 1 );
                 Menu_SetTPage( 960, 256 );
             }
+#ifdef PORT
+            // PORT: and so its cursors are wider, here and on the two pages below
+            Menu_DrawCursor( x, y | ( win->cursor[0] << 4 ),
+                             OwnText_PageCursor( win->mode, win->cursor[0], 108 ), 13, 2 );
+#else
             Menu_DrawCursor( x, y | ( win->cursor[0] << 4 ), 108, 13, 2 );
+#endif
             break;
 
         case OPTION_SOUND:
@@ -580,7 +593,11 @@ s32 Menu_OptionPageDraw( menuWindow_t *win, u_long *ot )
             }
             sel = win->cursor[0];
             if ( sel < 2 ) {
+#ifdef PORT
+                Menu_DrawCursor( x + sel * 66, y, OwnText_PageCursor( win->mode, sel, 58 ), 13, 2 );
+#else
                 Menu_DrawCursor( x + sel * 66, y, 58, 13, 2 );
+#endif
             } else {
                 Menu_DrawCursor( x + 36 + ( sel & 1 ) * 40, y | ( sel / 2 << 4 ), 36, 13, 2 );
             }
@@ -599,7 +616,12 @@ s32 Menu_OptionPageDraw( menuWindow_t *win, u_long *ot )
                 i = textColour;
             }
             textSpacing.advance = -7;
+#ifdef PORT
+            // PORT: the later European program starts this longer text further to the left
+            Menu_Printf( OwnText_IsLater() ? x + 8 : x | 16, y + 16, i, 0, saverTimeLabel + 1 );
+#else
             Menu_Printf( x | 16, y + 16, i, 0, saverTimeLabel + 1 );
+#endif
             textSpacing.advance = 8;
             Menu_Printf( x | 48, y + 16, i, 0, "%2d:%02d", gameSettings.saverMinutes,
                          gameSettings.saverSeconds );
@@ -628,8 +650,13 @@ s32 Menu_OptionPageDraw( menuWindow_t *win, u_long *ot )
             {
                 s16 cur = win->cursor[0];
 
+#ifdef PORT
+                Menu_DrawCursor( x + ( cur & 1 ) * 68, y + ( cur >> 1 ) * 32,
+                                 OwnText_PageCursor( win->mode, cur, cur == 2 ? 60 : 56 ), 13, 2 );
+#else
                 Menu_DrawCursor( x + ( cur & 1 ) * 68, y + ( cur >> 1 ) * 32, cur == 2 ? 60 : 56,
                                  13, 2 );
+#endif
             }
             break;
 

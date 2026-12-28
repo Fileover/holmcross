@@ -7,6 +7,7 @@
 //   when that is not enough, narrower. So it stays in its place, whole, and nothing around it has to move.
 // - The memory card's screens are laid out as the European program has them: wider windows, the texts in the middle of them by their length, and its own places for
 //   the pictures with words. A text that is too wide for its window goes on in the next line. src/ut0 calls these functions where it would draw its own.
+// - The French, German, Italian and Spanish program has some of its menus laid out differently from the English one: those places are at the end of this file.
 #include "common.h"
 #include "main/main.h"
 #include "main/menu_screen.h"
@@ -18,6 +19,7 @@
 #include "words.h"
 
 extern int snprintf( char *text, unsigned size, const char *format, ... );
+extern int Disc_Release( void );                // ../sys/disc.h: a number in languageReleases, -1 the American disc
 
 #define LETTER_W        8
 #define LETTER_H        12
@@ -555,4 +557,63 @@ void OwnText_BreakLines( char *text, menuPanel_t *panel, const RECT *rect )
     if ( rows > 3 ) {
         Translation_IsCut( first );
     }
+}
+
+/* ===== The menus of the later program ===== */
+
+int OwnText_IsLater( void )
+{
+    return translationOn == TRANSLATION_OWN && Disc_Release() > 0;      // 0 is the English one
+}
+
+s32 OwnText_PageWidth( s32 page, s32 american )
+{
+    if ( !OwnText_IsLater() ) {
+        return american;
+    }
+    return page == OPTION_MVS ? 144 : page == OPTION_CURSOR ? 160 : american;
+}
+
+s32 OwnText_PageCursor( s32 page, s32 entry, s32 american )
+{
+    static const u8 sound[2] = { 58, 64 }, cursor[2] = { 65, 72 };      // left, right
+
+    if ( !OwnText_IsLater() ) {
+        return american;
+    }
+    switch ( page ) {
+    case OPTION_MVS:
+        return 126;
+    case OPTION_SOUND:
+        return sound[entry & 1];
+    case OPTION_CURSOR:
+        return cursor[entry & 1];
+    }
+    return american;
+}
+
+// The longer of the two texts is in the middle of the window, with the icons before both
+s32 OwnText_DrawItemMenu( const menuWindow_t *win )
+{
+    s32 letters = 0, left, i;
+
+    if ( !OwnText_IsLater() ) {
+        return 0;
+    }
+    for ( i = 0; i < 2; i++ ) {
+        left = strlen( Words_Shown( itemMenuEntries[i]->text ) );
+        letters = left > letters ? left : letters;
+    }
+    left = ( win->panel.rect.w - letters * LETTER_W ) / 2;
+    for ( i = 0; i < 2; i++ ) {
+        Menu_DrawSprt( left - 6, i * 20 + 16, 12, 12, itemMenuEntries[i]->col * 12, itemMenuEntries[i]->row * 12, itemMenuEntries[i]->palette * 16, 0x1F3 );
+    }
+    Menu_SetTPage( 0x340, 0x100 );
+    textSpacing.advance = -LETTER_W;
+    for ( i = 0; i < 2; i++ ) {
+        Menu_Printf( left + 6, i * 20 + 17, textColour, 0, itemMenuEntries[i]->text );
+    }
+    Menu_SetTPage( 0x3C0, 0x100 );
+    Menu_DrawCursor( left - 8, win->cursor[0] * 20 + 16, letters * LETTER_W + 16, 12, 2 );
+    return 1;
 }

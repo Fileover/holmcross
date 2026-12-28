@@ -12,6 +12,13 @@ const char *OwnText_More( s32 which );          // MORE_*; NULL: this disc has n
 
 void OwnText_Fill( char *to, s32 size, const char *text, s32 value );       // its codes for a number, and a %d, are that number
 
+// The French, German, Italian and Spanish discs have one and the same program, newer than the English one's. It has a few menus laid out for its longer texts, and
+// here src/main asks for those places. With any other disc they are the American ones
+int  OwnText_IsLater( void );
+s32  OwnText_PageWidth( s32 page, s32 american );                   // an option page's window (OPTION_*)
+s32  OwnText_PageCursor( s32 page, s32 entry, s32 american );       // and how wide the cursor is there
+s32  OwnText_DrawItemMenu( const menuWindow_t *win );               // 0: the caller is to do it
+
 // for src/ut0: what the American program draws there itself. 0: it is to do that
 s32 OwnText_DrawStartChars( u_long *ot, s32 buf );
 s32 OwnText_DrawSaveAsk( u_long *ot, s32 buf );

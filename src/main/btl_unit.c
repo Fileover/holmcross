@@ -8,6 +8,9 @@
 #include <memory.h>
 #include <strings.h>
 #include "main/main.h"
+#ifdef PORT
+#include "owntext.h"    // PORT: the longer texts of a European disc
+#endif
 
 // BUG: the four state bits 11..14, declared as a larger object of unknown size (decision R):
 // func_8007F42C ends its loop at a register (the list + 4), which GCC 2.7 does only for an
@@ -135,8 +138,16 @@ void Btl_ShowMessage( id, group, slot, arg3, arg4, arg5 )
         break;
     case 16:
         strcpy( btlMessageText, btlMessages[id] );
+#ifdef PORT
+        // PORT: a later European disc's message has another length, and its program puts the
+        // element behind the end of it
+        len = OwnText_IsLater() ? strlen( btlMessageText ) : 10;
+        memcpy( &btlMessageText[len], elementNames[0][arg3], 7 );
+        btlMessageText[len + 7] = '\0';
+#else
         memcpy( &btlMessageText[10], elementNames[0][arg3], 7 );
         btlMessageText[17] = '\0';
+#endif
         Btl_PrintMessage( box, id );
         break;
     }

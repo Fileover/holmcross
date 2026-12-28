@@ -5,6 +5,9 @@
 
 #include "common.h"
 #include "main/main.h"
+#ifdef PORT
+#include "owntext.h"    // PORT: the longer texts of a European disc
+#endif
 
 // Commons this unit reaches through $gp (tentative definitions; AGENTS.md section 2, $gp-model)
 s32 itemWinEntries;
@@ -451,6 +454,12 @@ void Menu_ItemMenuWinDraw( menuWindow_t *win, u_long *ot )
 
     if ( win->panel.state == PANEL_OPEN ) {
         Menu_SetDrawTarget( ot, &win->panel );
+#ifdef PORT
+        // PORT: a later European disc's window is wider, with the two in the middle of it
+        if ( OwnText_DrawItemMenu( win ) ) {
+            return;
+        }
+#endif
         for ( i = 0; i < 2; i++ ) {
             Menu_DrawSprt( 10, i * 20 + 16, 12, 12, itemMenuEntries[i]->col * 12,
                            itemMenuEntries[i]->row * 12, itemMenuEntries[i]->palette * 16, 0x1F3 );
