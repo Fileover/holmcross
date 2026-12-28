@@ -8,6 +8,7 @@
 #include <string.h>
 #include <strings.h>
 #include "port.h"
+#include "accents.h"
 #include "language.h"
 #include "languagedisc.h"
 #include "../include/state.h"
@@ -195,10 +196,45 @@ static void PrintMaps( language_t *of )
 
 /* ===== The letters ===== */
 
-static void PrintLetters( const language_t *of )
+enum { HAS, HAS_NOT, HAS_MADE };
+
+// Whether the other disc's font has a letter. A picture that many codes share is a box, for a letter that it has not.
+static int HasLetter( const languageFont_t *font, int code )
+{
+    static const unsigned char  empty[LANGUAGE_LETTER_BYTES];
+    STATE_OUT( "always the same", empty );
+    const unsigned char         *letter = font->letters + ( code - FIRST_LETTER ) * LANGUAGE_LETTER_BYTES;
+    int                         i, alike = 0;
+
+    if ( code - FIRST_LETTER >= font->count || !memcmp( letter, empty, sizeof( empty ) ) ) {
+        return HAS_NOT;
+    }
+    for ( i = 0x80; i < FIRST_LETTER + font->count; i++ ) {
+        alike += !memcmp( letter, font->letters + ( i - FIRST_LETTER ) * LANGUAGE_LETTER_BYTES, sizeof( empty ) );
+    }
+    return alike >= 8 ? HAS_NOT : Accents_IsIn( font->made, code ) ? HAS_MADE : HAS;
+}
+
+// The letters of the texts for which that is the answer, and how many there are. title: NULL: only that
+static int PrintSome( const languageFont_t *font, int has, const char *title )
+{
+    int i, count = 0;
+
+    for ( i = FIRST_LETTER + 1; i < 0x100; i++ ) {
+        if ( letters[i] && HasLetter( font, i ) == has && count++ >= 0 && title ) {
+            printf( "%s%s %02X:%u", count > 1 ? "" : title, count > 1 ? "" : ":", i, letters[i] );
+        }
+    }
+    if ( count && title ) {
+        printf( "\n" );
+    }
+    return count;
+}
+
+static void PrintLetters( language_t *of )
 {
     languageFont_t  ours = Language_Font( of, 0 ), theirs = Language_Font( of, 1 );
-    int             i, column = 0, differ = 0, kinds = 0;
+    int             i, column = 0, differ = 0;
     unsigned        all = 0;
 
     for ( i = 0; i < FIRST_LETTER; i++ ) {
@@ -234,16 +270,10 @@ static void PrintLetters( const language_t *of )
     }
     printf( "at %08X, with letters from 20 to %02X; the American one at %08X, from 20 to %02X. Of the 94 letters from 21 to 7E %d look different.\n", theirs.at,
             FIRST_LETTER + theirs.count - 1, ours.at, FIRST_LETTER + ours.count - 1, differ );
-    for ( i = FIRST_LETTER + 1; i < 0x100; i++ ) {
-        static const unsigned char  empty[LANGUAGE_LETTER_BYTES];
-        STATE_OUT( "always the same", empty );
-        const unsigned char         *letter = theirs.letters + ( i - FIRST_LETTER ) * LANGUAGE_LETTER_BYTES;
-
-        if ( letters[i] && ( i - FIRST_LETTER >= theirs.count || !memcmp( letter, empty, sizeof( empty ) ) ) ) {
-            printf( kinds++ ? " %02X:%u" : "Letters that the texts have and the font has not: %02X:%u", i, letters[i] );
-        }
+    PrintSome( &theirs, HAS_MADE, "Letters that the texts have and the font only as a box, which the port makes from others" );
+    if ( !PrintSome( &theirs, HAS_NOT, "Letters that the texts have and the font has not" ) ) {
+        printf( "It has every %sletter that the texts have.\n", PrintSome( &theirs, HAS_MADE, NULL ) ? "other " : "" );
     }
-    printf( kinds ? "\n" : "It has every letter that the texts have.\n" );
 }
 
 /* ===== The files with pictures ===== */

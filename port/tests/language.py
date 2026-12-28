@@ -13,6 +13,7 @@ NAME picks checks by the start of their names; without one, all of them. It want
     made        maps made of that disc's (language_make.c) with every text another and longer, and texts and commands more and gone: the counts are those
                 of what was done, and the right texts are pairs
     longer      a program whose tables lie elsewhere, as longer texts would push them
+    letters     a letter that the texts have and the font only as a box is made from others, on a made disc and on the Spanish one (SPANISH_DISC=FILE)
     search      without FILE the disc is found by what it says itself, beside the American one and in the folder of the mods
     wrong       what is no European disc of the game, packed, cut off or damaged: said in words, and nothing else happens
     hostile     two thousand pairs of discs with damaged programs, maps and sizes, under the compiler's guards
@@ -40,13 +41,14 @@ from deck import PROGRAM                            # noqa: E402
 OUT = Path('build/port/language')
 OURS = Path('disc/Wild Arms (USA).bin')
 EUROPE = Path(os.environ.get('LANGUAGE_DISC', 'build/language/europe.bin'))
+SPAIN = Path(os.environ.get('SPANISH_DISC', 'build/language/spain.bin'))
 BOOT, EXE, OVERLAY, MAPS = 'EXE\\SCES_003.21', 'EXE/WILDARMS.EXE', 'SYS/UT0.OVR', 'BIN/CDSTG.BIN'
 ART = 'SYS/SY0.BIN'
 MAP, MAP_DATA = 0x91000, 0x15000
 HEAD, AT, TABLES = 0x800, 0x80011420, 0x10000       # of WILDARMS.EXE: before its first part, where that stands, and as far as it has texts
 MOST = 0x18000                                      # that the port reads of the other disc's
 SIZED = 0x80011ABC, 0x80011B00, 0x80011B4C, 0x80019A98, 0x80019AF2      # the tables without addresses
-READERS = ['port/sys/otherimage.c', 'port/sys/modfiles.c', 'port/sys/zipfile.c', 'port/sys/inflate.c']
+READERS = ['port/sys/accents.c', 'port/sys/otherimage.c', 'port/sys/modfiles.c', 'port/sys/zipfile.c', 'port/sys/inflate.c']
 
 
 def need():
@@ -264,6 +266,27 @@ def longer():
     return '%d bytes more in %d places: every table is found, %d texts are longer, by up to %d' % (extra, len(ends), row[4], row[5])
 
 
+def letters():
+    """names of the English disc with capitals that its font has only a box for"""
+    need()
+    whole = bytearray(europe().read(EXE))
+    whole[HEAD:HEAD + 0xDC00], count = re.subn(rb'A(?=[a-z]{3})', b'\xB5', bytes(whole[HEAD:HEAD + 0xDC00]))
+    path = made_disc('letters', exe=bytes(whole))
+    said = re.search(r'which the port makes from others: B5:(\d+)\nIt has every other letter', check(path))
+    assert said and int(said[1]) > 20 and count > 20, '%s of %d' % (said and said[1], count)
+    ways = [(path, '%s used' % said[1])]
+    if SPAIN.exists():
+        text = check(SPAIN)
+        found = re.search(r'which the port makes from others:((?: [0-9A-F]{2}:\d+)+)\nIt has every other letter', text)
+        assert found and ' B5:76' in found[1], text.partition('The font')[2][:400]
+        ways.append((SPAIN, 'the Spanish disc:%s' % found[1]))
+    for disc, _ in ways:
+        done = subprocess.run([built('test'), OURS, disc, 'letters'], stdout=subprocess.PIPE)
+        assert done.returncode == 0 and done.stdout == b'21 letters made\n', done.stdout.decode()
+    path.unlink()
+    return '; '.join(what for _, what in ways) + ('' if SPAIN.exists() else '; no Spanish disc here')
+
+
 # ===== Which disc =====
 
 def search():
@@ -362,7 +385,7 @@ def windows():
     return the_same('wine', music.WINDOWS)
 
 
-CHECKS = (english, silent, ask, made, longer, search, wrong, hostile, wasm, windows)
+CHECKS = (english, silent, ask, made, longer, letters, search, wrong, hostile, wasm, windows)
 
 
 def main(names):

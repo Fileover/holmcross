@@ -2341,6 +2341,8 @@ here. The report says so to whoever has one, and asks for it: it holds only coun
 - *A mod's words* are put into the other disc's text where it has them. Where it does not, but the American text does, that one is shown with the mod's words.
 - *Letters.* A byte is one letter there, 0x20 to 0xFF. A text box draws each from the picture that its disc has of it. Printed texts take theirs from the video memory; the bytes 0x80 to 0xFF get their pictures over those rows
   of the American font there, once such a text is printed, and a save state keeps the American rows.
+  The port repairs what the font lacks: the texts use letters for which the disc has only a white box (the Spanish one: the capitals A, I and U with an accent, 81 times), and `accents.c`
+  makes each from the plain letter and the accent of another letter of the same font, for the text boxes and for the menus. `--check-language` names them.
   Numbers and given names within a text of the other disc have its letters too, which stand a dot lower than ours. A name on its own that the player gave has the American ones.
 - *Commands* are the other text's own: its lines, waits and choices count. A longer page is typed to its end, and takes longer.
 - *Room.* A picture of the game can have 500 letters. What a translation needs beyond the American text is counted, and if too few are left, the American text stays. That is so too for a printed text or a name

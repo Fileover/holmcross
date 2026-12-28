@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
+#include "accents.h"
 #include "languagedisc.h"
 #include "menudraw.h"
 #include "translation.h"
@@ -72,6 +73,27 @@ static int              hasRows;                // and they stay when the disc i
 static languageFont_t   letters;
 STATE_OUT( "of the player's discs", rows, hasRows, letters );
 
+// Those of the texts in tables that the disc's other font has no picture of. The menus' picture may have some sign there, which no text means.
+static const unsigned char *WantedLetters( void )
+{
+    static unsigned char    wanted[32];
+    STATE_OUT( "used at once", wanted );
+    const languageList_t    *all = Language_Program( of );
+    int                     i, k;
+
+    memset( wanted, 0, sizeof( wanted ) );
+    for ( i = 0; i < all->count; i++ ) {
+        const languageText_t *one = &all->texts[i];
+
+        for ( k = one->lead; one->text && k < one->textSize; k++ ) {
+            if ( one->text[k] >= 0x80 && Accents_IsIn( letters.made, one->text[k] ) ) {
+                wanted[one->text[k] / 8] |= 1 << one->text[k] % 8;
+            }
+        }
+    }
+    return wanted;
+}
+
 static int ReadRows( int side )
 {
     static unsigned char    dots[256][256];
@@ -82,6 +104,9 @@ static int ReadRows( int side )
 
     isRead = disc->find( disc, ART_FILE, &number, &size ) && size >= 64 && size <= ART_MOST && ( file = malloc( size ) )
              && disc->read( disc, number, 0, file, size ) && MenuDraw_Unpack( file, size, ART_FONT, dots, 256, 256 );
+    if ( isRead && side ) {
+        Accents_MendPicture( dots, WantedLetters() );
+    }
     for ( y = 0; isRead && y < ROWS; y++ ) {
         for ( x = 0; x < FONT_ACROSS; x++ ) {
             const unsigned char *four = &dots[FIRST_ROW + y][x * 4];

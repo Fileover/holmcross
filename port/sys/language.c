@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include "accents.h"
 #include "language.h"
 #include "../include/mapcommands.h"
 
@@ -802,6 +803,7 @@ struct language_s {
     int                     first[LANGUAGE_TABLES], counts[LANGUAGE_TABLES];    // of "places"
     int                     *places;            // by table and number: where in "texts"
     int                     isFound[LANGUAGE_TABLES];
+    unsigned char           made[32];           // letters of the other font that are ours: a bit for each code
     int                     mapNumber;
     languageMap_t           mapTexts;
 };
@@ -1243,7 +1245,7 @@ static int IsFont( const block_t *in, unsigned at )
     return 1;
 }
 
-languageFont_t Language_Font( const language_t *of, int isOther )
+languageFont_t Language_Font( language_t *of, int isOther )
 {
     const block_t   *in = &of->program[!!isOther];
     languageFont_t  to = { 0 };
@@ -1262,6 +1264,10 @@ languageFont_t Language_Font( const language_t *of, int isOther )
         for ( k = 0; k < LANGUAGE_LETTER_BYTES; k++ ) {
             to.count = to.letters[i * LANGUAGE_LETTER_BYTES + k] ? i + 1 : to.count;
         }
+    }
+    if ( isOther ) {                            // in our copy of the program. A second time there is nothing left to do
+        Accents_MendFont( in->bytes + at, to.count, of->made );
+        memcpy( to.made, of->made, sizeof( to.made ) );
     }
     return to;
 }

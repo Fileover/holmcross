@@ -101,10 +101,11 @@ typedef struct {
     const unsigned char *letters;               // 16 bytes each, a bit for a dot, from the code 0x20 on; NULL: it was not found
     int                 count;                  // up to the last one that is not empty
     unsigned            at;                     // its address on the other console
+    unsigned char       made[32];               // a bit for each code: the disc has only a box there, and the port has made the letter (accents.c)
 } languageFont_t;
 
 #define LANGUAGE_LETTER_BYTES   16
 
-languageFont_t Language_Font( const language_t *of, int isOther );      // 0: the American one
+languageFont_t Language_Font( language_t *of, int isOther );            // 0: the American one
 
 #endif

@@ -2,6 +2,7 @@
 //
 //     language_test OURS OTHER ask                       every way to ask for a text gives the same one
 //     language_test OURS MADE made                      what is found of each map of a disc of language_make.c, and whether the right texts are pairs
+//     language_test OURS OTHER letters                   what the port makes of a font's boxes: each has the accent of the disc's own letter, over the plain one
 //     language_test OURS OTHER hostile SEED COUNT        so many times with other bytes in the files, the American ones too; under the compiler's guards
 //
 // OURS and OTHER are images. It prints counts only.
@@ -9,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "../sys/accents.h"
 #include "../sys/language.h"
 
 #define FILES       4
@@ -250,6 +252,37 @@ static void Hostile( memory_t *disc, int count )
     printf( "%d damaged pairs, %d of them opened; %d texts, %d with a partner; the slowest took %.1f s\n", count, opened, texts, paired, longest );
 }
 
+/* ===== Letters that the font lacks ===== */
+
+// The capital A, I, O and U with the accent of the font's own E, and what has to stay.
+static int TestLetters( language_t *of )
+{
+    static const unsigned char  capitals[4][2] = { { 0xB5, 'A' }, { 0xD6, 'I' }, { 0xE0, 'O' }, { 0xE9, 'U' } };
+    languageFont_t              font = Language_Font( of, 1 ), again = Language_Font( of, 1 );
+    const unsigned char         *own = font.letters + ( 0x90 - 0x20 ) * LANGUAGE_LETTER_BYTES;
+    int                         i, y, made = 0;
+
+    if ( !font.letters ) {
+        Fail( "there is no font", 0, 0 );
+    }
+    for ( i = 0; i < 0x100; i++ ) {
+        made += Accents_IsIn( font.made, i );
+        if ( Accents_IsIn( font.made, i ) != Accents_IsIn( again.made, i ) || ( i < 0xB0 && Accents_IsIn( font.made, i ) ) ) {
+            Fail( "a letter that the disc has was made", i, 0 );
+        }
+    }
+    for ( i = 0; i < 4 && made; i++ ) {
+        const unsigned char *is = font.letters + ( capitals[i][0] - 0x20 ) * LANGUAGE_LETTER_BYTES, *plain = font.letters + ( capitals[i][1] - 0x20 ) * LANGUAGE_LETTER_BYTES;
+
+        for ( y = 15; y > 0 && !plain[y]; y-- ) {
+        }
+        if ( !Accents_IsIn( font.made, capitals[i][0] ) || is[0] != own[0] || is[1] != own[1] || is[2] == 0 || is[2] == 0xFF || is[y] != plain[y] || is[y + 1] ) {
+            Fail( "a letter is not made right", capitals[i][0], y );
+        }
+    }
+    return made;
+}
+
 int main( int argc, char **argv )
 {
     static memory_t discs[2];
@@ -261,7 +294,7 @@ int main( int argc, char **argv )
     }
     Fill( &discs[0], argv[1] );
     Fill( &discs[1], argv[2] );
-    if ( !strcmp( argv[3], "ask" ) || !strcmp( argv[3], "made" ) ) {
+    if ( !strcmp( argv[3], "ask" ) || !strcmp( argv[3], "made" ) || !strcmp( argv[3], "letters" ) ) {
         language = Language_Open( &discs[0].disc, &discs[1].disc, why, sizeof( why ) );
         if ( !language ) {
             printf( "%s\n", why );
@@ -269,6 +302,8 @@ int main( int argc, char **argv )
         }
         if ( argv[3][0] == 'm' ) {
             PrintMade( language );
+        } else if ( argv[3][0] == 'l' ) {
+            printf( "%d letters made\n", TestLetters( language ) );
         } else {
             printf( "%d texts found again by every way\n", Ask( language ) );
         }
