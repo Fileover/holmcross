@@ -1,6 +1,6 @@
 # refuse.play -- what cannot be bought: more than 99, and too dear
 include port/tests/shoppages/town.play
-script 0x80154EA0
+script atItems
 wait 90
 press cross
 wait 60

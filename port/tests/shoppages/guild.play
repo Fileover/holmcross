@@ -7,7 +7,7 @@ loop 64
 end
 poke gameState+0x3c4:1 = 1
 poke gameState+0x3c5:1 = 0x12
-script 0x80154E91
+script atGuild
 mash cross 30 until screens != 0 max 900
 wait 60
 shot-lower $name-menu-lower.png

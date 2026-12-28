@@ -11,14 +11,16 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
                 played when a finger saves
     pictures    every page at every size: all that a finger needs is there. They stay in build/port/shoppages/
 
-What it writes goes to build/port/shoppages/ (never into git).
+What it writes goes to build/port/shoppages/ (never into git). WILDARMS_DISC=FILE plays with another disc, a European one.
 """
+import os
 import re
 import sys
 from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
 import lower                                        # noqa: E402
+import patches                                      # noqa: E402
 from lower import ON, POOL                          # noqa: E402
 
 OUT = Path('build/port/shoppages')
@@ -28,12 +30,28 @@ WAYS = dict(finger=((), 1), buttons=((), 0), windows=(('--main-menu=ingame',), 0
 SIZES = '320x320', '640x480', '480x854', '1920x1080', '2160x1920'
 
 
+def scripts():
+    """where the scripts of town.play's people begin, which another language has moved: known by their first commands"""
+    town, first = 4, 0x8014F000
+    block = patches.Disc(Path(os.environ.get('WILDARMS_DISC', 'disc/Wild Arms (USA).bin'))).read('BIN/CDSTG.BIN', town * 0x91000, 0x15000)
+    result = {}
+    for name, before, begins in (('atItems', b'', rb'\x08\x13\x10\0\0\x10\0\0\x01..\x01.\x09\0\x08\x13\x10\0\0\x10\x01\0\x01'), ('atGuild', b'', rb'\x01..\x08\x13\x10\x53\0\x10\0\0\x01'),
+                                 ('atSmith', rb'\x0a\x13\x10\0\0\x10\x01\0', rb'\x01..\x01..\0\x01..\x01..\0'), ('atName', b'', rb'\x16\x02\x03\x01\x0b\0\x13\x10\x03\0\x10')):
+        found = [match.start(1) for match in re.finditer(before + b'(' + begins + b')', block, re.S)]
+        assert len(found) == 1, '%s: %d places' % (name, len(found))
+        result[name] = hex(first + found[0])
+    return dict(result, inName=int(result['atName'], 16) - first)
+
+
+SCRIPTS = scripts()
+
+
 def run(title, play, *options, **names):
     if play == 'cards':                             # an empty one, never formatted, in the second place
         second = OUT / (title + '-second.mcd')
         second.write_bytes(bytes(0x20000))
         options = *options, '--card2=%s' % second
-    return lower.run(title, 'port/tests/shoppages/%s.play' % play, *options, intro=play == 'title', keep=True, card=play == 'save', **names)
+    return lower.run(title, 'port/tests/shoppages/%s.play' % play, *options, intro=play == 'title', keep=True, card=play == 'save', **SCRIPTS, **names)
 
 
 def goods(memory):

@@ -455,7 +455,12 @@ def world_counts():
             assert numbers == wanted, 'world %d, flags %d: %s has %s, and its maps %s' % (world_number, kind, name, numbers, wanted)
         return set(said)
 
-    seen = set().union(*minimap.POOL.map(look, [(n, kind) for n in (0, 1) for kind in range(5)]))
+    try:
+        seen = set().union(*minimap.POOL.map(look, [(n, kind) for n in (0, 1) for kind in range(5)]))
+    except KeyError as name:
+        if os.environ.get('WILDARMS_DISC'):
+            return 'left out: with this disc a place has another name, %s' % name
+        raise
     assert set().union(*PYRAMID_CHESTS.values()) == maps[PYRAMIDS][0]
     placed = {flag: 'Elw Pyramid' for flag in maps[PYRAMIDS][0]}
     for name, own in {**PLACES, **WITHOUT_MARK}.items():
@@ -486,6 +491,9 @@ def world_chest():
 
 def world_untold():
     """The line at the bottom, for the places without a mark: with "Minimap locations" on seen only one that the party has been to"""
+    if 'spain' in os.environ.get('WILDARMS_DISC', ''):
+        return 'left out: with this disc the places have other names'
+
     def one(job):
         title, rooms, visited, *place = job
         place = dict(WORLDS[0], **(place[0] if place else {}))

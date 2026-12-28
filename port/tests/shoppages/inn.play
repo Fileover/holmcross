@@ -2,7 +2,7 @@
 include port/tests/shoppages/town.play
 let hp : gameState+0x18:2
 poke gameState+0x18:2 = 7
-script 0x80154EBF
+script atItems + 31
 wait 120
 press cross                                     # the welcome
 wait 160
@@ -16,7 +16,7 @@ end
 wait 60
 mash cross 30 until running !& 3 max 900
 wait 30
-script 0x80154EBF
+script atItems + 31
 wait 120
 press cross                                     # the welcome
 wait 160
@@ -32,7 +32,7 @@ wait 30
 if hp != 7
     fail nobody was to sleep there
 end
-script 0x80154EBF
+script atItems + 31
 wait 120
 press cross                                     # the welcome
 wait 160

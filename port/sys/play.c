@@ -570,7 +570,7 @@ int Play_Load( const char *argument )
         }
         *value++ = 0;
         if ( isdigit( (unsigned char)*value ) || *value == '-' ) {
-            SetName( p, "", strtol( value, NULL, 0 ) );
+            SetName( p, "", (int)strtoul( value, NULL, 0 ) );
         } else {
             SetName( p, value, 0 );
             names[nameCount - 1].isText = 1;

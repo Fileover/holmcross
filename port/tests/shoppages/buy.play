@@ -1,6 +1,6 @@
 # buy.play -- a rod for Cecilia, who puts it on; ten Medicines
 include port/tests/shoppages/town.play
-script 0x80154EAF                               # weapons
+script atItems + 15                               # weapons
 wait 90
 shot-lower $name-ask-lower.png
 if fingers == 1
@@ -67,7 +67,7 @@ end
 wait 60
 mash cross 40 until running !& 0x20000007 max 900
 wait 30
-script 0x80154EA0                               # items
+script atItems                               # items
 wait 90
 press cross
 wait 60

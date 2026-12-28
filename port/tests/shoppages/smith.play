@@ -1,6 +1,6 @@
 # smith.play -- the second ARM hits better, and all of them get new bullets
 include port/tests/shoppages/town.play
-script 0x8015700D
+script atSmith
 mash cross 30 until screens != 0 max 900
 wait 60
 shot-lower $name-arms-lower.png
@@ -36,7 +36,7 @@ end
 wait 200
 mash circle 40 until running !& 0x20000007 max 2000
 wait 60
-script 0x80157014
+script atSmith + 7
 mash cross 30 until screens != 0 max 900
 wait 5
 shot-lower $name-early-lower.png                # it is still talking: the answers are dark

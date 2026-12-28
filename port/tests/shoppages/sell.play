@@ -1,6 +1,6 @@
 # sell.play -- three of the second thing, and the 12th one, which a finger has to look for
 include port/tests/shoppages/town.play
-script 0x80154EA0
+script atItems
 wait 90
 if fingers == 1
     finger-lower answer 1 40                    # stays on it: only the cursor goes there

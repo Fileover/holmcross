@@ -1,6 +1,6 @@
 # known.play -- the list of the spells: the third one is to be dissolved, and then not
 include port/tests/shoppages/town.play
-script 0x80154E91
+script atGuild
 mash cross 30 until screens != 0 max 900
 wait 60
 if fingers == 1

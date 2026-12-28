@@ -7,10 +7,10 @@ loop 2
         poke scriptBlock+4:4 = 5                # the spell
     else
         poke scriptBlock+4:4 = 2                # whose name
-        poke 0x80150CED:1 = 0
+        poke 0x8014F002+inName:1 = 0
     end
     poke scriptBlock+12:4 = 1
-    script 0x80150CEB
+    script atName
     until nameArmed:2 != 0 max 600
     wait 30
     if round == 0

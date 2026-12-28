@@ -201,7 +201,7 @@ def clear(title):
 
 def ways_out(number, state):
     """from the file that a play's "map" writes: strips one steps over that lead to another room of this map, the nearest first"""
-    text = (OUT / ('doors-%d.txt' % number)).read_text()
+    text = (OUT / ('doors-%d.txt' % number)).read_text('latin1')
     found = []
     for line in re.findall(r'^door (.*)', text, re.M):
         x, z, w, h, to, tox, toz = map(int, re.match(r'(\S+) (\S+) (\S+) (\S+) height \S+ to (\S+) (\S+) (\S+)', line).groups())
