@@ -127,6 +127,7 @@ def fill(folder, more):
     lines = ['@echo off', 'cd /d "%~dp0"', 'del /q out\\exits.txt 2>nul']
     for name in RUNS:
         shutil.copy(CARDS / RUNS[name][0], folder / 'out' / (name + '.mcd'))
+        (folder / 'out' / (name + '.mcd.maps')).unlink(missing_ok=True)        # of an earlier round: with it there is nothing to write
         lines += ['wildarms.exe %s > out\\%s.log 2>&1' % (' '.join('"%s"' % option for option in options(name) + more), name),
                   '>> out\\exits.txt echo %s %%errorlevel%%' % name]
     (folder / 'run.bat').write_bytes('\r\n'.join(lines + ['']).encode())
