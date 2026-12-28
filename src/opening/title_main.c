@@ -506,10 +506,16 @@ INCLUDE_RODATA("asm/opening/nonmatchings/title_main", D_80142064);
 //   of either loop, n < 32 as the outer test, no first test, k counting down, the order of the
 //   declarations and of the stores, rand's result through n.
 // The images and sounds in OP0.BIN, which main loads to OP0_BUFFER
+#ifdef PORT
+// PORT: a European disc has another OP0.BIN, and its program says where the parts are; so what the
+// player's disc has at this address is used, not a copy that is compiled in (port/sys/relay.c)
+extern u8 *op0Data[];
+#else
 static u8 *const op0Data[] = {
     (u8 *)0x80080000, (u8 *)0x800AED74, (u8 *)0x800AF36C, (u8 *)0x800AFCDC,
     (u8 *)0x800B0328, (u8 *)0x800B0740, (u8 *)0x800B1360,
 };
+#endif
 
 /*
 ================

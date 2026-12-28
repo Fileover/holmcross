@@ -730,6 +730,7 @@ static void DoOverlay( relay_t *r, program_t *p, const program_t *game )
 #define MAP_LOADED_AT   0x40
 #define MAP_TABLES      0x40
 #define MAP_TABLE_COUNT 18
+#define RECORDS         15                      // of the tables: a variable of the program (mapRecs)
 #define SOUND_OFFSETS   16                      // of the tables: words, and -1 behind the last one, of what is in the next
 #define SOUND_DATA      17
 #define MOST_SOUNDS     32
@@ -838,6 +839,9 @@ static void DoMap( relay_t *r, const discFile_t *file, int number, const moduleP
         if ( table >= first + shift && table < top ) {
             SetWord( &new, MAP_AT + MAP_TABLES + i * 4, table - shift );
         }
+    }
+    if ( Word( &new, MAP_AT + MAP_TABLES + RECORDS * 4 ) ) {        // on a multiple of 8 in both, so it can be 4 more or less than "shift" away
+        SetWord( &new, MAP_AT + MAP_TABLES + RECORDS * 4, place->records );
     }
     for ( at = MAP_AT + MAP_TABLES + MAP_TABLE_COUNT * 4; at + 5 <= first + ( shift < 0 ? shift : 0 ); at++ ) {     // the scripts call functions of it
         const unsigned char *p = oldBytes + ( at - MAP_AT );

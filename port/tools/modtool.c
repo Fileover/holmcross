@@ -308,7 +308,8 @@ static void WriteTable( module_t *main, int count, char **names )
     printf( "\t.globl %sportModules\n%sportModules:\n", lead, lead );
     for ( i = 0; i < count; i++ ) {
         const char  *file;
-        unsigned    offset, base;
+        unsigned    offset, base, records = 0;
+        int         isNamed = 0;
         module_t    m;
 
         LoadModule( &m, names[i] );
@@ -319,13 +320,19 @@ static void WriteTable( module_t *main, int count, char **names )
             if ( s->addr >= base && s->addr < base + MAP_ROOM && s->addr + s->size > m.clearTo ) {
                 m.clearTo = s->addr + s->size;
             }
+            if ( !strcmp( s->name, "mapRecs" ) ) {
+                records = s->addr;
+                isNamed = 1;
+            } else if ( !isNamed && s->isOwn && !s->isFunc && s->addr > records ) {      // two programs do not use it themselves: it is the last thing in them
+                records = s->addr;
+            }
         }
-        printf( "\t.long 1f, 2f, 0x%x, 0x%x, %s_functions, 0x%x, 0x%x, 0x%x, %s_ranges\n\t%s\n"
+        printf( "\t.long 1f, 2f, 0x%x, 0x%x, %s_functions, 0x%x, 0x%x, 0x%x, 0x%x, %s_ranges\n\t%s\n"
                 "1:\t.string \"%s\"\n2:\t.string \"%s;1\"\n\t%s\n", offset, base, names[i], IsProgram( names[i] ) ? m.entry : 0,
-                m.clearFrom, m.clearTo, names[i], texts, names[i], file, table );
+                m.clearFrom, m.clearTo, records, names[i], texts, names[i], file, table );
         free( m.syms );
     }
-    printf( "\t.long 0, 0, 0, 0, 0, 0, 0, 0, 0\n%s", windows ? "" : "\t.section .note.GNU-stack,\"\",@progbits\n" );
+    printf( "\t.long 0, 0, 0, 0, 0, 0, 0, 0, 0, 0\n%s", windows ? "" : "\t.section .note.GNU-stack,\"\",@progbits\n" );
 }
 
 /* ===== Whether a save state forgets a variable ===== */

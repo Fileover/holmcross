@@ -29,6 +29,7 @@ typedef struct {
     const function_t    *functions; // in the order of their addresses
     unsigned            entry;      // of a program of its own; 0: an overlay
     unsigned            clearFrom, clearTo;     // the variables its start-up code clears. Of a map: 0, and the end of them
+    unsigned            records;    // of a map: its list of effects, which main reads too (mapRecs)
     const moduleRange_t *ranges;    // what in it is no data that the port reads
 } module_t;
 
@@ -147,6 +148,7 @@ int Module_Place( int number, modulePlace_t *to )
         to->entry = strcmp( f->name, MAP_ENTRY ) ? 0 : f->addr;
     }
     to->clearTo = m->clearTo;
+    to->records = m->records;
     to->ranges = m->ranges;
     for ( to->end = 0; m->ranges[to->end].kind; to->end++ ) {
     }

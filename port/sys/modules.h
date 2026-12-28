@@ -19,6 +19,7 @@ typedef struct {
     unsigned            offset, base, end;      // it begins there in the file, and has these addresses
     int                 isProgram;              // not an overlay: its file has a header
     unsigned            entry, clearTo;         // of a program, that of a map too: where it starts, and the end of its variables. 0: an overlay
+    unsigned            records;                // of a map: its list of effects, which main reads too
     const moduleRange_t *ranges;                // in the order of their addresses
 } modulePlace_t;
 
