@@ -1,0 +1,192 @@
+# cardscreens.play -- every question and message of the memory card's screens, one after another, each with a picture of both screens
+#     name=PATH places=N longer=N own=N      places: this and the two behind it are the numbers of the places whose names are looked at
+#                                      longer: every text of these screens is so many per cent longer than on the disc (longertexts.play); 0: as it is
+#                                      own: 1 with a European disc, which has eight texts more than the American one (moretexts.h)
+#
+# onedisc.py starts it.
+#
+# The steps that the game goes through in a moment, or only when a card fails, are written into its variables: cardStep 50 and fileOpStep 50 are steps that it
+# has none of, so it stays there.
+include names.play
+until cardState == 1 and screens == 1 max 2000
+let save = 0
+if own == 1
+    let number = 0
+    if 0x800213E0:4 != 0x800213E0
+        fail the table of the other texts is not there
+    end
+    loop 8
+        let number = number + 4
+        if 0x800213E0+number:4 == 0
+            fail one of the other texts is missing
+        end
+    end
+end
+if longer > 0
+    let room = 0x160000                           # where a map would be: there is none before a game begins
+    let more = longer
+    let lead = 0
+    let table = 0x0195B0                          # cardTexts
+    let count = 22
+    include port/tests/longertexts.play
+    if own == 1
+        let table = 0x0213E4                        # and what port/sys/relay.c puts with them
+        let count = 8
+        include port/tests/longertexts.play
+    end
+    let table = 0x019128                          # cardMessages
+    let count = 20
+    let lead = 1
+    include port/tests/longertexts.play
+    let table = 0x018198                          # placeNames
+    let count = places + 3
+    let lead = 0
+    include port/tests/longertexts.play
+end
+
+# the messages while the cards are read
+poke cardStep:s2 = 50
+poke cardScreenState:s2 = 0
+wait 4
+shot $name-01-checking.png
+shot-lower $name-01-checking-lower.png
+poke curCard:s2 = 0
+poke cardStatus:s2 = 50                             # not formatted
+poke cardStep:s2 = 3
+wait 6
+shot $name-02-format.png
+shot-lower $name-02-format-lower.png
+press right
+press left
+poke cardStatus:s2 = 100
+poke cardStep:s2 = 50
+poke cardMode:s2 = 2
+wait 4
+shot $name-03-formatting.png
+shot-lower $name-03-formatting-lower.png
+poke cardMode:s2 = 0
+poke cardStep:s2 = 0
+poke cardScreenState:s2 = 1
+wait 4
+
+# a save, a place without one and one with something else in it
+press cross
+until cardState == 2 max 200
+wait 6
+shot $name-04-save.png
+let first = saveSlot:s2 * 48
+let place = 0
+loop 3                                              # the longest names of a place, as the test says
+    poke cardSaves+first+0x16:2 = places + place
+    press right
+    press left
+    wait 4
+    shot $name-05-place$place.png
+    let place = place + 1
+end
+poke cardSaves+first:s2 = 0
+wait 3
+shot $name-06-empty.png
+poke cardSaves+first:s2 = 0 - 1
+wait 3
+shot $name-07-other.png
+poke cardSaves+first:s2 = 1
+
+# whether to load or save, that it does, and that it has failed
+let which = 1
+loop 2
+    poke saveScreenMode:s2 = which
+    poke cardScreenState:s2 = 3
+    wait 4
+    shot $name-08-ask$which.png
+    shot-lower $name-08-ask$which-lower.png
+    press right
+    press left
+    hold cross
+    until cardState == 4 max 10
+    poke cardStep:s2 = 50                           # before it writes anything
+    hold none
+    wait 4
+    shot $name-09-run$which.png
+    shot-lower $name-09-run$which-lower.png
+    poke cardStep:s2 = 100
+    wait 4
+    shot $name-10-failed$which.png
+    shot-lower $name-10-failed$which-lower.png
+    poke cardStep:s2 = 0
+    poke cardScreenState:s2 = 2
+    wait 4
+    let which = which + 1
+end
+
+# who begins
+poke cardScreenState:s2 = 5
+loop 3
+    wait 4
+    shot $name-11-first$save.png
+    shot-lower $name-11-first$save-lower.png
+    let save = save + 1
+    poke startChar:s2 = save
+end
+poke startChar:s2 = 0
+poke saveScreenMode:s2 = 2
+poke cardScreenState:s2 = 1
+wait 4
+
+# the screen for the files
+press right
+press right
+press cross
+until screenStack+8:s2 == 1 max 300
+wait 30
+until cardState == 1 max 2000
+wait 120
+if cardFileCounts:s2 == 0
+    fail there are no files on the card
+end
+shot $name-12-files.png
+let ask = 1
+loop 5                                              # format, copy, copy all, delete, delete all: pictures of the disc, with a number of ours
+    poke curCard:s2 = 0
+    poke chosenCard:s2 = 0
+    poke chosenFile:s2 = 0
+    poke cardMode:s2 = ask
+    poke fileOpStep:s2 = 0
+    wait 4
+    shot $name-13-ask$ask.png
+    let ask = ask + 1
+end
+let ask = 2
+loop 2                                              # copying and deleting have failed
+    poke cardMode:s2 = ask
+    poke fileOpStep:s2 = 100
+    wait 4
+    shot $name-14-failed$ask.png
+    let ask = ask + 2
+end
+poke fileOpStep:s2 = 0
+poke cardMode:s2 = 0
+poke cardStep:s2 = 110                              # and bringing a file back
+poke cardScreenState:s2 = 0
+wait 4
+shot $name-15-failed.png
+poke cardStep:s2 = 0
+poke cardScreenState:s2 = 1
+let had = cardMessages+16:4                          # what the menu tells of its fifth item, where the cursor comes to be
+let number = 0
+let from = 0
+loop 20
+    let from = number * 4
+    if number != 6
+        poke cardMessages+16:4 = had
+        if number > 0
+            poke cardMessages+16:4 = cardMessages+from:4
+        end
+        press right
+        press left
+        wait 100
+        shot $name-16-message$number.png
+    end
+    let number = number + 1
+end
+stop

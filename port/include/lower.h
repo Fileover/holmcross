@@ -140,7 +140,7 @@ typedef struct {
     int             isLast;                     // with it the command is given, and nothing is asked any more
     lowerSprite_t   label, icon;
     int             look;                       // a face; -1: none
-    char            name[LOWER_NAME];
+    char            name[LOWER_HELP];
     struct {
         lowerSprite_t   label;
         char            text[12];
@@ -303,7 +303,7 @@ typedef struct {
 typedef struct {
     int             state;                      // 1: a save; 0: free; less: something else, or it cannot be read
     int             isGrey;                     // the game would refuse it
-    char            name[LOWER_NAME], place[LOWER_HELP];
+    char            name[LOWER_NAME], place[LOWER_HELP];        // place, when it is no save: how a European disc calls that
     int             hours, minutes;
     int             looks[PARTY_MOST], levels[PARTY_MOST];      // -1: nobody
 } lowerSave_t;

@@ -61,6 +61,11 @@ int Translation_Has( int value )
     return found[value - 1] > 0;
 }
 
+void Translation_IsCut( const char *text )
+{
+    Log_Print( LOG_SYS, "a text of %d letters does not fit", (int)strlen( text ) );
+}
+
 /* ===== Letters ===== */
 
 #define ART_FILE        "SYS/SY0.BIN"

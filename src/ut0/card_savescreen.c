@@ -5,6 +5,9 @@
 
 #include "common.h"
 #include "ut0/ut0.h"
+#ifdef PORT
+#include "owntext.h"    // PORT: the longer texts of a European disc
+#endif
 
 /* ===== Drawing ===== */
 
@@ -40,6 +43,12 @@ void Card_DrawSaveScreen( u_long *ot, s32 buf )
         return;
     }
     if ( cardScreenState == CARDSTATE_START_CHAR ) {
+#ifdef PORT
+        // PORT: with a European disc the texts are as long as they are (port/game/owntext.c)
+        if ( OwnText_DrawStartChars( ot, buf ) ) {
+            return;
+        }
+#endif
         for ( i = 0; i < 3; i++ ) {
             j = startCharOrder[startChar][i];
             Menu_SetDrawTarget( ot, &startCharPanels[j] );
@@ -68,6 +77,12 @@ void Card_DrawSaveScreen( u_long *ot, s32 buf )
     }
 
     Menu_SetDrawTarget( ot, &saveAskPanel );
+#ifdef PORT
+    // PORT: the same
+    if ( OwnText_DrawSaveAsk( ot, buf ) ) {
+        goto slots;
+    }
+#endif
     if ( cardMode == CARDMODE_FORMAT ) {
         Menu_DrawSprt( 0x20, 0x10, 0x90, 0xC, 0, 0x7C, 0x1A0, 0x1E9 );
         Menu_DrawSprt( 0x70, 0x10, 8, 0xC, curCard * 8, 0x8C, 0x1A0, 0x1E9 );
@@ -113,6 +128,9 @@ void Card_DrawSaveScreen( u_long *ot, s32 buf )
         Menu_DrawPanel( &saveAskPanel, ot, buf, 0 );
     }
 
+#ifdef PORT
+slots:
+#endif
     Menu_SetDrawTarget( ot, &saveSlotsPanel );
     if ( cardScreenState == CARDSTATE_MENU ) {
         i = Card_PulseBright();
@@ -183,6 +201,10 @@ void Card_DrawSaveScreen( u_long *ot, s32 buf )
     }
 
     Menu_SetDrawTarget( ot, &saveInfoPanel );
+#ifdef PORT
+    // PORT: the same, but for what is in a save
+    if ( !OwnText_DrawSaveInfo() )
+#endif
     if ( cardScreenState == CARDSTATE_READ ) {
         if ( cardMode == CARDMODE_FORMAT ) {
             Menu_DrawSprt( 0x1E, 0x12, 0xE4, 0xC, 0, 0xF4, 0x3C0, 0x10F );

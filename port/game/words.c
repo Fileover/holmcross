@@ -23,6 +23,7 @@
 #include "../sys/modwords.h"
 #include "../sys/translation.h"
 #include "mapview.h"
+#include "owntext.h"
 #include "state.h"
 #include "words.h"
 
@@ -717,10 +718,17 @@ s32 Words_DrawText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags )
 
     memcpy( returns, loadReturns, sizeof( returns ) );
     isInOther = changed != NULL && line.isOther;
+    if ( ( flags & 0x40 ) && ( width = OwnText_DrawAhead( changed ? changed : str, str, x, y, max, flags, 1 ) ) > 0 ) {
+        TakeArguments( had );
+        return width;
+    }
     width = __real_Menu_DrawText( changed ? changed : str, x, y, max, stop, flags );
     isInOther = 0;
-    if ( changed && vramQueueCount > before ) {
-        vramQueueData[before] = str;            // it is changed again when the queue is run
+    if ( vramQueueCount > before ) {
+        s32 own = OwnText_DrawAhead( changed ? changed : str, str, x, y, max, flags, 0 );
+
+        width = own > 0 ? own : width;
+        vramQueueData[before] = changed ? str : vramQueueData[before];          // it is changed again when the queue is run
     }
     TakeArguments( had );
     memcpy( loadReturns, returns, sizeof( returns ) );
@@ -735,7 +743,10 @@ s32 Words_LoadText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags )
 
     memcpy( returns, loadReturns, sizeof( returns ) );
     isInOther = changed != NULL && line.isOther;
-    width = __real_Menu_LoadText( changed ? changed : str, x, y, max, stop, flags );
+    width = OwnText_DrawAhead( changed ? changed : str, str, x, y, max, flags, 1 );
+    if ( width == 0 ) {
+        width = __real_Menu_LoadText( changed ? changed : str, x, y, max, stop, flags );
+    }
     isInOther = 0;
     TakeArguments( had );
     memcpy( loadReturns, returns, sizeof( returns ) );      // nothing reads them, but no address of ours is to stay in the game's memory

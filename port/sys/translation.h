@@ -33,6 +33,8 @@ const translation_t *Translation_Of( const languageText_t *of );        // it st
 
 int  Translation_Widest( int table );           // letters of the longest American text of a table: every place that shows one has room for it
 
+void Translation_IsCut( const char *text );     // words of it find no room: for the log (owntext.c)
+
 /* ===== Letters ===== */
 
 const unsigned char *Translation_Letter( int code );                    // 16 bytes, a bit for a dot, of the other disc's

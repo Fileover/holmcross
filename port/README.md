@@ -2327,6 +2327,13 @@ The other way, a program built from the European disc for each release, would ha
 - **The maps.** The program of a map is the same on every disc (data and code of all 127 were compared), but the scripts before it are longer or shorter. It goes back to its American address, the calls in the scripts with it. When longer scripts and the sounds
   behind them reach into its place, the last sounds go behind the program, with the small tables that two maps have there. The scripts stay as they are on that disc.
 - **The letters** are that disc's own, one byte for each; its box for a missing capital is replaced as under "Another language". The menus, the lists and pages of the port, the maps and the second screen use them (`game/words.c`).
+- **Texts that the American program has no place for.** For the screens of the memory card a European disc has six texts of its own, in a small table that the American one lacks, and its "Yes" and "No" stand only in the scripts of its shops. `relay.c` finds them and puts them,
+  with their addresses, where the American program has machine code (`port/include/moretexts.h`). The second screen asks with that "Yes" and "No" where the game itself has only the pictures "OK" and "Cancel".
+- **Longer texts on the screen** (`port/game/owntext.c`), at any length, for a European program is not only the American one with other words:
+  - On the screens of the memory card, and where the first character is chosen, that program sets its texts in the middle of wider windows; the American one shows pieces of a width that was counted for English. The port has the European places there, and a text that is too wide goes on in the next line.
+    `src/ut0` calls it, under `PORT`; with the American disc it draws what it always drew.
+  - Help lines, names of places, messages of a battle, the lines of both editors, "Yes" and "No": the game draws those ahead into the video memory, for a fixed number of letters, and the European program cuts them there as well. When one has more, its letters go closer together, each as wide as it is, and only when
+    that is not enough they get narrower. The texts of the Magic Guild that are several words behind each other keep their places, which they have on every disc.
 - **Films, music and voices** are read by the disc's own directory.
 
 What a disc lacks is counted and named in the log (`--log=cd,sys`); an address that leads nowhere shows nothing. A disc with a map or program that the port does not know is refused with the reason.
@@ -2355,7 +2362,7 @@ windows are a little larger on European discs and stay so. The makers' leftovers
 
 With the Spanish disc, looked at in every window of the menus, the shops, the smith, the Magic Guild and a battle:
 
-- The questions and messages on the screens of the memory card are cut off: they draw a number of letters that was counted for English (`src/ut0`).
+- The labels of the memory card's screens ("Save", "Load", "OK", "Cancel", "Copy", ...) and its questions about files are pictures, and English on the disc too.
 - The letters that a name can be made of have no accents.
 - The port's own menus and lists of settings stay English, among them its entries on the game's two pages of options.
 
@@ -2370,7 +2377,8 @@ For a French, German or Italian disc nothing should have to be written. First `-
 ### Tests
 
 `port/tests/onedisc.py` compares every object of every program, overlay and map with the American disc's and counts the differences by kind: English disc 260 addresses of texts, 774 words of texts and 1026 of letters; Spanish 1606, 4998 and 1026; and on both 4078 words
-of three pictures that are packed otherwise, 19 before the console's libraries, and 10 or 12 of windows. Nothing else differs in 2424 objects. Then it plays: 118 maps and 121 battles beside the American disc, saves there and back, states, patches, and the sum for RetroAchievements. The other tests run with such a disc
+of three pictures that are packed otherwise, 19 before the console's libraries, and 10 or 12 of windows. Nothing else differs in 2424 objects. Then it plays: 118 maps and 121 battles beside the American disc, saves there and back, states, patches, and the sum for RetroAchievements. `cards` goes through every question and message of the memory card's screens, as the disc has them and made 41% longer by the test: each is whole and in the middle of its window; with the American disc all those pictures
+are the ones from before (`BEFORE=FILE`). The other tests run with such a disc
 too, with `WILDARMS_DISC=FILE`; all 1108 battles of `battles.py` say the same as with the American one.
 
 ## Another language
@@ -2842,7 +2850,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `modoptions.py` | what a mod lets the player choose: the page, each choice at once or at the next start, kept by name in a new version, a new mod on by itself, a `.zip` like a folder, the mistakes in `mod.txt` with their lines, the four mods of `port/mods/` |
 | `words.py` | other words in the texts: the rules with 20 000 texts, the box and the menus in pictures, save states with and without the mod in all four ways, every place where the game says the two words of `translation-fixed`; `windows` and `wasm` for the other two programs |
 | `language.py` | the texts of a European disc beside the American ones: every text of the English one has its partner; discs made of it with longer texts, and texts and commands more and gone; no text in the report; wrong, cut and damaged discs, two thousand of them under the compiler's guards; the 64-bit programs. Needs that disc (`LANGUAGE_DISC=FILE`), else it leaves most out and says so; `language_make.c` makes the maps |
-| `onedisc.py` | a European disc alone: every object beside the American one, 118 maps and 121 battles with the same course, saves and states between the discs, patches made for that disc, the sum for RetroAchievements; three minutes (needs the discs) |
+| `onedisc.py` | a European disc alone: every object beside the American one, 118 maps and 121 battles with the same course, saves and states between the discs, patches made for that disc, the messages of the memory card's screens (`cardscreens.play`) and the helps (`longerhelp.play`) with its texts and with 41% longer ones (`longertexts.play`), the sum for RetroAchievements; four minutes (needs the discs) |
 | `translation.py` | the game with a European disc's texts: conversations of the maps on all their pages, the main menu, shops and battles, to the dot; save states and saves in all four ways and in the program from before; the same course of play; a mod's words with it; a disc that disappears; without it, all as before (`BEFORE=FILE`); `wasm` and `windows` for the other two programs, `below` and `look` make pictures for eyes. Needs that disc like `language.py`; some minutes with `JOBS=5` |
 | `modding.py` | `MODDING.md`: every example, line, command and message on the page as it stands there; two minutes |
 | `music.py` | a mod's own music, with sound files made by the test: sample for sample over the seams, fades, tracks, a battle, the game's course the same with it and without, states either way, lists with faults, damaged files by the thousand, the page, the device; `windows` and `wasm` for the other two programs. Needs the image `wildarms-test` |
@@ -2922,7 +2930,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
 - `port/include/`: replacements for headers that hold MIPS assembly (`inline_c.h`, `stdarg.h`), `libgpu.h`, which looks at the addresses in tags, and `game.h`, included
   before every file of the game.
 - `port/game/`: game functions that exist only as assembly, written in C (the battle's six drawing functions), and `fighter.c`,
-  which gives the scripted player's orders in a battle; `scene.c`, what a battle's things are and how fast they move, for the pictures between; `sounds.c`, his sounds and tunes; `option.c`, the game's Options window with the pages of the settings in it; `mainmenu.c`, the port's two icons in its main menu; `controller.c`, "Controller Config." in the port's way, with the rows of the speed, of the maps and of quick save and load; `startscreens.c`, whether the title or the choice of a save is there;
+  which gives the scripted player's orders in a battle; `scene.c`, what a battle's things are and how fast they move, for the pictures between; `sounds.c`, his sounds and tunes; `option.c`, the game's Options window with the pages of the settings in it; `mainmenu.c`, the port's two icons in its main menu; `owntext.c`, a European disc's texts where they are longer than their places; `controller.c`, "Controller Config." in the port's way, with the rows of the speed, of the maps and of quick save and load; `startscreens.c`, whether the title or the choice of a save is there;
   `quickwipe.c`, the quick way into a battle, `itemfix.c`, the fix of the "255 item trick", `rates.c`, how many battles come and what they give, `idle.c`, fighters that go on waiting while a menu is open, `numbers.c`, numbers of a hit that stay for longer at a faster pace, `sides.c`, what lies beside the field in a wider picture, `zoom.c`, the field from nearer or farther, `backdrops.c`, the maps' own clouds and lights there, `maps.c`, effects and scripts of a map for tests, `mapplaces.c`, the treasures of the maps that the party is not in and which maps make up a place, `mapview.c`, what a map can be drawn from, `enemies.c`, where the monsters of a battle are, their HP and what lies over them, `battlepace.c`, whether the player has something to choose or to read in a battle, `treasure.c`, the chests and hidden items of a map, `services.c`, who has an inn, a shop and the like, `mapscript.c`, which reads scripts for all of them.
 - `port/psyq/`: the library functions, a file per library; `raster.c` draws the primitives, `finer.c` draws them with more dots, `corners.c` keeps the fractions of
   their corners (`dots.h`: what the three share), `wide.c` puts everything a second time into a wider picture, `zoomed.c` the field there from nearer or farther, `sequence.c` plays the music,

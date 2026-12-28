@@ -6,6 +6,9 @@
 
 #include "common.h"
 #include "ut0/ut0.h"
+#ifdef PORT
+#include "owntext.h"    // PORT: the longer texts of a European disc
+#endif
 
 /* ===== Erasing, and the events pending ===== */
 
@@ -108,6 +111,12 @@ void Card_DrawFileScreen( u_long *ot, s32 buf )
     POLY_G4 *poly;
 
     Menu_SetDrawTarget( ot, &cardAskPanel );
+#ifdef PORT
+    // PORT: with a European disc the questions and messages have other places (port/game/owntext.c)
+    if ( OwnText_DrawFileAsk( ot, buf ) ) {
+        goto files;
+    }
+#endif
     if ( cardMode >= CARDMODE_FORMAT && cardMode <= 9 && fileOpStep < 10 ) {
         for ( j = 0; j < 2; j++ ) {
             if ( cardPick == j ) {
@@ -195,6 +204,9 @@ void Card_DrawFileScreen( u_long *ot, s32 buf )
         Menu_DrawPanel( &cardAskPanel, ot, buf, 0 );
     }
 
+#ifdef PORT
+files:
+#endif
     if ( cardMode >= CARDMODE_COPY ) {
         j = 0;
         switch ( cardMode ) {

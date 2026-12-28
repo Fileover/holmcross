@@ -1,0 +1,40 @@
+# longerhelp.play -- the helps and the names of places in the menus, longer than on the disc:  slot=N longer=N name=PATH
+include load.play
+wait 60
+let more = longer
+let lead = 0
+let room = 0x1F8000                                 # the console's stack: the port has its own
+let table = 0x012b18                                     # itemHelp
+let count = 256
+include longertexts.play
+let table = 0x015e4c                                     # armHelp
+let count = 8
+include longertexts.play
+let table = 0x016d18                                     # spellHelp
+let count = 64
+include longertexts.play
+let table = 0x018054                                     # toolHelp
+let count = 12
+include longertexts.play
+let table = 0x018198                                     # placeNames
+let count = 127
+include longertexts.play
+let number = 0
+press triangle
+until running & 4
+wait 24
+press cross                                         # the items
+wait 24
+loop 5                                              # each with its help
+    hold triangle
+    wait 10
+    shot $name-$number.png
+    hold none
+    wait 4
+    press down
+    let number = number + 1
+end
+press circle
+press circle
+wait 24
+stop

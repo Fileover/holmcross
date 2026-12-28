@@ -5,6 +5,9 @@
 
 #include "common.h"
 #include "ut0/ut0.h"
+#ifdef PORT
+#include "owntext.h"    // PORT: the longer texts of a European disc
+#endif
 
 /* ===== Opening and closing the file screen ===== */
 
@@ -95,6 +98,11 @@ void Card_ShowMessage( s16 id, s16 file, s16 card )
     if ( *cardMessages[id] == 1 ) {
         Snd_Play( 3 );
     }
+#ifdef PORT
+    // PORT: a line of a European disc can be longer than the box is wide
+    OwnText_BreakLines( ( id != CARDMSG_TITLE ) ? cardMessages[id] + 1 : NULL, &textBox.panel,
+                        &cardMessageRect );
+#endif
     if ( id == CARDMSG_TITLE ) {
         memcpy( cardMessages[CARDMSG_TITLE] + 1, cardDirs[card][file].title,
                 sizeof( cardDirs[0][0].title ) );

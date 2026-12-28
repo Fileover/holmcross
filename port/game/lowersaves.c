@@ -3,24 +3,18 @@
 // lowerask.c asks here as for any other question of the game, and a finger is carried out in the same way: the cursor goes to where a finger points, and the game hears the
 // button. So reading, writing and every refusal are the game's own work. Whatever stands in a save comes from the list that the game itself has read from the cards.
 //
-// The part of the program that has this screen (UT0.OVR) is only there while it is open. Its variables are therefore reached by their places, and only after
-// Saves_IsOpen has said so.
+// The part of the program that has this screen (UT0.OVR) is only there while it is open. Its variables are therefore looked at only after Saves_IsOpen has said so
+// (cardplaces.h).
 #include "common.h"
 #include "main/main.h"
 #include "main/menu_screen.h"
-#include "ut0/ut0.h"
 #include "../include/lower.h"
+#include "cardplaces.h"
 #include "lowerask.h"
+#include "owntext.h"
 #include "words.h"
 
-#define OF_OVERLAY( type, place )   ( *(type *)( place ) )
-#define SCREEN_STATE    OF_OVERLAY( s16, 0x801BFA02 )           // cardScreenState
-#define SCREEN_STEP     OF_OVERLAY( s16, 0x801BFA1E )           // cardStep
-#define SCREEN_MODE     OF_OVERLAY( s16, 0x801BE4B0 )           // cardMode
-#define ITEM            OF_OVERLAY( s16, 0x801BF3E8 )           // cardCursor
-#define PICK            OF_OVERLAY( s16, 0x801BE4B4 )           // cardPick
-#define READY           ( (s16 *)0x801BFA08 )                   // cardStatus
-#define SAVES           ( (cardSave_t (*)[CARD_FILES])0x801BF408 )      // cardSaves
+extern int snprintf( char *text, unsigned size, const char *format, ... );
 
 #define WANTS_UP        0x4000                  // the game's bits, as in lowerask.c
 #define WANTS_DOWN      0x8000
@@ -37,42 +31,42 @@ s32 Saves_IsOpen( void )
 
 static s32 IsFormat( void )
 {
-    return SCREEN_STATE == CARDSTATE_READ && SCREEN_MODE == CARDMODE_FORMAT;
+    return cardScreenState == CARDSTATE_READ && cardMode == CARDMODE_FORMAT;
 }
 
 lowerAskKind_t Saves_Kind( void )
 {
-    return SCREEN_STATE == CARDSTATE_PICK ? ASK_SAVES : ASK_CHOICES;
+    return cardScreenState == CARDSTATE_PICK ? ASK_SAVES : ASK_CHOICES;
 }
 
 s32 Saves_IsAsking( void )
 {
-    return IsFormat() || SCREEN_STATE == CARDSTATE_MENU || SCREEN_STATE == CARDSTATE_PICK || SCREEN_STATE == CARDSTATE_ASK || SCREEN_STATE == CARDSTATE_START_CHAR;
+    return IsFormat() || cardScreenState == CARDSTATE_MENU || cardScreenState == CARDSTATE_PICK || cardScreenState == CARDSTATE_ASK || cardScreenState == CARDSTATE_START_CHAR;
 }
 
 s32 Saves_WaitsForButton( void )
 {
-    return SCREEN_STATE == CARDSTATE_RUN && SCREEN_STEP > FAILS_FROM;
+    return cardScreenState == CARDSTATE_RUN && cardStep > FAILS_FROM;
 }
 
 s32 Saves_CanGoBack( void )
 {
-    return Saves_IsAsking() && !( SCREEN_STATE == CARDSTATE_MENU && saveScreenMode == SAVEMODE_START ) && !( SCREEN_STATE == CARDSTATE_START_CHAR && ( demoMode & 2 ) );
+    return Saves_IsAsking() && !( cardScreenState == CARDSTATE_MENU && saveScreenMode == SAVEMODE_START ) && !( cardScreenState == CARDSTATE_START_CHAR && ( demoMode & 2 ) );
 }
 
 s32 Saves_Step( void )
 {
-    return ( SCREEN_STATE & 0x7F ) << 1 | IsFormat();
+    return ( cardScreenState & 0x7F ) << 1 | IsFormat();
 }
 
 s16 *Saves_Cursor( void )
 {
-    return SCREEN_STATE == CARDSTATE_MENU ? &ITEM : SCREEN_STATE == CARDSTATE_START_CHAR ? &startChar : &PICK;
+    return cardScreenState == CARDSTATE_MENU ? &cardCursor : cardScreenState == CARDSTATE_START_CHAR ? &startChar : &cardPick;
 }
 
 s32 Saves_Answers( void )
 {
-    return SCREEN_STATE == CARDSTATE_START_CHAR || ( SCREEN_STATE == CARDSTATE_MENU && saveScreenMode == SAVEMODE_START ) ? 3 : 2;
+    return cardScreenState == CARDSTATE_START_CHAR || ( cardScreenState == CARDSTATE_MENU && saveScreenMode == SAVEMODE_START ) ? 3 : 2;
 }
 
 // Behind the fifteen saves are the two cards. The game itself moves the cursor on the last step, for it loads that save's picture and frame with it.
@@ -116,6 +110,7 @@ static void PutSave( lowerSave_t *to, const cardSave_t *from )
 
     to->state = from->state;
     if ( from->state != 1 ) {
+        LowerAsk_CopyText( to->place, sizeof( to->place ), OwnText_More( from->state ? MORE_OTHER_DATA : MORE_NO_DATA ), 1 );
         return;
     }
     LowerAsk_CopyText( to->name, LOWER_NAME, from->name, 1 );
@@ -134,33 +129,45 @@ static void PutWords( lowerAsk_t *to, const char *name, s32 look )
 
     answer->isThere = 1;
     answer->look = look;
-    strncpy( answer->name, name, LOWER_NAME - 1 );
+    strncpy( answer->name, name, sizeof( answer->name ) - 1 );
 }
 
+// In the game these are pictures with other words: "OK" and "Cancel". A European disc has a "Yes" and a "No" of its language in its shops.
 static void PutYesNo( lowerAsk_t *to )
 {
-    PutWords( to, "Yes", -1 );
-    PutWords( to, "No", -1 );
+    const char  *yes = OwnText_More( MORE_YES ), *no = OwnText_More( MORE_NO );
+    char        name[LOWER_HELP];
+
+    LowerAsk_CopyText( name, sizeof( name ), yes && no ? yes : NULL, 1 );
+    PutWords( to, name[0] ? name : "Yes", -1 );
+    LowerAsk_CopyText( name, sizeof( name ), yes && no ? no : NULL, 1 );
+    PutWords( to, name[0] ? name : "No", -1 );
 }
 
 static void PutCharacters( lowerAsk_t *to )
 {
-    char    name[LOWER_NAME];
+    char    name[LOWER_HELP];
     s32     i;
 
     LowerAsk_CopyText( to->text, LOWER_TEXT, cardTexts[CARDTEXT_PICK_CHAR], 1 );
     for ( i = 0; i < 3; i++ ) {
-        LowerAsk_CopyText( name, LOWER_NAME, cardTexts[CARDTEXT_YOUTH + i], 1 );
+        LowerAsk_CopyText( name, sizeof( name ), cardTexts[CARDTEXT_YOUTH + i], 1 );
         PutWords( to, name, Game_GetCharLook( i ) );
     }
 }
 
-// The game's two questions are in one text, as it draws them.
+// The game's two questions are in one text, as it draws them. A European disc has them apart.
 static void PutQuestion( lowerAsk_t *to )
 {
-    char    both[LOWER_HELP];
-    s32     i;
+    const char  *own = OwnText_More( saveScreenMode == SAVEMODE_SAVE ? MORE_ASK_SAVE : MORE_ASK_LOAD );
+    char        both[LOWER_HELP];
+    s32         i;
 
+    if ( own ) {
+        LowerAsk_CopyText( to->text, LOWER_TEXT, own, 1 );
+        PutYesNo( to );
+        return;
+    }
     LowerAsk_CopyText( both, sizeof( both ), cardTexts[CARDTEXT_CONFIRM], 1 );
     i = both[0] ? 11 : 0;
     while ( both[i] == ' ' ) {
@@ -174,18 +181,35 @@ static void PutQuestion( lowerAsk_t *to )
     PutYesNo( to );
 }
 
+// That the card is not formatted, and whether it is to be.
+static void PutFormat( lowerAsk_t *to )
+{
+    char text[LOWER_TEXT / 2];
+
+    if ( OwnText_More( MORE_NOT_FORMATTED ) && OwnText_More( MORE_ASK_FORMAT ) ) {
+        OwnText_Fill( text, sizeof( text ), OwnText_More( MORE_NOT_FORMATTED ), curCard + 1 );
+        snprintf( to->text, LOWER_TEXT, "%s ", text );
+        OwnText_Fill( text, sizeof( text ), OwnText_More( MORE_ASK_FORMAT ), curCard + 1 );
+        strcat( to->text, text );
+    } else {
+        LowerAsk_CopyText( to->text, LOWER_TEXT - 16, cardTexts[CARDTEXT_NOT_FORMATTED], 1 );
+        strcat( to->text, " Format it?" );
+    }
+    PutYesNo( to );
+}
+
 static void PutSlots( lowerAsk_t *to )
 {
     s32 i;
 
     for ( i = 0; i < CARD_FILES; i++ ) {
-        PutSave( &to->saves[i], &SAVES[saveCard][i] );
+        PutSave( &to->saves[i], &cardSaves[saveCard][i] );
         to->saves[i].isGrey = to->saves[i].state < 0 || ( to->saves[i].state == 0 && saveScreenMode != SAVEMODE_SAVE );         // Card_SaveScreenFrame refuses it
     }
     to->chosen = saveSlot;
     to->card = saveCard;
-    to->hasCard[0] = READY[0] == CARD_READY;
-    to->hasCard[1] = READY[1] == CARD_READY;
+    to->hasCard[0] = cardStatus[0] == CARD_READY;
+    to->hasCard[1] = cardStatus[1] == CARD_READY;
 }
 
 void Saves_Put( lowerAsk_t *to )
@@ -193,14 +217,12 @@ void Saves_Put( lowerAsk_t *to )
     s32 isSave = saveScreenMode == SAVEMODE_SAVE;
 
     strncpy( to->title, isSave ? "Save" : "Load", LOWER_HELP - 1 );
-    switch ( SCREEN_STATE ) {
+    switch ( cardScreenState ) {
     case CARDSTATE_READ:
         if ( IsFormat() ) {
-            LowerAsk_CopyText( to->text, LOWER_TEXT - 16, cardTexts[CARDTEXT_NOT_FORMATTED], 1 );
-            strcat( to->text, " Format it?" );
-            PutYesNo( to );
+            PutFormat( to );
         } else {
-            LowerAsk_CopyText( to->text, LOWER_TEXT, cardTexts[SCREEN_MODE == CARDMODE_FORMATTING ? CARDTEXT_FORMATTING : CARDTEXT_CHECKING], 1 );
+            LowerAsk_CopyText( to->text, LOWER_TEXT, cardTexts[cardMode == CARDMODE_FORMATTING ? CARDTEXT_FORMATTING : CARDTEXT_CHECKING], 1 );
         }
         break;
     case CARDSTATE_MENU:
@@ -222,13 +244,13 @@ void Saves_Put( lowerAsk_t *to )
         PutCharacters( to );
         break;
     default:
-        LowerAsk_CopyText( to->text, LOWER_TEXT, cardTexts[( SCREEN_STEP >= FAILS_FROM ? CARDTEXT_SAVE_FAILED : CARDTEXT_SAVING ) + !isSave], 1 );
+        LowerAsk_CopyText( to->text, LOWER_TEXT, cardTexts[( cardStep >= FAILS_FROM ? CARDTEXT_SAVE_FAILED : CARDTEXT_SAVING ) + !isSave], 1 );
         break;
     }
-    if ( SCREEN_STATE >= CARDSTATE_PICK && SCREEN_STATE <= CARDSTATE_RUN ) {
+    if ( cardScreenState >= CARDSTATE_PICK && cardScreenState <= CARDSTATE_RUN ) {
         to->hasSave = 1;
         to->number = saveSlot + 1;
-        PutSave( &to->save, &SAVES[saveCard][saveSlot] );
+        PutSave( &to->save, &cardSaves[saveCard][saveSlot] );
     }
     if ( to->count > 0 ) {
         to->chosen = *Saves_Cursor();

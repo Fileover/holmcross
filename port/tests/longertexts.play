@@ -1,0 +1,63 @@
+# longertexts.play -- makes texts of the game longer, for a test of what is around them: other languages than the test has need up to 41% more letters
+#     let table = ADDRESS      of the addresses of the texts, and let count = N, so many of them (0 among them is none)
+#     let lead = N             bytes before each text that are no letters
+#     let more = N             per cent
+# ADDRESS is one of the console's memory without the 0x80000000.
+#     let room = ADDRESS       where nothing else is: they are put there, one behind the other. It is behind them afterwards
+#
+# Such a text goes on with its own first words once more. A code among those, and the end of a line, becomes a blank.
+let number = 0
+loop count
+    let place = number * 4
+    let text = 0x80000000+table+place:4
+    if text != 0
+        let text = text - 0x80000000
+        let at = 0
+        let length = 0 - lead
+        let sum = 0
+        let added = 0
+        let on = 1
+        poke 0x80000000+table+place:4 = 0x80000000 + room
+        loop 120
+            if on == 1
+                let code = 0x80000000+text+at:1
+                if at < lead
+                    let ofText = 1
+                else
+                    let ofText = code
+                end
+                if ofText == 0
+                    let on = 0
+                else
+                    poke 0x80000000+room:1 = code
+                    let room = room + 1
+                    let at = at + 1
+                    let sum = sum + more
+                    if sum >= 100
+                        let sum = sum - 100
+                        let added = added + 1
+                    end
+                end
+            end
+        end
+        let from = lead
+        if added > 0
+            poke 0x80000000+room:1 = 32
+            let room = room + 1
+            let added = added - 1
+        end
+        loop added
+            let code = 0x80000000+text+from:1
+            if code < 32
+                let code = 32
+            end
+            poke 0x80000000+room:1 = code
+            let room = room + 1
+            let from = from + 1
+        end
+        poke 0x80000000+room:1 = 0
+        let room = room + 1
+    end
+    let number = number + 1
+    wait 1                                          # a loop may not go on for ever
+end

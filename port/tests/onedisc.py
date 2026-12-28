@@ -18,6 +18,10 @@ NAME picks checks by the start of their names; without one, all of them, JOBS si
     patches-NAME    a patch for this very disc is put over it before it is laid out anew: a text, two addresses and a map come out right. One for the American
                     disc, one that does not say for which it is, and a file of the European disc are refused with the reason; a file that is made of the
                     American one is taken
+    cards-NAME      every question and message of the memory card's screens, and the choice of the first character (cardscreens.play): each is whole and in the
+                    middle of its window, and so are texts that the test makes MORE per cent longer: the game says of none that words of it find no room.
+                    The same for the helps in the menus, which have to stay in their line (longerhelp.play)
+    cards-usa       with BEFORE=FILE, the program as it was before: with the American disc all those pictures, of both screens, are the same as there
     sum-NAME        RetroAchievements is asked for the sum of the disc's own first program, and a server that does not know it leads to nothing but a line
 """
 import functools
@@ -38,6 +42,7 @@ sys.path[:0] = ['port/tests', 'port/tools']
 import achieve                                      # noqa: E402
 import battles                                      # noqa: E402
 import cards                                        # noqa: E402
+import compare                                      # noqa: E402
 import music                                        # noqa: E402
 import patches                                      # noqa: E402
 import resolution                                   # noqa: E402
@@ -218,7 +223,7 @@ SEAL = 1                                            # a save of it, on a seal
 SPELLS, ARM, SLOT = 0xF14, 0x1494, 22               # of a save (port/game/savenames.c)
 
 
-def run(name, disc, script, *options):
+def run(name, disc, script, *options, program=None):
     """runs the game with one disc, in a folder where no other lies; gives its log"""
     folder = OUT / 'alone'
     folder.mkdir(exist_ok=True)
@@ -228,7 +233,7 @@ def run(name, disc, script, *options):
             link.symlink_to(Path('port').resolve())
         except FileExistsError:
             pass
-    done = subprocess.run(['timeout', '120', str(Path(PROGRAM).resolve()), '--disc=%s' % disc.resolve(), '--headless', '--fast', '--log=sys,cd', '--card2=none',
+    done = subprocess.run(['timeout', '120', str(Path(program or PROGRAM).resolve()), '--disc=%s' % disc.resolve(), '--headless', '--fast', '--log=sys,cd', '--card2=none',
                            '--play=port/tests/' + script, *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=folder)
     log = done.stdout.decode('latin1')
     (OUT / (name + '.log')).write_text(log)
@@ -493,9 +498,75 @@ def sum_(name):
     return 'its own, and quiet when it is not known'
 
 
+MORE = 41                                           # per cent: the longest texts of another European disc against the English ones
+FULL_CARD = Path('build/port/cards/SCEVMC0-SCUS94608.mcd')
+INFO, ASK, SAVE_ASK = (24, 160, 296, 194), (48, 88, 272, 150), (56, 80, 264, 130)      # inside the windows: left, top, right, bottom
+# the pictures of cardscreens.play that have a text in the middle of a window; where, and whether it is wider than the two pictures below it
+SCENES = {'01-checking': (INFO, 1), '02-format': (SAVE_ASK, 0), '03-formatting': (INFO, 1), '06-empty': (INFO, 1), '07-other': (INFO, 1), '08-ask1': (SAVE_ASK, 0), '08-ask2': (SAVE_ASK, 0),
+          '09-run1': (SAVE_ASK, 1), '09-run2': (SAVE_ASK, 1), '10-failed1': (SAVE_ASK, 1), '10-failed2': (SAVE_ASK, 1), '14-failed2': (ASK, 1), '14-failed4': (ASK, 1), '15-failed': (ASK, 1)}
+
+
+def bright(picture, area):
+    """left and right of what is written there; 0, 0: nothing"""
+    left, top, right, bottom = area
+    columns = [x for x in range(left, right) if any(max(picture[y][x]) > 144 for y in range(top, bottom))]
+    return (columns[0], columns[-1] + 1) if columns else (0, 0)
+
+
+def show_cards(name, disc, longer, own, *second, program=None):
+    """the pictures of every message, by their names, and the log"""
+    folder = (OUT / ('cards-%s-%d%s' % (name, longer, '-before' * bool(program) + '-lower' * bool(second)))).resolve()
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir()
+    own_card(FULL_CARD, folder / 'card.mcd')
+    log = run(folder.name, disc, 'cardscreens.play,name=%s/x,places=0,longer=%d,own=%d' % (folder, longer, own), '--skip-intro', '--card1=%s' % (folder / 'card.mcd'),
+              '--second=1240x1080', *second, program=program)
+    return {file.stem[2:]: file for file in sorted(folder.glob('x-*.png'))}, log
+
+
+def cards_usa():
+    before = os.environ.get('BEFORE')
+    if not before:
+        raise LookupError('left out: no BEFORE=FILE')
+    count = 0
+    for second in (), ('--second-screen',):         # with it the windows with questions are below, and not above
+        ours, theirs = show_cards('usa', OURS, 0, 0, *second)[0], show_cards('usa', OURS, 0, 0, *second, program=before)[0]
+        other = [one for one in theirs if one not in ours or compare.read_png(ours[one]) != compare.read_png(theirs[one])]
+        assert ours.keys() == theirs.keys() and not other, 'other pictures than before: %s' % ', '.join(other)
+        count += len(ours)
+    return '%d pictures as before' % count
+
+
+def cards_(name):
+    need(name)
+    for longer in 0, MORE:
+        pictures, log = show_cards(name, DISCS[name], longer, 1)
+        assert 'does not fit' not in log, 'words are left out: %s' % re.findall(r'a text of \d+ letters', log)[:3]
+        for scene, (area, is_middle) in SCENES.items():
+            left, right = bright(compare.read_png(pictures[scene]), area)
+            assert left > area[0] and right < area[2], '%s, %d%%: from %d to %d' % (scene, longer, left, right)
+            assert not is_middle or abs(left + right - area[0] - area[2]) <= 10, '%s, %d%%: not in the middle, from %d to %d' % (scene, longer, left, right)
+        log = show_cards(name, DISCS[name], longer, 1, '--second-screen')[1]
+        assert 'does not fit' not in log, 'words are left out below'
+    helps = []
+    for longer in 0, MORE:
+        card = OUT / ('cards-help-%s-%d.mcd' % (name, longer))
+        own_card(resolution.CARD, card)
+        shots = (OUT / ('cards-help-%s-%d' % (name, longer))).resolve()
+        log = run(shots.name, DISCS[name], 'longerhelp.play,slot=%d,longer=%d,name=%s' % (resolution.FIELD, longer, shots), '--skip-intro', '--card1=%s' % card.resolve())
+        assert 'does not fit' not in log
+        helps.append([compare.read_png('%s-%d.png' % (shots, number)) for number in range(5)])
+    for number, (short, long) in enumerate(zip(*helps)):
+        other = {(x, y) for y, rows in enumerate(zip(short, long)) for x, (a, b) in enumerate(zip(*rows)) if a != b}
+        x, y = zip(*other)
+        assert min(x) >= 24 and max(x) < 272 and min(y) >= 192, 'the help of item %d leaves its line: from %d, %d to %d, %d' % (number, min(x), min(y), max(x), max(y))
+    return '%d pictures, with the texts of the disc and %d%% longer ones' % (4 * len(pictures) + 10, MORE)
+
+
 CHECKS = [('data-' + name, data, (name,)) for name in DISCS] + [('saves-' + name, saves, (name,)) for name in DISCS]
 CHECKS += [('states-' + name, states_, (name,)) for name in DISCS] + [('patches-' + name, patches_, (name,)) for name in DISCS]
 CHECKS += [('maps-' + name, maps, (name,)) for name in DISCS] + [('battles-' + name, battles_, (name,)) for name in DISCS]
+CHECKS += [('cards-' + name, cards_, (name,)) for name in DISCS] + [('cards-usa', cards_usa, ())]
 CHECKS += [('sum-' + name, sum_, (name,)) for name in DISCS]
 
 

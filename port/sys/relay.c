@@ -22,6 +22,7 @@
 #include "accents.h"
 #include "discimage.h"
 #include "lineup.h"
+#include "../include/moretexts.h"
 #include "modules.h"
 #include "port.h"
 #include "relay.h"
@@ -562,6 +563,114 @@ static void CopySingleTexts( relay_t *r, program_t *p )
     }
 }
 
+/* ===== Texts that the American disc has at no place of their own (moretexts.h) ===== */
+
+#define CARD_TEXTS_MARK 0x800195ACu             // of the main program: the table before that of a European disc's six
+#define MAP_FILE        "\\BIN\\CDSTG.BIN;1"
+#define MAP_STRIDE      0x91000
+#define MAP_BYTES       0x15000                 // of them the scripts, the tables, the sounds and the program
+#define MAP_AT          0x8014F000u
+#define MOST_IN_ANSWER  8                       // letters
+
+// In a script, the texts of a shop: variables 66 and 67 are the addresses of its "Yes" and "No". 0: these are something else.
+static unsigned AnswerAt( const unsigned char *script, const block_t *map )
+{
+    unsigned at = 0x80140000u + ( script[6] | script[7] << 8 ), i;
+
+    if ( memcmp( script, "\x08\x13\x10", 3 ) || memcmp( script + 4, "\x00\x15", 2 ) ) {        // let variable (.) be the address (..)
+        return 0;
+    }
+    at += at < MAP_AT ? 0x10000 : 0;
+    for ( i = 0; i <= MOST_IN_ANSWER && IsWithin( map, at + i, 1 ); i++ ) {
+        unsigned char letter = map->bytes[at + i - map->at];
+
+        if ( !letter ) {
+            return i ? at : 0;
+        }
+        if ( letter <= '@' ) {
+            return 0;                           // a sentence: the guild has other texts in the same two
+        }
+    }
+    return 0;
+}
+
+// The first shop's are taken, for all have the same.
+static int FindAnswers( relay_t *r, block_t *map, unsigned answers[2] )
+{
+    const discFile_t    *file = FindFile( r, MAP_FILE );
+    unsigned            offset, i;
+
+    for ( offset = 0; file && offset + MAP_BYTES <= (unsigned)file->size; offset += MAP_STRIDE ) {
+        if ( !ReadPart( r, file, offset, map->bytes, MAP_BYTES ) ) {
+            return 0;
+        }
+        for ( i = 0; i + 16 <= MAP_BYTES; i++ ) {
+            const unsigned char *p = map->bytes + i;
+
+            if ( p[0] == 0x08 && p[3] == 0x42 && p[11] == 0x43 && ( answers[0] = AnswerAt( p, map ) ) != 0 && ( answers[1] = AnswerAt( p + 8, map ) ) != 0 ) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static unsigned PutText( relay_t *r, program_t *p, const block_t *from, unsigned at )
+{
+    unsigned size, to;
+
+    if ( !IsWithin( from, at, 1 ) ) {
+        return 0;
+    }
+    size = strnlen( (const char *)from->bytes + ( at - from->at ), from->size - ( at - from->at ) - 1 ) + 1;
+    to = Room( p, size );
+    CountLetters( r, from, at, size );
+    return to && CopyBytes( &p->new, to, from, at, size ) ? to : 0;
+}
+
+// A table of so many addresses that belongs to none of ours.
+static int IsExtra( const program_t *p, int mark )
+{
+    int i;
+
+    for ( i = 0; i < p->partCount && p->partner[i] != mark; i++ ) {
+    }
+    return i == p->partCount && p->marks[mark].count == MORE_OF_TABLE;
+}
+
+static void CopyMoreTexts( relay_t *r, program_t *p )
+{
+    block_t     map = { Need( r, malloc( MAP_BYTES ) ), MAP_AT, MAP_BYTES };
+    unsigned    table = Room( p, ( 1 + MORE_TEXTS ) * 4 ), answers[2];
+    int         i, k;
+
+    if ( table != MORE_TEXTS_AT ) {
+        Log_Print( LOG_SYS, "%s: the room for more texts is at 0x%08X", p->place.name, table );
+    }
+    if ( r->isWrong || table != MORE_TEXTS_AT ) {
+        free( map.bytes );
+        return;
+    }
+    SetWord( &p->new, table, table );
+    for ( i = 0; i < p->partCount && p->list->parts[i].at != CARD_TEXTS_MARK; i++ ) {
+    }
+    for ( k = i < p->partCount && p->partner[i] >= 0 ? p->partner[i] + 1 : p->markCount; k < p->markCount && !IsExtra( p, k ); k++ ) {
+    }
+    for ( i = 0; k < p->markCount && i < MORE_OF_TABLE; i++ ) {
+        SetWord( &p->new, table + 4 + i * 4, PutText( r, p, &p->old, Word( &p->old, p->marks[k].at + 4 + i * 4 ) ) );
+    }
+    if ( k == p->markCount ) {
+        Log_Print( LOG_SYS, "%s: no more texts for the memory card's screens", p->place.name );
+    }
+    if ( FindAnswers( r, &map, answers ) ) {
+        SetWord( &p->new, table + 4 + MORE_YES * 4, PutText( r, p, &map, answers[0] ) );
+        SetWord( &p->new, table + 4 + MORE_NO * 4, PutText( r, p, &map, answers[1] ) );
+    } else {
+        Log_Print( LOG_SYS, "%s: no answers in the scripts of the shops", p->place.name );
+    }
+    free( map.bytes );
+}
+
 /* ===== The addresses ===== */
 
 // tables: the program whose tables an address may lead into: its own, or that of the game for an overlay. NULL: none.
@@ -656,6 +765,9 @@ static void Convert( relay_t *r, program_t *p, const program_t *game )
 
     CopyParts( r, p );
     CopyPieces( r, p );
+    if ( isGame ) {
+        CopyMoreTexts( r, p );
+    }
     if ( isGame || isBoot ) {
         CopyTexts( r, p );
     }
@@ -737,10 +849,6 @@ static void DoOverlay( relay_t *r, program_t *p, const program_t *game )
 
 /* ===== The maps ===== */
 
-#define MAP_FILE        "\\BIN\\CDSTG.BIN;1"
-#define MAP_STRIDE      0x91000
-#define MAP_BYTES       0x15000                 // of them the scripts, the tables, the sounds and the program
-#define MAP_AT          0x8014F000u
 #define MAP_ENTRY       0x0                     // the head of the program
 #define MAP_LOADED      0xC
 #define MAP_LOADED_AT   0x40

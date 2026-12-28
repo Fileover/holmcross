@@ -137,6 +137,13 @@ static void DrawAnswer( const lowerSheet_t *to, const pagePart_t *part, int x, i
     Parts_Window( to, part, x, y );
     if ( of->look >= 0 ) {
         SetMenu_WriteFace( to->dots, to->w, to->h, x + 12 * by, y + ( part->h - 32 ) * by / 2, by, of->look );
+        if ( ( part->w - w ) / 2 < 44 ) {       // too long for the middle: beside the face
+            pagePart_t beside = *part;
+
+            beside.w -= 36;
+            WriteText( to, &beside, x + 36 * by, y, of->name );
+            return;
+        }
     }
     if ( of->label.w ) {                        // one of the game's words over its value
         Lower_Sprite( to, x + ( part->w - 2 * of->label.w ) * by / 2, top - 14 * by, 2 * by, &of->label );
@@ -154,11 +161,11 @@ static void DrawSave( const lowerSheet_t *to, const pagePart_t *part, int x, int
 {
     const lowerSave_t   *of = &ask.save;
     int                 by = to->by, left = x + ( part->w - 6 - PARTY_MOST * 44 ) * by, i;
-    char                text[LOWER_NAME + 16];
+    char                text[LOWER_HELP + 16];
 
     Parts_Window( to, part, x, y );
     if ( of->state != 1 ) {
-        snprintf( text, sizeof( text ), "%d  %s", ask.number, of->state ? "Other data" : "No data" );
+        snprintf( text, sizeof( text ), "%d  %s", ask.number, of->place[0] ? of->place : of->state ? "Other data" : "No data" );
         Lower_Write( to, x + 8 * by, y + ( part->h - MENU_LETTER_H ) * by / 2, LETTERS_WHITE, text );
         return;
     }
@@ -247,7 +254,7 @@ static void DrawCrests( const lowerSheet_t *to, const pagePart_t *part, int x, i
 static void DrawPicked( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
 {
     int     by = to->by, top = y + ( part->h - MENU_LETTER_H ) * by / 2;
-    char    text[40];
+    char    text[LOWER_HELP + 24];
 
     Parts_Window( to, part, x, y );
     Lower_Sprite( to, x + 8 * by, top, by, &ask.thing.icon );
