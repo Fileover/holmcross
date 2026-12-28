@@ -141,8 +141,8 @@ def look(title, size, *options, program=None):
 def box(w, h, rows, least=24):
     """the part of the window that is not black: left, top, width, height"""
     lit = [y for y in range(h) if max(rows[y]) > least]
-    middle = max(rows[lit[0]:lit[-1] + 1:20], key=sum)
-    columns = [x for x in range(w) if max(middle[x * 3:x * 3 + 3]) > least]
+    some = rows[lit[0]:lit[-1] + 1:20]
+    columns = [x for x in range(w) if any(max(row[x * 3:x * 3 + 3]) > least for row in some)]
     return columns[0], lit[0], columns[-1] - columns[0] + 1, lit[-1] - lit[0] + 1
 
 

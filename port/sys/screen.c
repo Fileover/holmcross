@@ -319,6 +319,7 @@ static void CutBars( displayArea_t *a )
 {
     filmFrame_t frame;
 
+    a->cut = 0;
     if ( filmCut && a->on && a->rgb24 && Film_Frame( &frame ) && frame.x + frame.w <= a->w && frame.y + frame.h <= a->h
          && ( frame.w < a->w || frame.h < a->h ) ) {
         a->x += frame.x * 3 / 2;                // three bytes a dot, two in each of video memory
