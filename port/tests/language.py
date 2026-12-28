@@ -282,7 +282,7 @@ def letters():
         ways.append((SPAIN, 'the Spanish disc:%s' % found[1]))
     for disc, _ in ways:
         done = subprocess.run([built('test'), OURS, disc, 'letters'], stdout=subprocess.PIPE)
-        assert done.returncode == 0 and done.stdout == b'21 letters made\n', done.stdout.decode()
+        assert done.returncode == 0 and done.stdout == b'23 letters made\n', done.stdout.decode()
     path.unlink()
     return '; '.join(what for _, what in ways) + ('' if SPAIN.exists() else '; no Spanish disc here')
 
