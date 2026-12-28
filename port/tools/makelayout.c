@@ -303,6 +303,9 @@ static void WritePieces( void )
     printf( "static const relayPiece_t %sPieces[] = {\n", module.name );
     for ( i = 0; i < count; i++ ) {
         FindAnchors( &pieces[i] );
+        while ( i == count - 1 && !strncmp( module.name, "cd", 2 ) && !Word( pieces[i].to - 4 ) ) {     // an overlay's variables: the European ones are not in the
+            pieces[i].to -= 4;                                                                          // file, and something else may stand there
+        }
         printf( "    { 0x%X, 0x%X, %d },\n", pieces[i].from, pieces[i].to, pieces[i].count );
     }
     printf( "    { 0 }\n};\n\nstatic const relayAnchor_t %sAnchors[] = {\n", module.name );

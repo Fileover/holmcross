@@ -376,6 +376,7 @@ static void CopyPieces( relay_t *r, program_t *p )
     for ( piece = p->list->pieces; piece->from; anchors += piece->anchors, piece++ ) {
         unsigned    addresses[RELAY_ANCHORS] = { 0 };   // a bit for each word of each anchor
         int         best = 0, bestShift = shift, away, side, i, k;
+        unsigned    size;
 
         for ( i = 0; i < piece->anchors; i++ ) {
             for ( k = 0; k < anchors[i].words; k++ ) {
@@ -397,11 +398,14 @@ static void CopyPieces( relay_t *r, program_t *p )
             Log_Print( LOG_SYS, "%s: of the data from 0x%08X to 0x%08X %d of %d places were found, %d bytes further on", p->place.name, piece->from, piece->to, best,
                        piece->anchors, bestShift );
         }
-        if ( !best ) {
+        shift = bestShift;
+        size = piece->to - piece->from;
+        if ( piece->from + shift + size > p->old.at + p->old.size && piece->from + shift < p->old.at + p->old.size ) {     // the variables behind the file's data
+            size = p->old.at + p->old.size - piece->from - shift;
+        }
+        if ( !CopyBytes( &p->new, piece->from, &p->old, piece->from + shift, size ) || !best ) {
             r->counts->piecesLost++;
         }
-        shift = bestShift;
-        CopyBytes( &p->new, piece->from, &p->old, piece->from + shift, piece->to - piece->from );
     }
 }
 

@@ -636,7 +636,7 @@ static const relayPart_t cdef00Parts[] = {
 };
 
 static const relayPiece_t cdef00Pieces[] = {
-    { 0x801804A8, 0x80180570, 1 },
+    { 0x801804A8, 0x80180548, 1 },
     { 0 }
 };
 
@@ -661,7 +661,7 @@ static const relayPart_t cdef01Parts[] = {
 };
 
 static const relayPiece_t cdef01Pieces[] = {
-    { 0x80180C68, 0x80180D14, 1 },
+    { 0x80180C68, 0x80180CE8, 1 },
     { 0 }
 };
 
@@ -688,7 +688,7 @@ static const relayPart_t cdef02Parts[] = {
 
 static const relayPiece_t cdef02Pieces[] = {
     { 0x8017C014, 0x8017C038, 1 },
-    { 0x80180AFC, 0x80180BA4, 1 },
+    { 0x80180AFC, 0x80180B7C, 1 },
     { 0 }
 };
 
@@ -715,7 +715,7 @@ static const relayPart_t cdef03Parts[] = {
 };
 
 static const relayPiece_t cdef03Pieces[] = {
-    { 0x8018234C, 0x80182480, 2 },
+    { 0x8018234C, 0x80182458, 2 },
     { 0 }
 };
 
@@ -766,7 +766,7 @@ static const relayPart_t cdef05Parts[] = {
 };
 
 static const relayPiece_t cdef05Pieces[] = {
-    { 0x80181464, 0x80181CB0, 1 },
+    { 0x80181464, 0x801814AC, 1 },
     { 0 }
 };
 
@@ -793,7 +793,7 @@ static const relayPart_t cdef06Parts[] = {
 };
 
 static const relayPiece_t cdef06Pieces[] = {
-    { 0x8017DE34, 0x8017DE58, 1 },
+    { 0x8017DE34, 0x8017DE54, 1 },
     { 0 }
 };
 
@@ -818,7 +818,7 @@ static const relayPart_t cdef07Parts[] = {
 };
 
 static const relayPiece_t cdef07Pieces[] = {
-    { 0x8017FCAC, 0x8017FEDC, 1 },
+    { 0x8017FCAC, 0x8017FCD4, 1 },
     { 0 }
 };
 
@@ -845,7 +845,7 @@ static const relayPart_t cdef08Parts[] = {
 
 static const relayPiece_t cdef08Pieces[] = {
     { 0x8017C0A0, 0x8017C0C4, 1 },
-    { 0x8017F974, 0x8017F9D8, 1 },
+    { 0x8017F974, 0x8017F994, 1 },
     { 0 }
 };
 
@@ -873,7 +873,7 @@ static const relayPart_t cdef09Parts[] = {
 
 static const relayPiece_t cdef09Pieces[] = {
     { 0x8017C000, 0x8017C054, 1 },
-    { 0x80180B10, 0x80180BB8, 1 },
+    { 0x80180B10, 0x80180B3C, 1 },
     { 0 }
 };
 
@@ -900,7 +900,7 @@ static const relayPart_t cdef10Parts[] = {
 };
 
 static const relayPiece_t cdef10Pieces[] = {
-    { 0x8017F6DC, 0x8017F718, 1 },
+    { 0x8017F6DC, 0x8017F714, 1 },
     { 0 }
 };
 
@@ -927,7 +927,7 @@ static const relayPart_t cdef11Parts[] = {
 
 static const relayPiece_t cdef11Pieces[] = {
     { 0x8017C000, 0x8017C024, 1 },
-    { 0x8017D708, 0x8017D734, 1 },
+    { 0x8017D708, 0x8017D720, 1 },
     { 0 }
 };
 
@@ -953,7 +953,7 @@ static const relayPart_t cdef12Parts[] = {
 };
 
 static const relayPiece_t cdef12Pieces[] = {
-    { 0x8017DCD0, 0x8017DCF4, 1 },
+    { 0x8017DCD0, 0x8017DCF0, 1 },
     { 0 }
 };
 
@@ -978,7 +978,7 @@ static const relayPart_t cdgd00Parts[] = {
 };
 
 static const relayPiece_t cdgd00Pieces[] = {
-    { 0x8017D5B0, 0x8017D614, 1 },
+    { 0x8017D5B0, 0x8017D600, 1 },
     { 0 }
 };
 
@@ -1002,7 +1002,7 @@ static const relayPart_t cdgd01Parts[] = {
 };
 
 static const relayPiece_t cdgd01Pieces[] = {
-    { 0x8017DB40, 0x8017DBB0, 1 },
+    { 0x8017DB40, 0x8017DB98, 1 },
     { 0 }
 };
 
@@ -1026,7 +1026,7 @@ static const relayPart_t cdgd02Parts[] = {
 };
 
 static const relayPiece_t cdgd02Pieces[] = {
-    { 0x8017DA94, 0x8017DB08, 1 },
+    { 0x8017DA94, 0x8017DAE4, 1 },
     { 0 }
 };
 
@@ -1050,7 +1050,7 @@ static const relayPart_t cdgd03Parts[] = {
 };
 
 static const relayPiece_t cdgd03Pieces[] = {
-    { 0x8017DA30, 0x8017DA94, 1 },
+    { 0x8017DA30, 0x8017DA80, 1 },
     { 0 }
 };
 
@@ -1074,7 +1074,7 @@ static const relayPart_t cdgd04Parts[] = {
 };
 
 static const relayPiece_t cdgd04Pieces[] = {
-    { 0x8017D3E8, 0x8017D440, 1 },
+    { 0x8017D3E8, 0x8017D438, 1 },
     { 0 }
 };
 
@@ -1098,7 +1098,7 @@ static const relayPart_t cdgd05Parts[] = {
 };
 
 static const relayPiece_t cdgd05Pieces[] = {
-    { 0x8017DB2C, 0x8017DB80, 1 },
+    { 0x8017DB2C, 0x8017DB7C, 1 },
     { 0 }
 };
 
@@ -1122,7 +1122,7 @@ static const relayPart_t cdgd06Parts[] = {
 };
 
 static const relayPiece_t cdgd06Pieces[] = {
-    { 0x8017D448, 0x8017D4AC, 1 },
+    { 0x8017D448, 0x8017D498, 1 },
     { 0 }
 };
 
@@ -1146,7 +1146,7 @@ static const relayPart_t cdgd07Parts[] = {
 };
 
 static const relayPiece_t cdgd07Pieces[] = {
-    { 0x8017D218, 0x8017D280, 1 },
+    { 0x8017D218, 0x8017D268, 1 },
     { 0 }
 };
 
@@ -1170,7 +1170,7 @@ static const relayPart_t cdgd08Parts[] = {
 };
 
 static const relayPiece_t cdgd08Pieces[] = {
-    { 0x8017D2BC, 0x8017D310, 1 },
+    { 0x8017D2BC, 0x8017D30C, 1 },
     { 0 }
 };
 
@@ -1194,7 +1194,7 @@ static const relayPart_t cdgd09Parts[] = {
 };
 
 static const relayPiece_t cdgd09Pieces[] = {
-    { 0x8017D254, 0x8017D2D8, 1 },
+    { 0x8017D254, 0x8017D2C4, 1 },
     { 0 }
 };
 
@@ -1218,7 +1218,7 @@ static const relayPart_t cdgd10Parts[] = {
 };
 
 static const relayPiece_t cdgd10Pieces[] = {
-    { 0x8017DA38, 0x8017DABC, 1 },
+    { 0x8017DA38, 0x8017DAA8, 1 },
     { 0 }
 };
 
@@ -1242,7 +1242,7 @@ static const relayPart_t cdgd11Parts[] = {
 };
 
 static const relayPiece_t cdgd11Pieces[] = {
-    { 0x8017DAC8, 0x8017DB2C, 1 },
+    { 0x8017DAC8, 0x8017DB18, 1 },
     { 0 }
 };
 
@@ -1266,7 +1266,7 @@ static const relayPart_t cdgd12Parts[] = {
 };
 
 static const relayPiece_t cdgd12Pieces[] = {
-    { 0x8017D6BC, 0x8017D710, 1 },
+    { 0x8017D6BC, 0x8017D70C, 1 },
     { 0 }
 };
 
@@ -1290,7 +1290,7 @@ static const relayPart_t cdgd13Parts[] = {
 };
 
 static const relayPiece_t cdgd13Pieces[] = {
-    { 0x8017DE28, 0x8017DE94, 1 },
+    { 0x8017DE28, 0x8017DE80, 1 },
     { 0 }
 };
 
@@ -1314,7 +1314,7 @@ static const relayPart_t cdgd14Parts[] = {
 };
 
 static const relayPiece_t cdgd14Pieces[] = {
-    { 0x8017D6BC, 0x8017D720, 1 },
+    { 0x8017D6BC, 0x8017D70C, 1 },
     { 0 }
 };
 
@@ -1338,7 +1338,7 @@ static const relayPart_t cdgd15Parts[] = {
 };
 
 static const relayPiece_t cdgd15Pieces[] = {
-    { 0x8017D894, 0x8017D908, 1 },
+    { 0x8017D894, 0x8017D904, 1 },
     { 0 }
 };
 
@@ -1362,7 +1362,7 @@ static const relayPart_t cdgd16Parts[] = {
 };
 
 static const relayPiece_t cdgd16Pieces[] = {
-    { 0x8017D420, 0x8017D474, 1 },
+    { 0x8017D420, 0x8017D470, 1 },
     { 0 }
 };
 
@@ -1386,7 +1386,7 @@ static const relayPart_t cdgd17Parts[] = {
 };
 
 static const relayPiece_t cdgd17Pieces[] = {
-    { 0x8017D5E0, 0x8017D654, 1 },
+    { 0x8017D5E0, 0x8017D650, 1 },
     { 0 }
 };
 
@@ -1410,7 +1410,7 @@ static const relayPart_t cdgd18Parts[] = {
 };
 
 static const relayPiece_t cdgd18Pieces[] = {
-    { 0x8017D8EC, 0x8017D940, 1 },
+    { 0x8017D8EC, 0x8017D93C, 1 },
     { 0 }
 };
 
@@ -1434,7 +1434,7 @@ static const relayPart_t cdgd19Parts[] = {
 };
 
 static const relayPiece_t cdgd19Pieces[] = {
-    { 0x8017D8E4, 0x8017D958, 2 },
+    { 0x8017D8E4, 0x8017D954, 2 },
     { 0 }
 };
 
@@ -1459,7 +1459,7 @@ static const relayPart_t cdgd20Parts[] = {
 };
 
 static const relayPiece_t cdgd20Pieces[] = {
-    { 0x8017D894, 0x8017D8F8, 1 },
+    { 0x8017D894, 0x8017D8E4, 1 },
     { 0 }
 };
 
