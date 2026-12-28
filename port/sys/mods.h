@@ -18,6 +18,8 @@ typedef struct { char *from, *to; } modWord_t;  // of the game's texts
 
 typedef struct content_s {
     layer_t         layer;                      // of the raw image: only bytes that are really others, sectors' check bytes left out
+    layer_t         given;                      // with a European disc: the patches that were made for it, over the player's own image (modgiven.c)
+    int             givenIsRight;               // one of them knows this disc
     moved_t         *moved;
     int             movedCount;
     unsigned        added;                      // sectors behind the disc
@@ -58,6 +60,11 @@ int  Content_Overlaps( const content_t *one, const content_t *other );  // wheth
 int  Content_Join( content_t *const *all, int count, joined_t *to );    // in this order, the last one wins; 0: no memory. The contents have to stay
 void Joined_Free( joined_t *of );
 int  Content_Refuse( content_t *of, const char *format, ... ) __attribute__(( format( printf, 2, 3 ) ));    // 0; only the first reason counts
+int  Content_NoRoom( content_t *of );                                   // the same for these two
+int  Content_NoRead( content_t *of );
+
+int  Given_LayOut( content_t *of, layer_t *to );                        // modgiven.c: what of->given does to the disc as the game sees it. 0: refused
+int  Given_ChangesBoot( const content_t *of );
 
 void Words_SetForce( content_t *const *mods, int count );                // modwords.c: the words of these, in their order
 void Content_Check( content_t *of );                                    // modcheck.c: fills in isWhole, wrong and note
@@ -105,6 +112,7 @@ int  Mods_OverlapsWith( int number );           // another one that is on, or -1
 
 void Mods_NamesInForce( char *to, unsigned size );      // "" when there are none
 unsigned Mods_Sum( void );                      // of what they do to the disc, in their order; 0: nothing. Music and words are no part of it: a state goes on without
+int  Mods_ReadGiven( unsigned at, void *to, unsigned size );            // of the player's image, with the patch for it that is on; 0: it cannot be read
 void Mods_AskAnew( void );                      // the game begins anew with those that are on
 void Mods_Frame( void );                        // of the game's, at a moment when a program may start: does so. May not return
 void Mods_SayStop( char *text, unsigned size ); // adds to the text of a stop which mods were on

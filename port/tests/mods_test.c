@@ -79,13 +79,18 @@ static const moduleRange_t ranges[] = { { 0x80021390, 0x80040000, RANGE_CODE }, 
 
 int Module_Place( int number, modulePlace_t *to )
 {
-    *to = (modulePlace_t){ "main", "\\EXE\\WILDARMS.EXE;1", 0x800, 0x80011420, 0x800D2A20, 1, ranges };
+    *to = (modulePlace_t){ .name = "main", .file = "\\EXE\\WILDARMS.EXE;1", .offset = 0x800, .base = 0x80011420, .end = 0x800D2A20, .isProgram = 1, .ranges = ranges };
     return number == 0;
 }
 
 int Module_IsStart( int number, unsigned addr )
 {
     return addr >= 0x80021390 && addr < 0x80040000 && addr % 64 == 0;
+}
+
+int Module_NextRoom( int number, unsigned after, unsigned *from, unsigned *to )
+{
+    return 0;                                                       // only for a European disc
 }
 
 const char *Module_FunctionNear( int number, unsigned addr )

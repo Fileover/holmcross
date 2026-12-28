@@ -53,7 +53,7 @@ typedef struct {
 int  Layer_AddFile( layer_t *to, const char *path, unsigned from, unsigned size );       // the number of the store, or -1 and errno. size 0: the whole file
 int  Layer_AddMemory( layer_t *to, unsigned char *bytes, unsigned size );       // the layer frees them
 int  Layer_Read( const layer_t *of, unsigned at, void *to, unsigned size );     // through it; 0 when something cannot be read. From any thread
-int  Layer_ReadOverImage( const layer_t *of, unsigned at, void *to, unsigned size );    // the same, but over the image file itself: for a disc that is laid out anew
+int  Layer_ReadOverImage( const layer_t *of, unsigned at, void *to, unsigned size );    // the same, but over the player's image as it is (SPACE_GIVEN)
 void Layer_OpenAgain( const layer_t *of );      // a card or a drive was away for a moment
 void Layer_Free( layer_t *of );
 
@@ -61,8 +61,11 @@ int  Store_Read( const store_t *from, unsigned at, void *to, unsigned size );
 
 /* ===== What a patch is made for: the whole disc, or one file on it ===== */
 
+#define SPACE_IMAGE         -1                  // the raw image of the disc as the game has it
+#define SPACE_GIVEN         -2                  // the player's own image, before a European disc is laid out anew: for the American one it is the same
+
 typedef struct {
-    int             sector;                     // where the file begins; -1: the raw image
+    int             sector;                     // where the file begins, or one of these
     unsigned        size;
 } space_t;
 

@@ -5,7 +5,7 @@
 // the memory, the moments, the network (net.c), the sum of the disc by which the server knows the game, and where the player's key is kept.
 //
 // The rules for a port that is no emulator (port/README.md, "RetroAchievements"): never their hardcore mode, no leaderboards, a name of its
-// own in every question, the achievements of the original game, and the sum taken from the player's own disc.
+// own in every question, the achievements of the original game, and the sum taken from the player's own disc. A European one has a sum of its own.
 //
 // Off is the default, and then nothing of this runs: no thread, no question, no file.
 //
@@ -22,6 +22,9 @@
 #include <unistd.h>
 #include "port.h"
 #include "achieve.h"
+#include "discimage.h"
+#include "disc.h"
+#include "mods.h"
 #include "net.h"
 #include "rc_client.h"
 #include "rc_consoles.h"
@@ -59,7 +62,11 @@ static size_t ReadSector( void *track, uint32_t sector, void *to, size_t size )
 {
     unsigned char data[SECTOR_BYTES];
 
-    Disc_ReadOriginal( sector, data );                      // Disc_ReadSector has the port's own jumps in the programs
+    if ( Disc_Release() < 0 ) {
+        Disc_ReadOriginal( sector, data );                  // Disc_ReadSector has the port's own jumps in the programs
+    } else if ( !Mods_ReadGiven( sector * RAW_BYTES + RAW_HEAD, data, sizeof( data ) ) ) {
+        return 0;                                           // a European disc is known by its own programs, not by what the port makes of them
+    }
     size = size < SECTOR_BYTES ? size : SECTOR_BYTES;
     memcpy( to, data, size );
     return size;

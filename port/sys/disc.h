@@ -24,6 +24,11 @@ const unsigned char *Disc_LettersMade( void );  // a bit for each code: letters 
 int  Disc_ReadPart( const char *file, int offset, void *to, int size );          // a file by its name in the list, through the mods that are on; 0: it has not so much
 int  Disc_List( const layer_t *through, unsigned sectors, discList_t *to );     // 0: the directory makes no sense. sectors: the disc's, with added ones
 void Disc_SetLayer( const layer_t *through, unsigned sectors );                 // from now on everything is read through it; NULL: the disc as it is
+int  Disc_LayOutWith( const layer_t *patch, layer_t *to, unsigned *sectors, char *why, int size );      // a European disc once more, with this over the player's
+                                                // image: what has to go over both, as in Relay_Make. 0, and why
+const layer_t *Disc_LaidOut( void );            // the same of the disc as it is
+const discList_t *Disc_Given( void );           // the files as the player's image has them: only of a European disc
+const discFile_t *Disc_GivenBoot( void );       // the disc's first program, where the player's image has it; NULL: the American disc
 unsigned Disc_LayoutSum( const discList_t *of );                                // of where every file is; NULL: of the ones in force
 
 #endif

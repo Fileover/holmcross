@@ -16,19 +16,13 @@
 #include "port.h"
 #include "achieve.h"
 #include "disc.h"
+#include "language.h"
+#include "modcompare.h"
 #include "modfiles.h"
 #include "modimage.h"
 #include "mods.h"
 
-#define MOST_COMPARED       200000000           // bytes that a mod brings: more are taken as they are
-#define MANY_PIECES         ( MOST_PIECES / 2 ) // from then on a sector's bytes are not told apart any more
 #define DEEPEST             3                   // folders in a folder that is a mod
-#define FORM_AT             18                  // in a raw sector: what kind it is
-#define FORM_2              0x20                // with more data, and no check bytes but four
-#define DATA_END            2072                // of an ordinary sector
-#define DATA_END_2          2348
-
-static const unsigned char  syncBytes[12] = { 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0 };
 
 int Content_Refuse( content_t *of, const char *format, ... )
 {
@@ -42,18 +36,18 @@ int Content_Refuse( content_t *of, const char *format, ... )
     return 0;
 }
 
-static int NoRoom( content_t *of )
+int Content_NoRoom( content_t *of )
 {
     return Content_Refuse( of, "It changes too much: there is no room for all of it in memory." );
 }
 
-static int NoRead( content_t *of )
+int Content_NoRead( content_t *of )
 {
     return Content_Refuse( of, "It cannot be read: %s", *ModFile_Why() ? ModFile_Why() : errno ? strerror( errno ) : "the file ends too early" );
 }
 
 // How much more of it may be in memory.
-static unsigned RoomLeft( const content_t *of )
+unsigned Content_RoomLeft( const content_t *of )
 {
     unsigned    used = 0;
     int         i;
@@ -195,25 +189,25 @@ int Content_KindOf( const char *path, const char *name )
 /* ===== From a part to the whole ===== */
 
 // Takes over what a part has: its pieces, by places in the raw image, win over those that are there.
-static int TakeOver( content_t *to, layer_t *part )
+static int TakeOver( content_t *of, layer_t *to, layer_t *part )
 {
-    store_t     *more = realloc( to->layer.stores, ( to->layer.storeCount + part->storeCount + 1 ) * sizeof( *more ) );
+    store_t     *more = realloc( to->stores, ( to->storeCount + part->storeCount + 1 ) * sizeof( *more ) );
     unsigned    i;
 
-    if ( !more || to->layer.storeCount + part->storeCount > 0xFFFF ) {
-        to->layer.stores = more ? more : to->layer.stores;
-        return NoRoom( to );
+    if ( !more || to->storeCount + part->storeCount > 0xFFFF ) {
+        to->stores = more ? more : to->stores;
+        return Content_NoRoom( of );
     }
-    memcpy( &more[to->layer.storeCount], part->stores, part->storeCount * sizeof( *more ) );
+    memcpy( &more[to->storeCount], part->stores, part->storeCount * sizeof( *more ) );
     for ( i = 0; i < part->pieces.count; i++ ) {
-        part->pieces.list[i].store += to->layer.storeCount;
+        part->pieces.list[i].store += to->storeCount;
     }
-    to->layer.stores = more;
-    to->layer.storeCount += part->storeCount;
+    to->stores = more;
+    to->storeCount += part->storeCount;
     part->storeCount = 0;
-    Pieces_Overlay( &to->layer.pieces, &part->pieces );
+    Pieces_Overlay( &to->pieces, &part->pieces );
     Layer_Free( part );
-    return !to->layer.pieces.isFull || NoRoom( to );
+    return !to->pieces.isFull || Content_NoRoom( of );
 }
 
 static unsigned Sectors( unsigned bytes )
@@ -233,12 +227,12 @@ static int PlaceFor( content_t *of, int file, unsigned size )
         return old->sector;
     }
     if ( isLonger && ( of->added + Sectors( size ) ) > 0x7FFF0000 / RAW_BYTES - end ) {
-        NoRoom( of );
+        Content_NoRoom( of );
         return -1;
     }
     more = realloc( of->moved, ( of->movedCount + 1 ) * sizeof( *more ) );
     if ( !more ) {
-        NoRoom( of );
+        Content_NoRoom( of );
         return -1;
     }
     of->moved = more;
@@ -295,7 +289,7 @@ static int OnDisc( content_t *of, int file, layer_t *part, unsigned size )
     }
     Pieces_Free( &part->pieces );
     part->pieces = spread;
-    return !spread.isFull || NoRoom( of );
+    return !spread.isFull || Content_NoRoom( of );
 }
 
 /* ===== Patches ===== */
@@ -320,14 +314,14 @@ static int LoadPatch( content_t *to, const char *path, const char *name )
 {
     patch_t     *patch = calloc( 1, sizeof( *patch ) );
     fileKind_t  kind;
-    int         file, done = 0;
+    int         file, isGiven, done = 0;
 
     if ( !patch ) {
-        return NoRoom( to );
+        return Content_NoRoom( to );
     }
-    patch->store = ModFile_AddTo( &patch->layer, path, RoomLeft( to ) );
+    patch->store = ModFile_AddTo( &patch->layer, path, Content_RoomLeft( to ) );
     if ( patch->store < 0 ) {
-        NoRead( to );
+        Content_NoRead( to );
         free( patch );
         return 0;
     }
@@ -338,8 +332,9 @@ static int LoadPatch( content_t *to, const char *path, const char *name )
         Content_Refuse( to, "This kind of patch cannot be read here. PPF, IPS and xdelta (version 3) can." );
     } else {
         file = PatchedFile( patch->layer.stores, kind, name );
-        patch->space.sector = file < 0 ? -1 : Disc_Original()->files[file].sector;
-        patch->space.size = file < 0 ? Disc_ImageSize() : (unsigned)Disc_Original()->files[file].size;
+        isGiven = file < 0 && Disc_Release() >= 0;          // one for the American disc sees there that this is another
+        patch->space.sector = isGiven ? SPACE_GIVEN : file < 0 ? SPACE_IMAGE : Disc_Original()->files[file].sector;
+        patch->space.size = file < 0 ? Disc_RawImageSize() : (unsigned)Disc_Original()->files[file].size;
         errno = 0;
         done = kind == FILE_PPF ? Ppf_Read( patch ) : kind == FILE_IPS ? Ips_Read( patch ) : Vcdiff_Read( patch );
         if ( !done ) {
@@ -347,12 +342,13 @@ static int LoadPatch( content_t *to, const char *path, const char *name )
         }
         if ( done ) {
             Pieces_Settle( &patch->layer.pieces );
-            done = !patch->layer.pieces.isFull || NoRoom( to );
+            done = !patch->layer.pieces.isFull || Content_NoRoom( to );
         }
         if ( done && file >= 0 ) {
             done = OnDisc( to, file, &patch->layer, patch->newSize ? patch->newSize : patch->space.size );
         }
-        done = done && TakeOver( to, &patch->layer );
+        done = done && TakeOver( to, isGiven ? &to->given : &to->layer, &patch->layer );
+        to->givenIsRight |= isGiven && patch->knowsDisc;
         if ( !*to->about ) {
             Tidy( to->about, sizeof( to->about ), patch->about );
         }
@@ -379,6 +375,27 @@ static int IsStream( const discFile_t *file )
     return form & FORM_2;
 }
 
+#define LOOKED_AT           256                 // sectors of a file
+
+// Whether a whole file comes from a European disc as it is. There its data is in other places than the game looks for it (relay.c).
+static int IsOfGiven( const layer_t *part, const discFile_t *laid )
+{
+    const discList_t    *given = Disc_Given();
+    unsigned char       theirs[DATA_BYTES], now[DATA_BYTES];
+    unsigned            count = part->stores->size / DATA_BYTES, step = count / LOOKED_AT + 1, k;
+    int                 i, likeLaid = 0, likeGiven = 0;
+
+    for ( i = 0; i < given->count && strcmp( given->files[i].name, laid->name ); i++ ) {
+    }
+    for ( k = 0; i < given->count && k < count && k < Sectors( laid->size ) && k < Sectors( given->files[i].size ); k += step ) {
+        if ( Store_Read( part->stores, k * DATA_BYTES, theirs, DATA_BYTES ) && Disc_ReadImage( ( laid->sector + k ) * RAW_BYTES + RAW_HEAD, now, DATA_BYTES ) ) {
+            likeLaid += !memcmp( theirs, now, DATA_BYTES );
+            likeGiven += Disc_ReadRawImage( ( given->files[i].sector + k ) * RAW_BYTES + RAW_HEAD, now, DATA_BYTES ) && !memcmp( theirs, now, DATA_BYTES );
+        }
+    }
+    return likeGiven > likeLaid;
+}
+
 static int LoadFile( content_t *to, const char *path, int file )
 {
     const discFile_t    *old = &Disc_Original()->files[file];
@@ -387,8 +404,8 @@ static int LoadFile( content_t *to, const char *path, int file )
     unsigned            size, count, i;
     int                 sector, done = 0;
 
-    if ( ModFile_AddTo( &part, path, RoomLeft( to ) ) < 0 ) {
-        return NoRead( to );
+    if ( ModFile_AddTo( &part, path, Content_RoomLeft( to ) ) < 0 ) {
+        return Content_NoRead( to );
     }
     size = part.stores->size;
     if ( size >= RAW_BYTES ) {
@@ -413,11 +430,13 @@ static int LoadFile( content_t *to, const char *path, int file )
                 Pieces_Add( &part.pieces, ( sector + i ) * RAW_BYTES + 16, RAW_BYTES - 16, FROM_STORE, 0, i * ( RAW_BYTES - 16 ) );
             }
         }
+    } else if ( IsOfGiven( &part, old ) ) {
+        Content_Refuse( to, "Its %s is that of the European disc. The port can use such a change only as a patch for the whole disc.", LeafOf( old->name ) );
     } else {
         Pieces_Add( &part.pieces, 0, size, FROM_STORE, 0, 0 );
         done = OnDisc( to, file, &part, size );
     }
-    done = done && TakeOver( to, &part );
+    done = done && TakeOver( to, &to->layer, &part );
     Layer_Free( &part );
     return done;
 }
@@ -484,7 +503,7 @@ static int IsNamed( const walk_t *w, const char *path )
 static int LoadParts( walk_t *w, const char *path, int depth )
 {
     found_t *list;
-    int     count = Folder_List( path, &list ), i, done = count >= 0 || NoRead( w->to );
+    int     count = Folder_List( path, &list ), i, done = count >= 0 || Content_NoRead( w->to );
 
     for ( i = 0; i < count && done; i++ ) {
         int kind = list[i].isFolder ? MOD_FOLDER : KindOfFile( list[i].path, list[i].name );
@@ -648,141 +667,22 @@ void Content_LoadAtOnce( content_t *of, const char *path, modText_t *text, const
 
 /* ===== What is really another byte ===== */
 
-static unsigned CheckSum( const unsigned char *data, int size )
-{
-    static unsigned table[256];
-    unsigned        sum = 0;
-    int             i, k;
-
-    if ( !table[1] ) {
-        for ( i = 0; i < 256; i++ ) {
-            unsigned value = i;
-
-            for ( k = 0; k < 8; k++ ) {
-                value = value >> 1 ^ ( value & 1 ? 0xD8018001 : 0 );
-            }
-            table[i] = value;
-        }
-    }
-    while ( size-- ) {
-        sum = sum >> 8 ^ table[( sum ^ *data++ ) & 255];
-    }
-    return sum;
-}
-
-typedef struct {
-    const layer_t   *from;
-    pieces_t        kept;
-    int             otherHeads, goodSums, badSums;
-} compare_t;
-
-// Keeps the bytes from "first" to "last" of what the layer has there.
-static void KeepBytes( compare_t *c, unsigned first, unsigned last )
-{
-    const pieces_t  *in = &c->from->pieces;
-    unsigned        i;
-
-    for ( i = Pieces_Find( in, first ); i < in->count && in->list[i].at < last; i++ ) {
-        const piece_t   *p = &in->list[i];
-        unsigned        from = p->at > first ? p->at : first, to = p->at + p->size < last ? p->at + p->size : last;
-
-        Pieces_Add( &c->kept, from, to - from, p->kind, p->store, p->kind == FROM_BYTE ? p->from : p->from + ( from - p->at ) );
-    }
-}
-
-static void CompareSector( compare_t *c, unsigned at, const unsigned char *old, const unsigned char *new )
-{
-    int end = old[FORM_AT] & FORM_2 ? DATA_END_2 : DATA_END, i, first;
-
-    if ( !memcmp( old, new, RAW_BYTES ) ) {
-        return;
-    }
-    c->otherHeads += memcmp( old, new, sizeof( syncBytes ) ) != 0;
-    if ( memcmp( old + end, new + end, 4 ) ) {
-        unsigned sum = new[end] | new[end + 1] << 8 | new[end + 2] << 16 | (unsigned)new[end + 3] << 24;
-
-        if ( sum == CheckSum( new + 16, end - 16 ) || ( !sum && end == DATA_END_2 ) ) {
-            c->goodSums++;
-        } else {
-            c->badSums++;
-        }
-    }
-    if ( c->kept.count > MANY_PIECES ) {
-        KeepBytes( c, at + 16, at + end );
-        return;
-    }
-    for ( i = 16; i < end; i++ ) {
-        if ( old[i] == new[i] ) {
-            continue;
-        }
-        for ( first = i; i < end && old[i] != new[i]; i++ ) {
-        }
-        KeepBytes( c, at + first, at + i );
-    }
-}
-
-#define BATCH               32                  // sectors read at once
-
 static int KeepDifferences( content_t *of )
 {
-    unsigned char   *old, *new;
-    pieces_t        *in = &of->layer.pieces;
-    compare_t       c = { .from = &of->layer };
-    unsigned        i, k, bytes = 0, image = Disc_ImageSize() / RAW_BYTES, sector = 0, count;
-    int             done = 1;
+    pieces_t    *in = &of->layer.pieces;
+    compare_t   c = { .old = Disc_ReadImage, .new = Layer_Read, .from = &of->layer, .where = in, .sectors = Disc_ImageSize() / RAW_BYTES };
 
-    for ( i = 0; i < in->count; i++ ) {
-        bytes += in->list[i].at / RAW_BYTES < image ? in->list[i].size : 0;
-    }
-    if ( bytes > MOST_COMPARED ) {
+    if ( Compare_Bytes( &c ) > MOST_COMPARED ) {
         return 1;
     }
-    old = malloc( BATCH * RAW_BYTES );
-    new = malloc( BATCH * RAW_BYTES );
-    done = old && new ? 1 : NoRoom( of );
-    for ( i = 0; i < in->count && done; ) {
-        const piece_t *p = &in->list[i];
-
-        sector = p->at / RAW_BYTES > sector ? p->at / RAW_BYTES : sector;
-        if ( sector >= image ) {
-            break;
-        }
-        for ( count = 1, k = i; count < BATCH && sector + count < image; count++ ) {    // as long as every sector has something
-            while ( k < in->count && in->list[k].at + in->list[k].size <= ( sector + count ) * RAW_BYTES ) {
-                k++;
-            }
-            if ( k == in->count || in->list[k].at >= ( sector + count + 1 ) * RAW_BYTES ) {
-                break;
-            }
-        }
-        if ( !Disc_ReadImage( sector * RAW_BYTES, old, count * RAW_BYTES ) || !Layer_Read( &of->layer, sector * RAW_BYTES, new, count * RAW_BYTES ) ) {
-            done = NoRead( of );
-        }
-        for ( k = 0; k < count && done; k++ ) {
-            CompareSector( &c, ( sector + k ) * RAW_BYTES, old + k * RAW_BYTES, new + k * RAW_BYTES );
-        }
-        sector += count;
-        while ( i < in->count && in->list[i].at + in->list[i].size <= sector * RAW_BYTES ) {
-            i++;
-        }
-    }
-    free( old );
-    free( new );
-    if ( done && c.otherHeads ) {
-        done = Content_Refuse( of, "It was made for another kind of disc image, or for another disc: nothing would be in its place." );
-    }
-    if ( done && c.badSums && !c.goodSums ) {
-        done = Content_Refuse( of, "It was made for another disc: with what this one has, its check sums come out wrong." );
-    }
-    if ( done ) {
-        KeepBytes( &c, image * RAW_BYTES, 0x7FFFFFFF );
-        Pieces_Free( in );
-        *in = c.kept;
-        done = !in->isFull || NoRoom( of );
-    } else {
+    if ( !Compare_All( &c ) || !Compare_IsForThis( of, &c ) ) {
         Pieces_Free( &c.kept );
+        return c.noMemory ? Content_NoRoom( of ) : Content_NoRead( of );        // only the first reason counts
     }
-    return done;
+    Compare_Keep( &c, c.sectors * RAW_BYTES, 0x7FFFFFFF );
+    Pieces_Free( in );
+    *in = c.kept;
+    return !in->isFull || Content_NoRoom( of );
 }
 
 /* ===== All of it ===== */
@@ -843,7 +743,23 @@ int Content_ChangesProgram( const content_t *of )
         }
     }
     n = Pieces_Find( &of->layer.pieces, at );
-    return disc && n < of->layer.pieces.count && of->layer.pieces.list[n].at < at + Sectors( disc->size ) * RAW_BYTES;
+    return Given_ChangesBoot( of ) || ( disc && n < of->layer.pieces.count && of->layer.pieces.list[n].at < at + Sectors( disc->size ) * RAW_BYTES );
+}
+
+// Under what the mod's files do.
+static int LayOutGiven( content_t *of )
+{
+    layer_t above = of->layer;
+
+    if ( !of->given.pieces.count ) {
+        return 1;
+    }
+    memset( &of->layer, 0, sizeof( of->layer ) );
+    if ( Given_LayOut( of, &of->layer ) ) {
+        return TakeOver( of, &of->layer, &above );
+    }
+    Layer_Free( &above );
+    return 0;
 }
 
 content_t *Content_Load( const char *path, const char *name, modText_t *text, const short *chosen )
@@ -874,7 +790,7 @@ content_t *Content_Load( const char *path, const char *name, modText_t *text, co
     if ( done && isFolder ) {
         Content_LoadAtOnce( of, path, text, chosen );
     }
-    done = done && KeepDifferences( of );
+    done = done && LayOutGiven( of ) && KeepDifferences( of );
     if ( done ) {
         SumUp( of );
         if ( Content_ChangesDisc( of ) ) {
@@ -892,6 +808,7 @@ content_t *Content_Load( const char *path, const char *name, modText_t *text, co
     }
     if ( *of->wrong ) {
         Layer_Free( &of->layer );
+        Layer_Free( &of->given );
         free( of->moved );
         of->moved = NULL;
         of->movedCount = 0;
@@ -904,6 +821,7 @@ void Content_Drop( content_t *of )
 {
     if ( of && !--of->users ) {
         Layer_Free( &of->layer );
+        Layer_Free( &of->given );
         free( of->moved );
         DropAtOnce( of );
         free( of );

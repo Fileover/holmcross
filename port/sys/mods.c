@@ -409,6 +409,18 @@ static int NeedsDisc( const mod_t *of )
     return !of->content || !Content_HasOthers( of->content ) || Content_ChangesDisc( of->content );
 }
 
+// Each says where a longer text goes, and the other knows nothing of it.
+static const char   twoForDisc[] = "Another one that is on is a patch for this disc too, and only one of them works.";
+
+static int IsSecondForDisc( int number )
+{
+    int i;
+
+    for ( i = 0; i < count && ( i == number || !mods[i].isOn || !mods[i].content || !mods[i].content->given.pieces.count ); i++ ) {
+    }
+    return i < count && mods[number].content->given.pieces.count;
+}
+
 static int WholeOne( int except )
 {
     int i;
@@ -433,6 +445,9 @@ const char *Mods_SetOn( int number, int on )
         }
         if ( *of->content->wrong ) {
             return of->content->wrong;
+        }
+        if ( IsSecondForDisc( number ) ) {
+            return twoForDisc;
         }
         if ( of->content->isWhole && others ) {
             return "It brings a whole disc of its own, so it only works alone. Switch the others off first.";
@@ -602,6 +617,22 @@ unsigned Mods_Sum( void )
 }
 
 // Of what changes the disc. Music and words follow the list at once.
+static const content_t *GivenInForce( void )
+{
+    int i;
+
+    for ( i = 0; i < inForceCount && !inForce[i]->given.pieces.count; i++ ) {
+    }
+    return i < inForceCount ? inForce[i] : NULL;
+}
+
+int Mods_ReadGiven( unsigned at, void *to, unsigned size )
+{
+    const content_t *with = GivenInForce();
+
+    return with ? Layer_ReadOverImage( &with->given, at, to, size ) : Disc_ReadRawImage( at, to, size );
+}
+
 int Mods_AreOthers( void )
 {
     int i, n = 0;
@@ -662,6 +693,9 @@ static void PutInForce( char *left, unsigned size )
         wrong = *mods[i].content->wrong ? mods[i].content->wrong : NULL;
         if ( !wrong && Content_ChangesDisc( mods[i].content ) && ( ( mods[i].content->isWhole && inForceCount ) || hasWhole ) ) {
             wrong = "It cannot be used together with the ones before it.";
+        }
+        if ( !wrong && mods[i].content->given.pieces.count && GivenInForce() ) {
+            wrong = twoForDisc;
         }
         if ( wrong ) {
             Log_Always( "mods: %s is left out: %s", mods[i].name, wrong );

@@ -41,7 +41,10 @@ static unsigned         imageSize;      // the same with what was added to a dis
 static layer_t          relaid;         // that disc's: what it has other than the image; without any piece it is an American one
 static int              release = -1;
 static unsigned char    lettersMade[32];
-static discList_t       original;       // of the disc as it is
+static discList_t       original;       // of the disc without mods
+static discList_t       given;          // of the player's image: a European one has other names and places than "original"
+static const discFile_t *givenBoot;     // its first program, in "given"; NULL: it is the American one
+static const layer_t    *tried;         // a mod for that image, while the disc is laid out with it
 static discList_t       list;           // of the disc as the game sees it
 static const layer_t    *layer;         // what the mods put over it, or NULL
 
@@ -72,6 +75,11 @@ static void OpenAgain( void )
 unsigned Disc_ImageSize( void )
 {
     return imageSize;
+}
+
+unsigned Disc_RawImageSize( void )
+{
+    return fileSize;
 }
 
 int Disc_ReadRawImage( unsigned at, void *to, unsigned size )
@@ -124,7 +132,10 @@ static int Word( const unsigned char *p )
     return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24;
 }
 
+typedef int (*read_t)( const layer_t *of, unsigned at, void *to, unsigned size );
+
 typedef struct {
+    read_t          read;               // Layer_Read, or Layer_ReadOverImage for the player's image
     const layer_t   *through;
     unsigned        sectors;            // of the disc
     int             left;               // sectors of folders that may still be read
@@ -145,7 +156,7 @@ static int ReadDirectory( directory_t *of, int sector, int size, const char *pat
     for ( ; isRight && size > 0; size -= SECTOR_BYTES, sector++ ) {
         int at = 0;
 
-        if ( !of->left-- || !Layer_Read( of->through, sector * RAW_SECTOR_BYTES + RAW_DATA, data, SECTOR_BYTES ) ) {
+        if ( !of->left-- || !of->read( of->through, sector * RAW_SECTOR_BYTES + RAW_DATA, data, SECTOR_BYTES ) ) {
             return 0;
         }
         while ( at < SECTOR_BYTES && data[at] ) {
@@ -183,14 +194,19 @@ static int ReadDirectory( directory_t *of, int sector, int size, const char *pat
     return isRight;
 }
 
-int Disc_List( const layer_t *through, unsigned sectors, discList_t *to )
+static int ListAll( read_t read, const layer_t *through, unsigned sectors, discList_t *to )
 {
     unsigned char   data[SECTOR_BYTES];
-    directory_t     of = { through, sectors, DIRECTORY_MOST, to };
+    directory_t     of = { read, through, sectors, DIRECTORY_MOST, to };
 
     memset( to, 0, sizeof( *to ) );
-    return Layer_Read( through, ROOT_SECTOR * RAW_SECTOR_BYTES + RAW_DATA, data, SECTOR_BYTES ) && !memcmp( data + 1, "CD001", 5 )
+    return read( through, ROOT_SECTOR * RAW_SECTOR_BYTES + RAW_DATA, data, SECTOR_BYTES ) && !memcmp( data + 1, "CD001", 5 )
            && ReadDirectory( &of, Word( data + 156 + 2 ), Word( data + 156 + 10 ), "", 0 );
+}
+
+int Disc_List( const layer_t *through, unsigned sectors, discList_t *to )
+{
+    return ListAll( Layer_Read, through, sectors, to );
 }
 
 const discList_t *Disc_Original( void )
@@ -226,28 +242,76 @@ const unsigned char *Disc_LettersMade( void )
     return lettersMade;
 }
 
-// Is it a European disc, it becomes one like the American.
+/* ===== A European disc ===== */
+
+// The first program of the disc, by the names that the releases have for it.
+static const discFile_t *FindBoot( const discList_t *in, int *of )
+{
+    char    name[64];
+    int     i, k;
+
+    for ( i = 0; i < LANGUAGE_RELEASES; i++ ) {
+        snprintf( name, sizeof( name ), "\\EXE\\%s;1", languageReleases[i].boot );
+        for ( k = 0; k < in->count; k++ ) {
+            if ( !strcmp( in->files[k].name, name ) ) {
+                *of = i;
+                return &in->files[k];
+            }
+        }
+    }
+    return NULL;
+}
+
+static int ReadTried( unsigned at, void *to, unsigned size )
+{
+    return Layer_ReadOverImage( tried, at, to, size );
+}
+
+int Disc_LayOutWith( const layer_t *patch, layer_t *to, unsigned *sectors, char *why, int size )
+{
+    static discList_t   files;
+    relayCounts_t       counts;
+    const discFile_t    *boot;
+    int                 of = -1, done;
+
+    if ( !ListAll( Layer_ReadOverImage, patch, fileSize / RAW_SECTOR_BYTES, &files ) || !( boot = FindBoot( &files, &of ) ) || of != release ) {
+        snprintf( why, size, "With it the list of the files on the disc would make no sense. It may be for another disc." );
+        return 0;
+    }
+    tried = patch;
+    done = Relay_Make( &files, boot, fileSize / RAW_SECTOR_BYTES, ReadTried, to, sectors, &counts, why, size );
+    tried = NULL;
+    return done;
+}
+
+const layer_t *Disc_LaidOut( void )
+{
+    return &relaid;
+}
+
+const discList_t *Disc_Given( void )
+{
+    return &given;
+}
+
+const discFile_t *Disc_GivenBoot( void )
+{
+    return givenBoot;
+}
+
+// It becomes one like the American.
 static void LayOut( const char *path )
 {
-    const discFile_t    *boot = NULL;
     relayCounts_t       counts;
     unsigned            sectors, began = Clock_Microseconds();
-    char                name[64], why[200];
-    int                 i, k;
+    char                why[200];
 
-    for ( i = 0; i < LANGUAGE_RELEASES && !boot; i++ ) {
-        snprintf( name, sizeof( name ), "\\EXE\\%s;1", languageReleases[i].boot );
-        for ( k = 0; k < original.count && strcmp( original.files[k].name, name ); k++ ) {
-        }
-        if ( k < original.count ) {
-            boot = &original.files[k];
-            release = i;
-        }
-    }
-    if ( !boot ) {
+    given = original;
+    givenBoot = FindBoot( &given, &release );
+    if ( !givenBoot ) {
         Port_Stop( "This is no disc of Wild Arms that the port knows, neither the American one (SCUS-94608) nor a European one:\n%s", path );
     }
-    if ( !Relay_Make( &original, boot, fileSize / RAW_SECTOR_BYTES, Disc_ReadRawImage, &relaid, &sectors, &counts, why, sizeof( why ) ) ) {
+    if ( !Relay_Make( &given, givenBoot, fileSize / RAW_SECTOR_BYTES, Disc_ReadRawImage, &relaid, &sectors, &counts, why, sizeof( why ) ) ) {
         Port_Stop( "This disc is the %s release (%s), but it cannot be used: %s\n%s", languageReleases[release].name, languageReleases[release].serial, why, path );
     }
     memcpy( lettersMade, counts.letters, sizeof( lettersMade ) );

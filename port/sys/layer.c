@@ -305,7 +305,7 @@ static int ReadFilePart( int sector, unsigned at, unsigned char *to, unsigned si
 
 static int ReadOriginal( const space_t *of, unsigned at, void *to, unsigned size )
 {
-    return of->sector < 0 ? Disc_ReadImage( at, to, size ) : ReadFilePart( of->sector, at, to, size );
+    return of->sector == SPACE_IMAGE ? Disc_ReadImage( at, to, size ) : of->sector < 0 ? Disc_ReadRawImage( at, to, size ) : ReadFilePart( of->sector, at, to, size );
 }
 
 typedef int (*under_t)( const space_t *of, unsigned at, void *to, unsigned size );
@@ -338,20 +338,16 @@ int Space_Read( const space_t *of, const layer_t *through, unsigned at, void *to
     return ReadOver( through ? &through->pieces : NULL, through ? through->stores : NULL, ReadOriginal, of, at, to, size );
 }
 
-static int ReadRawImage( const space_t *of, unsigned at, void *to, unsigned size )
-{
-    (void)of;
-    return Disc_ReadRawImage( at, to, size );
-}
-
 int Layer_ReadOverImage( const layer_t *of, unsigned at, void *to, unsigned size )
 {
-    return ReadOver( &of->pieces, of->stores, ReadRawImage, NULL, at, to, size );
+    static const space_t given = { SPACE_GIVEN, 0 };
+
+    return Space_Read( &given, of, at, to, size );
 }
 
 int Layer_Read( const layer_t *of, unsigned at, void *to, unsigned size )
 {
-    static const space_t image = { -1, 0 };
+    static const space_t image = { SPACE_IMAGE, 0 };
 
     return Space_Read( &image, of, at, to, size );
 }

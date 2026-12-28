@@ -12,8 +12,14 @@ NAME picks checks by the start of their names; without one, all of them, JOBS si
                     packed picture, or one of a few things that are counted by name below
     saves-NAME      a save of the American disc goes to this one and back: the names that the player gave stay, and each disc shows its own for the others
     states-NAME     a save state of each disc: this one's is taken up, and those of the others are refused with the name of the disc that they belong to
+    patches-NAME    a patch for this very disc is put over it before it is laid out anew: a text, two addresses and a map come out right. One for the American
+                    disc, one that does not say for which it is, and a file of the European disc are refused with the reason; a file that is made of the
+                    American one is taken
+    sum-NAME        RetroAchievements is asked for the sum of the disc's own first program, and a server that does not know it leads to nothing but a line
 """
+import hashlib
 import os
+import random
 import re
 import shutil
 import struct
@@ -23,8 +29,10 @@ from collections import Counter
 from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
+import achieve                                      # noqa: E402
 import cards                                        # noqa: E402
 import music                                        # noqa: E402
+import patches                                      # noqa: E402
 import resolution                                   # noqa: E402
 import states                                       # noqa: E402
 from owncard import own_card                        # noqa: E402
@@ -256,8 +264,95 @@ def states_(name):
     return 'its own is taken up, and %d others are refused' % (len(of) - 1)
 
 
+def look_at(name, disc, files):
+    """what --check-mods says of each of these"""
+    folder = OUT / ('mods-' + name)
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir()
+    for file, data in files.items():
+        (folder / file).parent.mkdir(exist_ok=True)
+        (folder / file).write_bytes(data)
+    done = subprocess.run(['timeout', '100', PROGRAM, '--disc=%s' % disc, '--mods=%s' % folder, '--check-mods'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    said = done.stdout.decode('latin1')
+    return folder, {file.split('/')[0]: re.search(r'^%s\n((?:  .*\n)*)' % re.escape(file.split('/')[0]), said, re.M)[1] for file in files}
+
+
+def patches_(name):
+    need(name)
+    disc, american = patches.Disc(DISCS[name]), patches.Disc(OURS)
+    program, start = 'EXE/WILDARMS.EXE', 0x80011420 - HEAD
+    names_at = dict((one, at) for at, one in modules()['main']['names'])['itemNames']
+    exe, laid = disc.read(program), (files_of(DISCS[name], name) / program).read_bytes()
+
+    def word(data, at):
+        return struct.unpack_from('<I', data, at - start)[0]
+
+    def text(data, at):
+        return data[at - start:data.index(0, at - start)]
+
+    first, second = (text(laid, word(laid, names_at + i * 4)) for i in (1, 2))
+    own = start + exe.index(b'\0' + first + b'\0') + 1
+    table = start + next(at for at in range(HEAD, len(exe), 4) if struct.unpack_from('<I', exe, at)[0] == own)
+    assert text(exe, word(exe, table + 4)) == second, 'the table of this disc is not where it should be'
+    pointers = struct.pack('<II', word(exe, table + 4), own)
+    maps = disc.read('BIN/CDSTG.BIN', 0, 16)
+    changes = disc.raw_changes(program, [(own - start, b'Z'), (table - start, pointers)]) + disc.raw_changes('BIN/CDSTG.BIN', [(8, bytes(8 * [0x77]))])
+    unsigned = disc.raw_changes(program, [(own - start, b'Z')], sums=False)
+    theirs = american.raw_changes(program, [(0x9000, b'Zz')])
+    whole = american.read('SYS/PC0.BIN')
+    folder, said = look_at(name, DISCS[name], {
+        'right.ppf': patches.ppf3(changes, disc), 'sums.ppf': patches.ppf1(changes), 'silent.ppf': patches.ppf1(unsigned), 'american.ppf': patches.ppf3(theirs, american),
+        'american-1.ppf': patches.ppf1(theirs), 'own-file/WILDARMS.EXE': exe, 'file/PC0.BIN': whole[:-1] + bytes([whole[-1] ^ 1])})
+    refused = {file: 'cannot be used' in text for file, text in said.items()}
+    assert refused == {'right.ppf': False, 'sums.ppf': False, 'silent.ppf': True, 'american.ppf': True, 'american-1.ppf': True, 'own-file': True, 'file': False}, said
+    assert 'another disc' in said['american.ppf'] and 'for which disc' in said['silent.ppf'] and 'that of the European disc' in said['own-file'], said
+    ram = OUT / ('patches-%s.ram' % name)
+    run('patches-' + name, DISCS[name], 'load.play,slot=2', '--card1=none', '--skip-intro', '--mods=%s' % folder.resolve(), '--mod=right.ppf', '--dump=200:%s' % ram.resolve(),
+        '--frames=210')
+    memory = ram.read_bytes()
+
+    def there(i):
+        at = struct.unpack_from('<I', memory, names_at + i * 4 - 0x80000000)[0] - 0x80000000
+        return memory[at:memory.index(0, at)]
+
+    assert (there(1), there(2)) == (second, b'Z' + first[1:]), 'the texts did not change places'
+    assert disc.read('BIN/CDSTG.BIN', 0, 16) == maps
+    ram.unlink()
+
+    # whatever such a patch writes where the port looks for its tables, addresses and sizes, it is said to be of use or not, and nothing stops
+    chance, damaged = random.Random(name), {}
+    files = ['EXE/WILDARMS.EXE', 'EXE/OPENING.EXE', 'BIN/CDSTG.BIN', 'BIN/CDEF.BIN', 'BIN/CDGD.BIN', 'SYS/UT0.OVR', *(one for one in disc.files if 'SCES' in one)]
+    for i in range(60):
+        file = chance.choice(files)
+        places = [chance.randrange(0, 0x40) if chance.random() < 0.05 else chance.randrange(disc.files[file][1] // 4 - 1) for _ in range(300)]
+        damaged['%02d.ppf' % i] = patches.ppf1(disc.raw_changes(file, sorted((at * 4, struct.pack('<I', chance.choice(
+            (chance.getrandbits(32), 0x80010000 + chance.getrandbits(20), 0xFFFFFFFF, 0x7FFFFFFF)))) for at in set(places))))
+    _, said = look_at(name + '-damaged', DISCS[name], damaged)
+    good = sum('cannot be used' not in text for text in said.values())
+    return 'one for this disc works; of the others %d are refused; of %d damaged ones %d can be used' % (sum(refused.values()), len(said), good)
+
+
+def sum_(name):
+    need(name)
+    disc = patches.Disc(DISCS[name])
+    boot = re.search(r'cdrom:\\*([^\s;]*)', disc.read('SYSTEM.CNF').decode())[1]
+    exe = disc.read(boot.replace('\\', '/'))
+    size = struct.unpack_from('<I', exe, 0x1C)[0] + HEAD
+    right = hashlib.md5(boot.encode() + exe[:size]).hexdigest()
+    achieve.OUT.mkdir(parents=True, exist_ok=True)
+    server = achieve.Server()
+    server.say = 'nogame'
+    log = achieve.run('onedisc-' + name, 'wait 200\n' + achieve.PAGE + achieve.shot('page'), '--disc=%s' % DISCS[name], server=server)
+    asked = {fields.get('m') for fields in server.of('achievementsets')}
+    server.close()
+    assert asked == {right}, 'asked for %s, and the disc has %s' % (asked, right)
+    assert 'the server does not know this disc' in log and 'STOP' not in log
+    return 'its own, and quiet when it is not known'
+
+
 CHECKS = [('data-' + name, data, (name,)) for name in DISCS] + [('saves-' + name, saves, (name,)) for name in DISCS]
-CHECKS += [('states-' + name, states_, (name,)) for name in DISCS]
+CHECKS += [('states-' + name, states_, (name,)) for name in DISCS] + [('patches-' + name, patches_, (name,)) for name in DISCS]
+CHECKS += [('sum-' + name, sum_, (name,)) for name in DISCS]
 
 
 def main(names):

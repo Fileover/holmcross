@@ -69,6 +69,7 @@ port/sys/mips.c          for tests
 port/sys/layer.c         which pieces a mod puts over the disc
 port/sys/modcheck.c      used within one look at a mod
 port/sys/modcontent.c    used within one look at a mod
+port/sys/modcompare.c    always the same
 port/sys/modips.c        used within one look at a mod
 port/sys/modmenu.c       while the menu is open
 port/sys/modpage.c       while the menu is open
