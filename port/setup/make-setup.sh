@@ -52,7 +52,7 @@ make_android() {
     say "android: the programs and the C library"
     export ZIG_LIBC=/opt/android/libc.txt
     own="-target $target -dynamic -std=gnu11 -O2 -s -fPIC -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -L/opt/android/lib -Wl,-z,max-page-size=16384"
-    zig cc $own -o "$out/programs/libsetup.so" port/setup/{app,build,installed,unpack,steps,trial,system_unix,desktop_unix}.c port/sys/unxz.c port/rcheevos/src/rhash/md5.c \
+    zig cc $own -o "$out/programs/libsetup.so" port/setup/{app,build,installed,unpack,steps,trial,system_unix,desktop_unix}.c port/sys/unxz.c port/sys/anydisc.c port/rcheevos/src/rhash/md5.c \
         -Iport/setup -Iport/sys -Iport/rcheevos/include -ldl
     zig cc $own -o "$out/programs/libtrial.so" port/setup/trial_load.c -ldl
     zig cc $own -o "$out/programs/libwasmtool.so" port/tools/wasmtool.c port/tools/symbols.c
@@ -178,7 +178,7 @@ for system; do
     say "$system: Setup"
     compile() {
         zig cc -target $target -std=gnu11 -O2 -s -Wall -Wextra -Wno-unused-parameter -o "$@" port/setup/{main,build,installed,unpack,steps,trial,find,draw,ui,pages,window,rehearse}.c \
-            port/setup/{system,desktop}_"$([ $system = windows ] && echo windows || echo unix)".c port/sys/unxz.c port/rcheevos/src/rhash/md5.c \
+            port/setup/{system,desktop}_"$([ $system = windows ] && echo windows || echo unix)".c port/sys/unxz.c port/sys/anydisc.c port/rcheevos/src/rhash/md5.c \
             -Iport/setup -Iport/sys -Iport/rcheevos/include -I"$letters" -I/opt/sdl/include
     }
     case "$system" in

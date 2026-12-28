@@ -5,6 +5,7 @@
 // writes the log to a file, and says in a box why it stopped.
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -24,13 +25,13 @@
 #include <sys/wait.h>
 #endif
 #include "port.h"
+#include "anydisc.h"
 #include "mods.h"
 
 #ifndef ProgramFile
 #define ProgramFile( to, size )     readlink( "/proc/self/exe", to, size )          // the length of its path, or not more than 0
 #endif
 
-#define DISC_BYTES      637163856       // track 1 of the American release, 2352 bytes a sector
 #define OTHER_MAX       300
 
 static int      boxes;                  // a stop is said in a box
@@ -103,29 +104,67 @@ void Package_MakeFolders( const char *path )
 
 /* ===== The disc image ===== */
 
-// Looks in one folder for an image of the right size, whatever its name. In other: what is wrong with a file that looks like
-// an image but is not the right one.
-static int FindDiscIn( const char *folder, char *path, char *other )
+// The American release is known by its size, and a European one by what is in it: their sizes are not all known to us.
+static int ReadImage( void *of, long long at, void *to, int size )
+{
+    return pread( *(int *)of, to, size, at ) == size;
+}
+
+static imageKind_t LookAt( const char *path, int *release, long long *wanted )
+{
+    int         file = open( path, O_RDONLY | O_CLOEXEC );
+    imageKind_t kind = file < 0 ? IMAGE_NOT_RAW : AnyDisc_Look( ReadImage, &file, release, wanted );
+
+    if ( file >= 0 ) {
+        close( file );
+    }
+    return kind;
+}
+
+static int IsEuropean( const char *path )
+{
+    long long   wanted;
+    int         release;
+
+    return LookAt( path, &release, &wanted ) == IMAGE_RIGHT && release != AMERICAN_RELEASE;
+}
+
+// Looks in one folder for an image of the game, whatever its name: the American one, or with "european" one of those, of several the first in our list. In other: what
+// is wrong with a file that looks like an image but is not the right one.
+static int FindDiscIn( const char *folder, int european, char *path, char *other )
 {
     static const char *const    kinds[] = { ".chd", ".iso", ".img", ".pbp", ".ecm", ".zip", ".7z", ".rar" };
     DIR                         *dir = opendir( folder );
     struct dirent               *entry;
-    int                         found = 0;
+    char                        now[PATH_MAX];
+    int                         best = LANGUAGE_RELEASES;
 
-    while ( dir && !found && ( entry = readdir( dir ) ) ) {
+    while ( dir && best >= 0 && ( entry = readdir( dir ) ) ) {
         const char  *end = strrchr( entry->d_name, '.' );
         struct stat st;
         unsigned    i;
+        int         release;
+        long long   wanted;
 
-        if ( !end || snprintf( path, PATH_MAX, "%s/%s", folder, entry->d_name ) >= PATH_MAX || stat( path, &st )
+        if ( !end || snprintf( now, PATH_MAX, "%s/%s", folder, entry->d_name ) >= PATH_MAX || stat( now, &st )
              || !S_ISREG( st.st_mode ) ) {
             continue;
         }
         if ( !strcasecmp( end, ".bin" ) ) {
-            found = st.st_size == DISC_BYTES;
-            if ( !found ) {
-                snprintf( other, OTHER_MAX, "\n\n\"%.200s\" has %lld bytes: not complete, or another disc.", entry->d_name,
-                          (long long)st.st_size );
+            if ( !european && st.st_size == AMERICAN_BYTES ) {
+                strcpy( path, now );
+                best = AMERICAN_RELEASE;
+            } else if ( european && st.st_size != AMERICAN_BYTES ) {
+                imageKind_t kind = LookAt( now, &release, &wanted );
+
+                if ( kind == IMAGE_RIGHT && release != AMERICAN_RELEASE && release < best ) {
+                    strcpy( path, now );
+                    best = release;
+                } else if ( kind == IMAGE_SHORT ) {
+                    snprintf( other, OTHER_MAX, "\n\n\"%.200s\" is not complete: it has %lld of %lld bytes.", entry->d_name, (long long)st.st_size, wanted );
+                } else if ( kind != IMAGE_RIGHT || release == AMERICAN_RELEASE ) {
+                    snprintf( other, OTHER_MAX, "\n\n\"%.200s\" has %lld bytes: another disc, or not a whole one.", entry->d_name, (long long)st.st_size );
+                }
             }
         }
         for ( i = 0; i < sizeof( kinds ) / sizeof( kinds[0] ) && !*other; i++ ) {
@@ -138,7 +177,7 @@ static int FindDiscIn( const char *folder, char *path, char *other )
     if ( dir ) {
         closedir( dir );
     }
-    return found;
+    return best < LANGUAGE_RELEASES;
 }
 
 // Where the player told Setup that the image lies and stays: the line in DISC_FILE that is no remark (port/setup/build.c writes it). 1: it says a place.
@@ -161,21 +200,6 @@ static int RememberedDisc( char *path )
     return found;
 }
 
-// "folder" is where an image would be found too.
-static const char *TakeRemembered( char *path, const char *folder )
-{
-    struct stat st;
-
-    if ( !RememberedDisc( path ) ) {
-        return NULL;
-    }
-    if ( !stat( path, &st ) && st.st_size == DISC_BYTES ) {
-        return path;
-    }
-    Port_Stop( "The disc image is not where it was when the game was set up:\n%s\n\nIf that is on a drive or a memory card, connect it and start the game again. If the image "
-               "has been moved, run Holmcross Setup once more and choose it there, or copy the .bin file to:\n%s", path, folder );
-}
-
 int Package_DiscFolder( int number, char *to )
 {
     if ( number > 1 || !( Port_OnAndroid() || Package_IsPackaged() ) ) {
@@ -191,6 +215,30 @@ int Package_DiscFolder( int number, char *to )
     return Package_Path( number ? "disc" : ".", to ) || number == 0;
 }
 
+#define WANTED  "the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one"
+
+// First where the player has said that it is. In the folders the American disc comes first; a European one beside it is that of the setting "Language".
+static const char *FindInFolders( const char *folder, const char *second, char *path, char *other )
+{
+    struct stat st;
+    char        remembered[PATH_MAX];
+    int         european, isRemembered = RememberedDisc( remembered );
+
+    if ( isRemembered && !stat( remembered, &st ) && ( st.st_size == AMERICAN_BYTES || IsEuropean( remembered ) ) ) {
+        return strcpy( path, remembered );
+    }
+    for ( european = 0; european < 2; european++ ) {
+        if ( FindDiscIn( folder, european, path, other ) || ( second && FindDiscIn( second, european, path, other ) ) ) {
+            return path;
+        }
+        if ( isRemembered ) {
+            Port_Stop( "The disc image is not where it was when the game was set up:\n%s\n\nIf that is on a drive or a memory card, connect it and start the game again. If the image "
+                       "has been moved, run Holmcross Setup once more and choose it there, or copy the .bin file to:\n%s", remembered, folder );
+        }
+    }
+    return NULL;
+}
+
 const char *Package_FindDisc( void )
 {
     static char path[PATH_MAX];
@@ -204,10 +252,10 @@ const char *Package_FindDisc( void )
         // The app's own folder, which its Java has told (port/android/app/): the only one that it may look into without asking.
         snprintf( folder, sizeof( folder ), "%s/disc", getenv( "XDG_DATA_HOME" ) ? getenv( "XDG_DATA_HOME" ) : "" );
         mkdir( folder, 0755 );
-        if ( FindDiscIn( folder, path, other ) ) {
+        if ( FindDiscIn( folder, 0, path, other ) || FindDiscIn( folder, 1, path, other ) ) {
             return path;
         }
-        Port_Stop( "No disc image found. Choose \"Disc image\" below: the game needs the .bin file of your own disc (Wild Arms, American release, %d bytes).%s", DISC_BYTES, other );
+        Port_Stop( "No disc image found. Choose \"Disc image\" below: the game needs " WANTED ".%s", other );
     }
     if ( Package_IsPackaged() ) {
         if ( Port_OnMac() ) {
@@ -215,25 +263,18 @@ const char *Package_FindDisc( void )
             Package_DataPath( "disc", folder );
             Package_MakeFolders( folder );
             mkdir( folder, 0755 );
-            if ( FindDiscIn( folder, path, other ) || ( Package_Path( "../../..", disc ) && FindDiscIn( disc, path, other ) ) ) {
+            if ( FindInFolders( folder, Package_Path( "../../..", disc ) ? disc : NULL, path, other ) ) {
                 return path;
             }
-            if ( TakeRemembered( path, folder ) ) {
-                return path;
-            }
-            Port_Stop( "No disc image found. Copy the .bin file of your own disc (Wild Arms, American release, %d bytes) to the folder in which "
-                       "\"" GAME_TITLE "\" itself is, or to this one:\n%s%s\n\n(In the Finder: Go, Go to Folder.)", DISC_BYTES, folder, other );
+            Port_Stop( "No disc image found. Copy " WANTED ", to the folder in which \"" GAME_TITLE "\" itself is, or to this one:\n%s%s\n\n(In the Finder: Go, Go to "
+                       "Folder.)", folder, other );
         }
         Package_Path( "", folder );
         folder[strlen( folder ) - 1] = 0;
-        if ( FindDiscIn( folder, path, other ) || ( Package_Path( "disc", disc ) && FindDiscIn( disc, path, other ) ) ) {
+        if ( FindInFolders( folder, Package_Path( "disc", disc ) ? disc : NULL, path, other ) ) {
             return path;
         }
-        if ( TakeRemembered( path, folder ) ) {
-            return path;
-        }
-        Port_Stop( "No disc image found. Copy the .bin file of your own disc (Wild Arms, American release, %d bytes) to:\n%s%s",
-                   DISC_BYTES, folder, other );
+        Port_Stop( "No disc image found. Copy " WANTED ", to:\n%s%s", folder, other );
     }
     return "disc/Wild Arms (USA).bin";
 }

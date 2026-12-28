@@ -241,7 +241,7 @@ static int CompareGames( void )
 static void StartBuild( int isAsked )
 {
     if ( !now.hasDisc ) {
-        Message( "Please choose the disc image first: the .bin file of your own disc of Wild Arms, the American release.", ID_DISC );
+        Message( "Please choose the disc image first: the .bin file of your own disc of Wild Arms, the American release or a European one.", ID_DISC );
         return;
     }
     if ( *now.folderWrong ) {
@@ -291,13 +291,13 @@ static int DrawHome( void )
         if ( mayFind ) {
             Draw_Lines( left + 20, 104 + 62, room - 144, 14, INK_PALE, "\"Find it\" looks in Downloads and on drives. The system asks you then whether Setup may." );
         } else if ( !now.hasDisc ) {
-            Draw_Lines( left + 20, 104 + 64, room, 14, INK_PALE, "It is the .bin file of your own disc, the American release: \"Wild Arms (USA).bin\", 637,163,856 bytes." );
+            Draw_Lines( left + 20, 104 + 64, room, 14, INK_PALE, "It is the .bin file of your own disc: the American release, 637,163,856 bytes, or a European one." );
         }
     }
     if ( now.hasDisc ) {
         DrawPath( left + 20, 104 + 32, room, 18, INK, now.disc );
-        Draw_Text( left + 20, 104 + 64, 14, INK_PALE, now.isFound ? "Found by itself. It has the right size; the rest is checked before anything is built."
-                                                                  : "It has the right size; the rest is checked before anything is built." );
+        Draw_Text( left + 20, 104 + 64, 14, INK_PALE, now.isFound ? "Found by itself. It looks right; the rest is checked before anything is built."
+                                                                  : "It looks right; the rest is checked before anything is built." );
     }
     if ( Ui_Button( ID_DISC, left + wide - 160, 104 + 33, 140, 46, "Choose...", BUTTON_PLAIN ) ) {
         OpenBrowse( 0 );
@@ -438,6 +438,12 @@ static void FolderAbove( const char *folder, char *to )
     }
 }
 
+// Of a disc image. What a European one of another size is, shows when it is chosen.
+static int IsRightSize( long long size )
+{
+    return size == AMERICAN_BYTES || size == EUROPEAN_BYTES;
+}
+
 // "from": the entry that has the focus, when it goes up; or NULL
 static void ShowFolder( const char *folder, const char *from )
 {
@@ -457,7 +463,7 @@ static void ShowFolder( const char *folder, const char *from )
     browse.isClosed = !System_List( whole, TakeEntry, NULL );
     qsort( browse.entries, browse.count, sizeof( browse.entries[0] ), Compare );
     for ( i = 0; i < browse.count; i++ ) {
-        if ( browse.entries[i].size == DISC_BYTES || ( from && !strcmp( browse.entries[i].name, from ) ) ) {
+        if ( IsRightSize( browse.entries[i].size ) || ( from && !strcmp( browse.entries[i].name, from ) ) ) {
             focus = i;
         }
     }
@@ -528,7 +534,7 @@ static void DrawEntry( int i, float x, float y, float w, int isOn )
     if ( entry->isFolder ) {
         DrawFolderSign( x + 12, y + 11 );
     } else {
-        int isIt = entry->size == DISC_BYTES;
+        int isIt = IsRightSize( entry->size );
 
         Draw_Ring( x + 23, y + 22, 11, 0, isIt ? INK_GREEN : 0xAFB8C1 );
         Draw_Ring( x + 23, y + 22, 3.5f, 0, PAPER_WHITE );

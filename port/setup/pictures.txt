@@ -1,18 +1,18 @@
 # Written by port/tests/setup.py: checksums of pictures that the game shows, for Setup to compare (port/setup/trial.c)
 play	--intro	--frames=3700
 frame 0: picture 640 x 480, b6005dc5
-frame 21: picture 640 x 480, ac5e760d
-frame 41: picture 640 x 480, d591d1d0
-frame 60: picture 640 x 480, a32af4c5
-frame 86: picture 640 x 480, 628326ed
-frame 105: picture 640 x 480, 1828119c
-frame 124: picture 640 x 480, 476b1586
-frame 230: picture 640 x 480, fdfe6a55
-frame 250: picture 640 x 480, 7db0b815
-frame 270: picture 640 x 480, c8d1bff4
-frame 291: picture 640 x 480, 13409b09
-frame 308: picture 640 x 480, e12a1010
-frame 326: picture 640 x 480, 71555156
+american frame 21: picture 640 x 480, ac5e760d
+american frame 41: picture 640 x 480, d591d1d0
+american frame 60: picture 640 x 480, a32af4c5
+american frame 86: picture 640 x 480, 628326ed
+american frame 105: picture 640 x 480, 1828119c
+american frame 124: picture 640 x 480, 476b1586
+american frame 230: picture 640 x 480, fdfe6a55
+american frame 250: picture 640 x 480, 7db0b815
+american frame 270: picture 640 x 480, c8d1bff4
+american frame 291: picture 640 x 480, 13409b09
+american frame 308: picture 640 x 480, e12a1010
+american frame 326: picture 640 x 480, 71555156
 frame 353: picture 640 x 480, 6402b5a0
 frame 371: picture 640 x 480, 30a53c53
 frame 388: picture 640 x 480, ea4fbc93
@@ -137,167 +137,167 @@ frame 2634: picture 320 x 240, d481bb78
 frame 2652: picture 320 x 240, a991ffe4
 frame 2669: picture 320 x 240, 4f8552a8
 frame 2687: picture 320 x 240, 6e6dcd55
-frame 2722: picture 512 x 480, be7b872d
-frame 2740: picture 512 x 480, c004a783
-frame 2757: picture 512 x 480, 91b46dca
-frame 2775: picture 512 x 480, e898164c
-frame 2792: picture 512 x 480, 394c7cc3
-frame 2810: picture 512 x 480, b243988a
-frame 2827: picture 512 x 480, f0366396
-frame 2845: picture 512 x 480, bcb00ea4
-frame 2862: picture 512 x 480, cf8e68ce
-frame 2880: picture 512 x 480, 767847f6
-frame 2897: picture 512 x 480, 3deb474a
-frame 3101: picture 512 x 480, f0357d91
-frame 3677: picture 512 x 480, f0357d91
+american frame 2722: picture 512 x 480, be7b872d
+american frame 2740: picture 512 x 480, c004a783
+american frame 2757: picture 512 x 480, 91b46dca
+american frame 2775: picture 512 x 480, e898164c
+american frame 2792: picture 512 x 480, 394c7cc3
+american frame 2810: picture 512 x 480, b243988a
+american frame 2827: picture 512 x 480, f0366396
+american frame 2845: picture 512 x 480, bcb00ea4
+american frame 2862: picture 512 x 480, cf8e68ce
+american frame 2880: picture 512 x 480, 767847f6
+american frame 2897: picture 512 x 480, 3deb474a
+american frame 3101: picture 512 x 480, f0357d91
+american frame 3677: picture 512 x 480, f0357d91
 play	--skip-intro	--play=port/setup/trial.play,who=1,seed=2,frames=9000	--frames=12000
-frame 0: picture 320 x 232, 5a5185c5
-frame 97: picture 320 x 232, fb0c64a5
-frame 176: picture 320 x 232, 6f7cc4de
-frame 244: picture 320 x 232, 1a3ae4ce
-frame 304: picture 320 x 232, 5eb6dcd4
-frame 363: picture 320 x 232, b274decc
-frame 420: picture 320 x 232, bf2ac63a
-frame 473: picture 320 x 232, 5522a439
-frame 537: picture 320 x 232, 0ca65c4f
-frame 594: picture 320 x 232, c1bb936a
-frame 658: picture 320 x 232, a28ea95c
-frame 726: picture 320 x 232, 0a2443f2
-frame 794: picture 320 x 232, 00c9605e
-frame 851: picture 320 x 232, 26c4b6c7
-frame 908: picture 320 x 232, 6435c689
-frame 964: picture 320 x 232, 81c29ef0
-frame 1025: picture 320 x 232, 65e6460a
-frame 1088: picture 320 x 232, 6aefc372
-frame 1142: picture 320 x 232, 0c3f4b6b
-frame 1192: picture 320 x 232, 189363fc
-frame 1286: picture 320 x 232, f09cff4d
-frame 1337: picture 320 x 232, d8e96567
-frame 1387: picture 320 x 232, ec83e38d
-frame 1437: picture 320 x 232, 792c5780
-frame 1496: picture 320 x 232, 99ec36f9
-frame 1556: picture 320 x 232, f2dce78a
-frame 1620: picture 320 x 232, 960611c5
-frame 1672: picture 320 x 232, 6d1a3bb2
-frame 1726: picture 320 x 232, d64b6947
-frame 1782: picture 320 x 232, bf708ab6
-frame 1841: picture 320 x 232, d930d1d3
-frame 1899: picture 320 x 232, d5099878
-frame 1963: picture 320 x 232, 29fc5f27
-frame 2043: picture 320 x 232, 86e449ba
-frame 2107: picture 320 x 232, 2f8d65c5
-frame 2205: picture 320 x 232, 549b19c0
-frame 2307: picture 320 x 232, 8399a28f
-frame 2407: picture 320 x 232, ccd8de5b
-frame 2507: picture 320 x 232, 651779ad
-frame 2607: picture 320 x 232, 968d2749
-frame 2707: picture 320 x 232, d70c61c8
-frame 2807: picture 320 x 232, 37914450
-frame 3100: picture 320 x 232, 0bebe722
-frame 3157: picture 320 x 232, 73274828
-frame 3209: picture 320 x 232, 9a780b5f
-frame 3276: picture 320 x 232, 7b0c1066
-frame 3351: picture 320 x 232, ede5c14c
-frame 3418: picture 320 x 232, 9084d5c5
-frame 3506: picture 320 x 232, b5d6ed5d
-frame 3588: picture 320 x 232, 9897bfaf
-frame 3638: picture 320 x 232, fbae8fde
-frame 3714: picture 320 x 232, d35ac84f
-frame 3765: picture 320 x 232, c75d3fcb
-frame 3815: picture 320 x 232, 07c349e0
-frame 3865: picture 320 x 232, ea0d4c2f
-frame 3915: picture 320 x 232, 6412fa5d
-frame 3965: picture 320 x 232, 1ada0e09
-frame 4016: picture 320 x 232, 615c715a
-frame 4066: picture 320 x 232, 03d219e4
-frame 4116: picture 320 x 232, 1008b34b
-frame 4166: picture 320 x 232, 01181280
-frame 4216: picture 320 x 232, 7b2350ad
-frame 4267: picture 320 x 232, b8c3b964
-frame 4317: picture 320 x 232, d8c1ee80
-frame 4367: picture 320 x 232, dcc00db5
-frame 4417: picture 320 x 232, 89614f84
-frame 4467: picture 320 x 232, 6abae290
-frame 4518: picture 320 x 232, 2f63d4ac
-frame 4568: picture 320 x 232, f16820e0
-frame 4618: picture 320 x 232, 876a6c47
-frame 4668: picture 320 x 232, 7f5e27bb
-frame 4718: picture 320 x 232, 6aa81dee
-frame 4769: picture 320 x 232, 1ff2b80f
-frame 4819: picture 320 x 232, 930afa49
-frame 4869: picture 320 x 232, 76324f1d
-frame 4919: picture 320 x 232, 766df757
-frame 4969: picture 320 x 232, d664f4fc
-frame 5019: picture 320 x 232, b34ccf75
-frame 5070: picture 320 x 232, 4959c764
-frame 5120: picture 320 x 232, 8cf3a141
-frame 5170: picture 320 x 232, 85969aea
-frame 5220: picture 320 x 232, 7c413a1f
-frame 5270: picture 320 x 232, 1179adeb
-frame 5321: picture 320 x 232, dd3e1d8e
-frame 5371: picture 320 x 232, 07202d33
-frame 5421: picture 320 x 232, 16a0127f
-frame 5471: picture 320 x 232, 7e9fe3d0
-frame 5521: picture 320 x 232, 748c0ceb
-frame 5572: picture 320 x 232, 93de2194
-frame 5622: picture 320 x 232, 73b8a9f7
-frame 5672: picture 320 x 232, eb8eb23f
-frame 5722: picture 320 x 232, 94b080ad
-frame 5772: picture 320 x 232, 9cd8a5ec
-frame 5823: picture 320 x 232, d65b731d
-frame 5873: picture 320 x 232, 1ab0379c
-frame 5923: picture 320 x 232, 8ebdb0d5
-frame 5973: picture 320 x 232, c5fb5b4f
-frame 6023: picture 320 x 232, 134d5d8c
-frame 6074: picture 320 x 232, 83edd252
-frame 6124: picture 320 x 232, bf78e0c4
-frame 6174: picture 320 x 232, 5f4c2d1e
-frame 6224: picture 320 x 232, 0824b053
-frame 6274: picture 320 x 232, 5fa82f8b
-frame 6325: picture 320 x 232, ee388be2
-frame 6375: picture 320 x 232, 72ce1574
-frame 6426: picture 320 x 232, b87f9d96
-frame 6502: picture 320 x 232, 3aaa35c5
-frame 6582: picture 320 x 232, 74a989f0
-frame 6692: picture 320 x 232, ac989953
-frame 6748: picture 320 x 232, f284cd4d
-frame 6806: picture 320 x 232, d79c7e65
-frame 6865: picture 320 x 232, 364b23c0
-frame 6926: picture 320 x 232, 775cefb2
-frame 6997: picture 320 x 232, 8840ae55
-frame 7064: picture 320 x 232, 915cc2f9
-frame 7133: picture 320 x 232, 6b1a06b3
-frame 7192: picture 320 x 232, ce39f365
-frame 7242: picture 320 x 232, 810ef8b0
-frame 7308: picture 320 x 232, fd04e5cc
-frame 7369: picture 320 x 232, 2ac82684
-frame 7432: picture 320 x 232, 276f77b5
-frame 7495: picture 320 x 232, 13e88679
-frame 7554: picture 320 x 232, d477e064
-frame 7625: picture 320 x 232, 41a358d1
-frame 7687: picture 320 x 232, 8afb2120
-frame 7737: picture 320 x 232, bef9e363
-frame 7790: picture 320 x 232, 386c7e08
-frame 7853: picture 320 x 232, 3c18427c
-frame 7922: picture 320 x 232, bffdf0ed
-frame 7973: picture 320 x 232, e5cccd25
-frame 8023: picture 320 x 232, 295096f4
-frame 8077: picture 320 x 232, a9c32d01
-frame 8127: picture 320 x 232, f4ef45e6
-frame 8182: picture 320 x 232, bcf270ed
-frame 8233: picture 320 x 232, e6ad2904
-frame 8324: picture 320 x 232, af23dd6b
-frame 8387: picture 320 x 232, f3772d51
-frame 8446: picture 320 x 232, 861fc306
-frame 8496: picture 320 x 232, 471d5f34
-frame 8547: picture 320 x 232, 971c4ecd
-frame 8597: picture 320 x 232, 3d8d85ad
-frame 8654: picture 320 x 232, 1977a805
-frame 8728: picture 320 x 232, 8a53172d
-frame 8781: picture 320 x 232, cf292a7b
-frame 8832: picture 320 x 232, dfbde553
-frame 8883: picture 320 x 232, 32e50732
-frame 8934: picture 320 x 232, 848b083e
-frame 8984: picture 320 x 232, 52dff4c8
-frame 9034: picture 320 x 232, 34208ef5
-frame 9087: picture 320 x 232, 6d3a04c0
+american frame 0: picture 320 x 232, 5a5185c5
+american frame 97: picture 320 x 232, fb0c64a5
+american frame 176: picture 320 x 232, 6f7cc4de
+american frame 244: picture 320 x 232, 1a3ae4ce
+american frame 304: picture 320 x 232, 5eb6dcd4
+american frame 363: picture 320 x 232, b274decc
+american frame 420: picture 320 x 232, bf2ac63a
+american frame 473: picture 320 x 232, 5522a439
+american frame 537: picture 320 x 232, 0ca65c4f
+american frame 594: picture 320 x 232, c1bb936a
+american frame 658: picture 320 x 232, a28ea95c
+american frame 726: picture 320 x 232, 0a2443f2
+american frame 794: picture 320 x 232, 00c9605e
+american frame 851: picture 320 x 232, 26c4b6c7
+american frame 908: picture 320 x 232, 6435c689
+american frame 964: picture 320 x 232, 81c29ef0
+american frame 1025: picture 320 x 232, 65e6460a
+american frame 1088: picture 320 x 232, 6aefc372
+american frame 1142: picture 320 x 232, 0c3f4b6b
+american frame 1192: picture 320 x 232, 189363fc
+american frame 1286: picture 320 x 232, f09cff4d
+american frame 1337: picture 320 x 232, d8e96567
+american frame 1387: picture 320 x 232, ec83e38d
+american frame 1437: picture 320 x 232, 792c5780
+american frame 1496: picture 320 x 232, 99ec36f9
+american frame 1556: picture 320 x 232, f2dce78a
+american frame 1620: picture 320 x 232, 960611c5
+american frame 1672: picture 320 x 232, 6d1a3bb2
+american frame 1726: picture 320 x 232, d64b6947
+american frame 1782: picture 320 x 232, bf708ab6
+american frame 1841: picture 320 x 232, d930d1d3
+american frame 1899: picture 320 x 232, d5099878
+american frame 1963: picture 320 x 232, 29fc5f27
+american frame 2043: picture 320 x 232, 86e449ba
+american frame 2107: picture 320 x 232, 2f8d65c5
+american frame 2205: picture 320 x 232, 549b19c0
+american frame 2307: picture 320 x 232, 8399a28f
+american frame 2407: picture 320 x 232, ccd8de5b
+american frame 2507: picture 320 x 232, 651779ad
+american frame 2607: picture 320 x 232, 968d2749
+american frame 2707: picture 320 x 232, d70c61c8
+american frame 2807: picture 320 x 232, 37914450
+american frame 3100: picture 320 x 232, 0bebe722
+american frame 3157: picture 320 x 232, 73274828
+american frame 3209: picture 320 x 232, 9a780b5f
+american frame 3276: picture 320 x 232, 7b0c1066
+american frame 3351: picture 320 x 232, ede5c14c
+american frame 3418: picture 320 x 232, 9084d5c5
+american frame 3506: picture 320 x 232, b5d6ed5d
+american frame 3588: picture 320 x 232, 9897bfaf
+american frame 3638: picture 320 x 232, fbae8fde
+american frame 3714: picture 320 x 232, d35ac84f
+american frame 3765: picture 320 x 232, c75d3fcb
+american frame 3815: picture 320 x 232, 07c349e0
+american frame 3865: picture 320 x 232, ea0d4c2f
+american frame 3915: picture 320 x 232, 6412fa5d
+american frame 3965: picture 320 x 232, 1ada0e09
+american frame 4016: picture 320 x 232, 615c715a
+american frame 4066: picture 320 x 232, 03d219e4
+american frame 4116: picture 320 x 232, 1008b34b
+american frame 4166: picture 320 x 232, 01181280
+american frame 4216: picture 320 x 232, 7b2350ad
+american frame 4267: picture 320 x 232, b8c3b964
+american frame 4317: picture 320 x 232, d8c1ee80
+american frame 4367: picture 320 x 232, dcc00db5
+american frame 4417: picture 320 x 232, 89614f84
+american frame 4467: picture 320 x 232, 6abae290
+american frame 4518: picture 320 x 232, 2f63d4ac
+american frame 4568: picture 320 x 232, f16820e0
+american frame 4618: picture 320 x 232, 876a6c47
+american frame 4668: picture 320 x 232, 7f5e27bb
+american frame 4718: picture 320 x 232, 6aa81dee
+american frame 4769: picture 320 x 232, 1ff2b80f
+american frame 4819: picture 320 x 232, 930afa49
+american frame 4869: picture 320 x 232, 76324f1d
+american frame 4919: picture 320 x 232, 766df757
+american frame 4969: picture 320 x 232, d664f4fc
+american frame 5019: picture 320 x 232, b34ccf75
+american frame 5070: picture 320 x 232, 4959c764
+american frame 5120: picture 320 x 232, 8cf3a141
+american frame 5170: picture 320 x 232, 85969aea
+american frame 5220: picture 320 x 232, 7c413a1f
+american frame 5270: picture 320 x 232, 1179adeb
+american frame 5321: picture 320 x 232, dd3e1d8e
+american frame 5371: picture 320 x 232, 07202d33
+american frame 5421: picture 320 x 232, 16a0127f
+american frame 5471: picture 320 x 232, 7e9fe3d0
+american frame 5521: picture 320 x 232, 748c0ceb
+american frame 5572: picture 320 x 232, 93de2194
+american frame 5622: picture 320 x 232, 73b8a9f7
+american frame 5672: picture 320 x 232, eb8eb23f
+american frame 5722: picture 320 x 232, 94b080ad
+american frame 5772: picture 320 x 232, 9cd8a5ec
+american frame 5823: picture 320 x 232, d65b731d
+american frame 5873: picture 320 x 232, 1ab0379c
+american frame 5923: picture 320 x 232, 8ebdb0d5
+american frame 5973: picture 320 x 232, c5fb5b4f
+american frame 6023: picture 320 x 232, 134d5d8c
+american frame 6074: picture 320 x 232, 83edd252
+american frame 6124: picture 320 x 232, bf78e0c4
+american frame 6174: picture 320 x 232, 5f4c2d1e
+american frame 6224: picture 320 x 232, 0824b053
+american frame 6274: picture 320 x 232, 5fa82f8b
+american frame 6325: picture 320 x 232, ee388be2
+american frame 6375: picture 320 x 232, 72ce1574
+american frame 6426: picture 320 x 232, b87f9d96
+american frame 6502: picture 320 x 232, 3aaa35c5
+american frame 6582: picture 320 x 232, 74a989f0
+american frame 6692: picture 320 x 232, ac989953
+american frame 6748: picture 320 x 232, f284cd4d
+american frame 6806: picture 320 x 232, d79c7e65
+american frame 6865: picture 320 x 232, 364b23c0
+american frame 6926: picture 320 x 232, 775cefb2
+american frame 6997: picture 320 x 232, 8840ae55
+american frame 7064: picture 320 x 232, 915cc2f9
+american frame 7133: picture 320 x 232, 6b1a06b3
+american frame 7192: picture 320 x 232, ce39f365
+american frame 7242: picture 320 x 232, 810ef8b0
+american frame 7308: picture 320 x 232, fd04e5cc
+american frame 7369: picture 320 x 232, 2ac82684
+american frame 7432: picture 320 x 232, 276f77b5
+american frame 7495: picture 320 x 232, 13e88679
+american frame 7554: picture 320 x 232, d477e064
+american frame 7625: picture 320 x 232, 41a358d1
+american frame 7687: picture 320 x 232, 8afb2120
+american frame 7737: picture 320 x 232, bef9e363
+american frame 7790: picture 320 x 232, 386c7e08
+american frame 7853: picture 320 x 232, 3c18427c
+american frame 7922: picture 320 x 232, bffdf0ed
+american frame 7973: picture 320 x 232, e5cccd25
+american frame 8023: picture 320 x 232, 295096f4
+american frame 8077: picture 320 x 232, a9c32d01
+american frame 8127: picture 320 x 232, f4ef45e6
+american frame 8182: picture 320 x 232, bcf270ed
+american frame 8233: picture 320 x 232, e6ad2904
+american frame 8324: picture 320 x 232, af23dd6b
+american frame 8387: picture 320 x 232, f3772d51
+american frame 8446: picture 320 x 232, 861fc306
+american frame 8496: picture 320 x 232, 471d5f34
+american frame 8547: picture 320 x 232, 971c4ecd
+american frame 8597: picture 320 x 232, 3d8d85ad
+american frame 8654: picture 320 x 232, 1977a805
+american frame 8728: picture 320 x 232, 8a53172d
+american frame 8781: picture 320 x 232, cf292a7b
+american frame 8832: picture 320 x 232, dfbde553
+american frame 8883: picture 320 x 232, 32e50732
+american frame 8934: picture 320 x 232, 848b083e
+american frame 8984: picture 320 x 232, 52dff4c8
+american frame 9034: picture 320 x 232, 34208ef5
+american frame 9087: picture 320 x 232, 6d3a04c0

@@ -9,19 +9,8 @@
 #ifndef SYS_LANGUAGE_H
 #define SYS_LANGUAGE_H
 
+#include "anydisc.h"
 #include "othermusic.h"
-
-/* ===== The releases ===== */
-
-typedef struct {
-    const char  *boot;                          // the file that the console starts
-    const char  *serial, *name;                 // "SCES-01171", "French"
-    int         isTried;                        // somebody has had this disc and this code together
-} languageRelease_t;
-
-#define LANGUAGE_RELEASES   5
-
-extern const languageRelease_t languageReleases[LANGUAGE_RELEASES];
 
 /* ===== The tables ===== */
 

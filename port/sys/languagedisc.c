@@ -9,7 +9,6 @@
 #include "languagedisc.h"
 #include "modimage.h"
 #include "mods.h"
-#include "../include/state.h"
 
 /* ===== Which disc ===== */
 
@@ -67,31 +66,6 @@ otherDisc_t *LanguageDisc_Open( const char *path, char *why, int size )
 /* ===== Damage ===== */
 
 #define AT_ONCE         32                      // sectors
-#define FORM_AT         18                      // in a raw sector, a byte...
-#define FORM_2          0x20                    // ...with this for sound and films, which have no sum
-#define SUMMED_FROM     16
-#define SUM_AT          2072
-
-static unsigned CheckSum( const unsigned char *data, int size )
-{
-    static unsigned table[256];
-    STATE_OUT( "always the same", table );
-    unsigned        sum = 0;
-    int             i, k;
-
-    for ( i = table[255] ? 256 : 0; i < 256; i++ ) {
-        unsigned value = i;
-
-        for ( k = 0; k < 8; k++ ) {
-            value = value >> 1 ^ ( value & 1 ? 0xD8018001 : 0 );
-        }
-        table[i] = value;
-    }
-    while ( size-- ) {
-        sum = sum >> 8 ^ table[( sum ^ *data++ ) & 255];
-    }
-    return sum;
-}
 
 int LanguageDisc_CountDamaged( otherDisc_t *disc, const char *name, unsigned from, unsigned bytes )
 {
@@ -107,9 +81,7 @@ int LanguageDisc_CountDamaged( otherDisc_t *disc, const char *name, unsigned fro
                 break;
             }
             for ( i = 0; i < count; i++ ) {
-                const unsigned char *at = raw + i * RAW_SECTOR_BYTES, *sum = at + SUM_AT;
-
-                bad += !( at[FORM_AT] & FORM_2 ) && CheckSum( at + SUMMED_FROM, SUM_AT - SUMMED_FROM ) != ( sum[0] | sum[1] << 8 | sum[2] << 16 | (unsigned)sum[3] << 24 );
+                bad += AnyDisc_IsDamaged( raw + i * RAW_SECTOR_BYTES );
             }
         }
     }

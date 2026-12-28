@@ -27,6 +27,7 @@ port/game/treasure.c     used within one count, which is made from the game's fl
 port/game/watch.c        how long each box has been opening, counted again from 0 at the next change, and the list of them, which is the same in every run
 port/game/windows.c      used within the drawing of one list (Wide_TakenUp)
 port/game/zoom.c         made again for each picture; the view begins where it has to be (Zoom_Reset, by Wide_TakenUp). Figures that only this picture sees may walk on another foot
+port/sys/anydisc.c       always the same
 port/sys/achieve.c       the player's account on the server; how far the achievements are goes into a part of its own (Achievements_KeepProgress)
 port/sys/achievemenu.c   while the menu is open
 port/sys/achievemessage.c what is said to the player now

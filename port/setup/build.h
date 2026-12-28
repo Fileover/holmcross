@@ -5,6 +5,8 @@
 #ifndef SETUP_BUILD_H
 #define SETUP_BUILD_H
 
+#include "../sys/anydisc.h"
+
 typedef struct {
     const char  *download;                      // the folder with parts.txt and the two archives
     const char  *game;                          // the folder that the game goes to; it is made. What else is in it stays
@@ -55,9 +57,10 @@ void        Build_Close( build_t *build );              // waits until it has en
 
 const char  *Build_StageName( stage_t stage );          // "Checking the disc image"
 
-// Whether a file can be the right disc image, by its name and its size: at once, for a player who has just chosen it. The checksum comes with the building.
-// 1, or 0 with why in "message".
+// Whether a file can be the right disc image: the American release by its size, a European one by what it says of itself (../sys/anydisc.h). At once, for a player who has just
+// chosen it. The checksums come with the building. 1, or 0 with why in "message".
 int         Build_DiscLooksRight( const char *path, char *message, int size );
+imageKind_t Build_LookAtDisc( const char *path, int *release, long long *bytes );       // the bytes are the disc's
 void        Build_FindDisc( const char *path, char *to );               // the whole path of a disc image, or of the one that a .cue is about; to: PATH_MOST
 
 // Whether the game may go to a folder: not to one of the system's, whoever Setup is run by. 1, or 0 with why in "message".
@@ -65,6 +68,5 @@ int         Build_FolderLooksRight( const char *path, char *message, int size );
 int         Build_ReadVersion( const char *download, char *to, int size );     // of the game that this download builds
 
 #define GAME_FOLDER     "Holmcross"                                     // what the folder of the game is called where the player leaves that to Setup
-#define DISC_BYTES      637163856LL
 
 #endif

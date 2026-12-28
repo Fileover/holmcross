@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """setup.py -- the tests of Setup's downloads (port/README.md, "Setup"), and the checksums that they have in them
 
-    port/tests/setup.py pictures            writes port/setup/pictures.txt anew, with the 32-bit program: after a change of what the game shows
+    port/tests/setup.py pictures            writes port/setup/pictures.txt anew, with the 32-bit program and three discs: after a change of what the game shows
     port/tests/setup.py contents            looks through build/port/setup/*.zip and *.tar.gz, and the app for Android that builds the game (build/android/holmcross-kit.apk):
                                             nothing of the game, of Sony, of asm/ or of this machine
     port/tests/setup.py build SYSTEM DISC   for linux, in a bare container: builds the game out of the folder build/port/setup/linux, says what it takes, and goes on
@@ -33,6 +33,7 @@ import setup_remove
 KEY = os.environ.get('PROGRAM', 'build/port/wildarms')
 FILES = 'files'                                     # where parts.txt and the archives are in the downloads for Linux and Windows
 PICTURES = Path('port/setup/pictures.txt')
+OTHERS = [Path('build/language/europe.bin'), Path('build/language/spain.bin')]      # European discs: "pictures" wants both
 # (options, frames, every how many a picture is in the file). Together 300 pictures. The first has the logos, the film and the title, so the programs of the disc
 # before the game; the second a new game, with somebody who walks about and
 # gets into a battle.
@@ -42,8 +43,8 @@ RUNS = (
 )
 
 
-def said(options):
-    result = subprocess.run([KEY, '--headless', '--fast', '--card1=none', '--card2=none', '--settings=none', '--no-mods', '--log=dots'] + options,
+def said(options, disc='disc/Wild Arms (USA).bin'):
+    result = subprocess.run([KEY, '--disc=%s' % disc, '--headless', '--fast', '--card1=none', '--card2=none', '--settings=none', '--no-mods', '--log=dots'] + options,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True).stdout.decode(errors='replace')
     return re.findall(r'^.*?(frame \d+: picture \d+ x \d+, [0-9a-f]{8})$', result, re.M)
 
@@ -57,8 +58,12 @@ def pictures():
         new = [line for before, line in zip([''] + lines, lines) if line.split(', ')[-1] != before.split(', ')[-1]]
         assert len(new) >= wanted, '%s: only %d pictures' % (options, len(new))
         chosen = [new[i * (len(new) - 1) // (wanted - 1)] for i in range(wanted)]
-        text += ['\t'.join(['play'] + options)] + chosen
-        print('%s: %d pictures, %d differ from the one before; %d taken, %s to %s' % (options, len(lines), len(new), wanted, chosen[0], chosen[-1]))
+        everywhere = set(chosen).intersection(*(said(options, disc) for disc in OTHERS))
+        if len(everywhere) < wanted / 2:                        # by chance here and there one: they say nothing
+            everywhere = set()
+        text += ['\t'.join(['play'] + options)] + [('' if line in everywhere else 'american ') + line for line in chosen]
+        print('%s: %d pictures, %d differ from the one before; %d taken, %s to %s; %d are the same on every disc' % (options, len(lines), len(new), wanted, chosen[0], chosen[-1],
+                                                                                                                    len(everywhere)))
     PICTURES.write_text('\n'.join(text) + '\n')
 
 

@@ -1,6 +1,7 @@
 // find.c -- find.h: folder after folder, those that lie highest first, until there is a .bin file of the right size, or it has looked long enough
 //
-// Only names and sizes are looked at. What the player keeps deep down, or on a drive that is slow, is for the player to choose.
+// Only names and sizes are looked at, but for what may be a European disc: that is opened. When there is an American one too, it is the one, for the game can have the
+// other's language then. What the player keeps deep down, or on a drive that is slow, is for the player to choose.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,7 @@ static struct {
     const char  *folder;                        // the one it is in
     int         deep;
     char        likely[PATH_MOST];              // of the right size, but its name says nothing of the game
+    char        european[PATH_MOST];            // one of those
     double      begun;
     char        download[PATH_MOST], game[PATH_MOST];
     int         mayAsk;
@@ -108,12 +110,20 @@ static void LookAt( const char *name, void *data )
     }
     Find_Join( path, find.folder, name );
     if ( end && strlen( end ) == 4 && Has( end, ".bin" ) ) {
-        if ( System_Look( path, &size ) == THERE_FILE && size == DISC_BYTES ) {
-            if ( Has( name, "wild" ) && Has( name, "arms" ) ) {
+        int         isNamed = Has( name, "wild" ) && Has( name, "arms" ), release;
+        long long   bytes;
+
+        if ( System_Look( path, &size ) != THERE_FILE ) {
+            return;
+        }
+        if ( size == AMERICAN_BYTES ) {
+            if ( isNamed ) {
                 Take( path );
             } else if ( !*find.likely ) {
                 strcpy( find.likely, path );
             }
+        } else if ( !*find.european && ( size == EUROPEAN_BYTES || ( isNamed && size > SMALLEST_IMAGE ) ) && Build_LookAtDisc( path, &release, &bytes ) == IMAGE_RIGHT ) {
+            strcpy( find.european, path );
         }
     } else if ( find.deep < MOST_DEEP && find.waiting < MOST_FOLDERS && System_Look( path, NULL ) == THERE_FOLDER ) {
         Add( path, find.deep + 1 );
@@ -178,8 +188,8 @@ static void Run( void *data )
         find.found.looked++;
         System_Unlock( find.lock );
     }
-    if ( !*find.found.disc && *find.likely ) {
-        Take( find.likely );
+    if ( !*find.found.disc && ( *find.european || *find.likely ) ) {
+        Take( *find.european ? find.european : find.likely );
     }
     for ( ; find.first; find.first = next ) {
         next = find.first->next;
@@ -200,7 +210,7 @@ void Find_Start( const char *download, const char *game, int mayAsk )
     }
     find.last = &find.first;
     find.waiting = 0;
-    *find.likely = 0;
+    *find.likely = *find.european = 0;
     find.found = (found_t){ .runs = 1 };
     find.mayAsk = mayAsk;
     find.begun = System_Now();

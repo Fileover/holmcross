@@ -11,6 +11,7 @@ NAME picks checks by the start of their names; without one, all of them, JOBS si
     data-NAME       every object of every program and overlay beside the one of the American disc: what is not equal is a text, where one stands, a letter, a
                     packed picture, or one of a few things that are counted by name below
     saves-NAME      a save of the American disc goes to this one and back: the names that the player gave stay, and each disc shows its own for the others
+    states-NAME     a save state of each disc: this one's is taken up, and those of the others are refused with the name of the disc that they belong to
 """
 import os
 import re
@@ -24,6 +25,9 @@ from pathlib import Path
 sys.path[:0] = ['port/tests', 'port/tools']
 import cards                                        # noqa: E402
 import music                                        # noqa: E402
+import resolution                                   # noqa: E402
+import states                                       # noqa: E402
+from owncard import own_card                        # noqa: E402
 
 OUT = Path('build/port/onedisc')
 PROGRAM = os.environ.get('PROGRAM', 'build/port/wildarms')
@@ -220,7 +224,40 @@ def saves(name):
     return 'there and back, with a name that the player gave; %s' % ('to the byte the American one' if is_same else '%d names were the disc\'s own' % marked)
 
 
+def kept(name, check):
+    """the file of a state that is kept with this disc"""
+    folder = OUT / ('kept-%s-%s' % (name, check))
+    card = folder.with_suffix('.mcd')
+    shutil.rmtree(folder, ignore_errors=True)
+    own_card(resolution.CARD, card)
+    subprocess.run(['timeout', '120', PROGRAM, '--disc=%s' % DISCS.get(name, OURS), '--headless', '--fast', '--card1=%s' % card, '--card2=none', '--skip-intro',
+                    '--states=%s' % folder, '--play=port/tests/states/keep.play,slot=%d,name=%s' % (resolution.FIELD, folder)],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    card.unlink()
+    return folder / 'state-01.wastate'
+
+
+BELONGS = {'usa': 'It belongs to the American disc.', 'europe': 'It belongs to the European disc SCES-00321.', 'spain': 'It belongs to the Spanish disc SCES-01174.'}
+
+
+def states_(name):
+    need(name)
+    states.OUT.mkdir(parents=True, exist_ok=True)
+    of = [one for one in ('usa', *DISCS) if one == 'usa' or DISCS[one].exists()]
+    for other in of:
+        folder = OUT / ('states-%s-%s' % (name, other))
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        shutil.copy(kept(other, name), folder)
+        code, log, _ = states.take('onedisc-%s-%s' % (name, other), folder, 3, PROGRAM, '--disc=%s' % DISCS[name])
+        assert not code, '%s: exit %d' % (other, code)
+        assert ('state: taken up' in log) == (other == name) and (other == name or BELONGS[other] in log), 'of %s: %s' % (other, re.findall(r'states?: (.*)', log)[-2:])
+        shutil.rmtree(folder)
+    return 'its own is taken up, and %d others are refused' % (len(of) - 1)
+
+
 CHECKS = [('data-' + name, data, (name,)) for name in DISCS] + [('saves-' + name, saves, (name,)) for name in DISCS]
+CHECKS += [('states-' + name, states_, (name,)) for name in DISCS]
 
 
 def main(names):

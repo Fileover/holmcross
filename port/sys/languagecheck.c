@@ -447,7 +447,7 @@ int LanguageCheck_Run( const char *american )
     release = Language_Release( language );
     printf( "The other disc is the %s release, %s (it starts %s).\n", release->name, release->serial, release->boot );
     if ( !release->isTried ) {
-        printf( "Nobody has had this one here: only the English release has been tried. So these counts are news, and wanted: please send them to who makes the port.\n" );
+        printf( "Nobody has had this one here: only the English and the Spanish release have been tried. So these counts are news, and wanted: please send them to who makes the port.\n" );
     }
     PrintTables( language );
     printf( "  Finding and pairing them took %.1f ms, reading included.\n", began / 1000.0 );

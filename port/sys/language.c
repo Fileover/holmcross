@@ -17,14 +17,6 @@
 #include "lineup.h"
 #include "../include/mapcommands.h"
 
-const languageRelease_t languageReleases[LANGUAGE_RELEASES] = {
-    { "SCES_003.21", "SCES-00321", "English", 1 },
-    { "SCES_011.71", "SCES-01171", "French", 0 },
-    { "SCES_011.72", "SCES-01172", "German", 0 },
-    { "SCES_011.73", "SCES-01173", "Italian", 0 },
-    { "SCES_011.74", "SCES-01174", "Spanish", 0 },
-};
-
 #define AMERICAN        "SCUS_946.08"
 
 #define PROGRAM_FILE    "EXE/WILDARMS.EXE"

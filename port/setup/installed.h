@@ -8,7 +8,8 @@
 #include "system.h"
 
 #define LIST_FILE       "setup-files.txt"
-#define DISC_NAME       "Wild Arms (USA).bin"                               // what a copy of the disc image is called
+
+const char  *Installed_DiscName( int release );                             // what a copy of the disc image is called: "Wild Arms (USA).bin", "Wild Arms (SCES-01174).bin"
 
 typedef struct {
     int     isThere;                                                        // a game of ours: its program, or a good list
@@ -23,11 +24,11 @@ int         Installed_Program( const char *game, char *path );              // t
 
 typedef struct list_of_files filelist_t;
 
-// For the files in a folder that is to become the game, and the disc image that Setup has copied there. 0: it cannot be written
-int         Installed_WriteList( const char *folder, const char *version, int hasDiscCopy );
+// For the files in a folder that is to become the game, and the disc image that Setup has copied there, or NULL. 0: it cannot be written
+int         Installed_WriteList( const char *folder, const char *version, const char *discCopy );
 filelist_t  *Installed_ReadList( const char *game, char *why, int size );   // NULL: there is none, or it is damaged, and "why" says it for the player
 void        Installed_FreeList( filelist_t *list );
-int         Installed_ListHasDisc( const filelist_t *list );                // the disc image in the folder is Setup's copy
+const char  *Installed_ListedDisc( const filelist_t *list );                // the name of the disc image in the folder that is Setup's copy, or NULL
 // After a newer game has taken the place of the one with that list: what the newer one does not have any more goes, and what somebody had put into the older one's
 // folders comes back to them from "old".
 void        Installed_CleanUp( const filelist_t *list, const char *game, const char *old );

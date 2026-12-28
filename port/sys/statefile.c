@@ -11,7 +11,8 @@
 // the head, and one over all that follows: a file that is cut off, changed or no state at all is not taken up.
 //
 // A state belongs to a disc: the head has a sum over that one's description of itself. And to the port's own version, but that is for
-// state.c to say, part by part.
+// state.c to say, part by part. A state with a European disc has stateMods_t too, with that one's number and where its files were laid (relay.c), which
+// another version of the port may do in another way.
 //
 // With mods (mods.c) the head says 2 for its version, and stateMods_t comes after it. What the game has loaded is in its memory and so in the state: with
 // other mods than then, or without, that stays as it was until the game loads it anew. That does no harm, so such a state can be taken up, but the
@@ -32,6 +33,7 @@
 #include "pack.h"
 #include "state.h"
 #include "disc.h"
+#include "language.h"
 #include "mods.h"
 #include "statefile.h"
 
@@ -40,6 +42,7 @@
 #define VERSION_MODS    2                       // the head has more behind it
 #define MOST_BODY       0x4000000               // bytes; one has about 0x3A0000
 #define DESCRIPTION     16                      // the sector of the disc's
+#define AMERICAN_SUM    0x6c30fee7u             // the sum of the American one
 
 typedef struct {
     char        mark[8];
@@ -56,7 +59,8 @@ typedef struct {
 typedef struct {
     unsigned    mods;                           // Mods_Sum
     unsigned    layout;                         // Disc_LayoutSum
-    char        names[240];                     // for who looks for the reason of something
+    char        names[228];                     // for who looks for the reason of something
+    char        serial[12];                     // of a European disc, "SCES-01174"
     unsigned    ownSum;                         // of all before this
 } stateMods_t;
 
@@ -138,6 +142,24 @@ static int ReadAll( int fd, void *to, unsigned size )
 
 static const char   damaged[] = "This file is damaged.";
 
+// Which one it belongs to, that is not the one that is played.
+static const char *OfDisc( const stateHead_t *head, const stateMods_t *mods )
+{
+    static char text[60];
+    int         i;
+
+    if ( head->disc == AMERICAN_SUM ) {
+        return "It belongs to the American disc.";
+    }
+    for ( i = 0; i < LANGUAGE_RELEASES && strncmp( mods->serial, languageReleases[i].serial, sizeof( mods->serial ) ); i++ ) {
+    }
+    if ( i == LANGUAGE_RELEASES ) {
+        return "It belongs to another disc.";
+    }
+    snprintf( text, sizeof( text ), "It belongs to the %s disc %s.", i ? languageReleases[i].name : "European", languageReleases[i].serial );
+    return text;
+}
+
 // The head and the picture; the file goes on with the packed body. NULL, or what is wrong. A picture is the caller's to free, also then.
 static const char *ReadHead( int fd, stateHead_t *head, stateMods_t *mods, unsigned char **picture )
 {
@@ -170,9 +192,12 @@ static const char *ReadHead( int fd, stateHead_t *head, stateMods_t *mods, unsig
         return damaged;
     }
     if ( head->disc != DiscSum() ) {
-        return "It belongs to another disc.";
+        return OfDisc( head, mods );
     }
-    return ( more ? mods->layout : Disc_LayoutSum( Disc_Original() ) ) != Disc_LayoutSum( NULL ) ? "Its mods had the files elsewhere." : NULL;
+    if ( ( more ? mods->layout : Disc_LayoutSum( Disc_Original() ) ) != Disc_LayoutSum( NULL ) ) {
+        return mods->mods || Mods_Sum() ? "Its mods had the files elsewhere." : "An older or newer port had the files elsewhere.";
+    }
+    return NULL;
 }
 
 void StateFile_Look( int number, stateFile_t *to )
@@ -288,7 +313,7 @@ struct stateOrder_s {
     char                path[PATH_MAX];
     const stateBody_t   *body;
     stateHead_t         head;
-    stateMods_t         mods;                   // only with any
+    stateMods_t         mods;                   // only with any, or with a European disc
     unsigned char       picture[];
 };
 
@@ -302,11 +327,14 @@ stateOrder_t *StateFile_Order( int number, const stateBody_t *body, const unsign
     strcpy( order->path, PathOf( number ) );
     order->body = body;
     memcpy( order->head.mark, MARK, 8 );
-    order->head.version = Mods_Sum() ? VERSION_MODS : VERSION;
-    if ( Mods_Sum() ) {
+    order->head.version = Mods_Sum() || Disc_Release() >= 0 ? VERSION_MODS : VERSION;
+    if ( order->head.version == VERSION_MODS ) {
         order->mods.mods = Mods_Sum();
         order->mods.layout = Disc_LayoutSum( NULL );
         Mods_NamesInForce( order->mods.names, sizeof( order->mods.names ) );
+        if ( Disc_Release() >= 0 ) {
+            snprintf( order->mods.serial, sizeof( order->mods.serial ), "%s", languageReleases[Disc_Release()].serial );
+        }
         order->mods.ownSum = Port_Sum( 0, &order->mods, offsetof( stateMods_t, ownSum ) );
     }
     order->head.size = sizeof( order->head );

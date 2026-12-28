@@ -32,7 +32,7 @@ int         Steps_Run( build_t *build, const char *list, const char *work, int j
 
 /* ===== trial.c ===== */
 
-// loader: NULL, or the program that starts the game, which is a library then (trial_load.c)
-int         Trial_Run( build_t *build, const char *loader, const char *program, const char *work, const char *disc, const char *pictures );
+// isAmerican: the disc; of another one only some pictures are known. loader: NULL, or the program that starts the game, which is a library then (trial_load.c)
+int         Trial_Run( build_t *build, const char *loader, const char *program, const char *work, const char *disc, int isAmerican, const char *pictures );
 
 #endif

@@ -23,7 +23,7 @@ static void Stop( void )
 static int Usage( void )
 {
     fprintf( stderr, "Setup builds the game out of its source. It wants this download, all of it in one folder, and the image of your own disc:\n"
-        "Wild Arms, the American release, the .bin file of 637,163,856 bytes. Nothing has to be installed.\n\n"
+        "Wild Arms, the American release (the .bin file of 637,163,856 bytes) or a European one. Nothing has to be installed.\n\n"
         "Without options it opens a window. For a terminal:\n\n"
         "usage: holmcross-setup --disc=FILE --to=FOLDER [options]\n"
         "  --disc=FILE      the disc image; --disc=none: the game is built, but not tried out\n"
@@ -148,7 +148,7 @@ static int RemoveInTerminal( const char *folder, int withDisc )
         printf( "%d other files or folders are as they were: %s%s\n", plan.others, plan.otherNames, plan.others > 4 ? ", ..." : "" );
     }
     if ( plan.hasDiscCopy ) {
-        printf( withDisc ? "The copy of the disc image has been removed too.\n" : "The copy of the disc image is still there: " DISC_NAME "\n" );
+        printf( withDisc ? "The copy of the disc image has been removed too.\n" : "The copy of the disc image is still there.\n" );
     }
     printf( isFolderLeft ? "The folder is still there: %s\n" : "The folder is gone: %s\n", game );
     printf( "Saves, save states, settings and mods are still in: %s\n", data );

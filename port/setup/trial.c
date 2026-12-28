@@ -3,6 +3,9 @@
 // The file with them (port/tests/setup.py makes it, with the 32-bit program) has for each run a line "play" with the program's options, apart by tabs, and then the
 // lines about pictures that the program has to write with --log=dots: "frame 300: picture 320 x 240, 01234567". They are sums of pictures and not of the program, which
 // is another one on every system. What else the program says is of no matter.
+//
+// The sums are those of the American disc. A picture that is not the same on a European one, because there are words in it or somebody has said something longer
+// before, is marked "american frame ..."; with such a disc it only has to come.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +18,7 @@
 typedef struct {
     build_t     *build;
     char        *next;                          // the line that has to come next; NULL: all were there
+    int         isAmerican;                     // the disc
     int         line, whole;                    // how many of the file were right, and how many it has
     char        output[PATH_MOST];              // what the program says
     long long   read;                           // so far
@@ -23,22 +27,31 @@ typedef struct {
     int         wrong;
 } trial_t;
 
+#define ONE_DISC    "american "
+
+static int IsPicture( const char *line )
+{
+    return !strncmp( line, "frame ", 6 ) || !strncmp( line, ONE_DISC "frame ", strlen( ONE_DISC ) + 6 );
+}
+
 // The next line about a picture in the file, NULL when another run or the end comes. Lines end with a 0.
 static char *NextWanted( char *line )
 {
     line += strlen( line ) + 1;
-    return !strncmp( line, "frame ", 6 ) ? line : NULL;
+    return IsPicture( line ) ? line : NULL;
 }
 
 static void TakeLine( trial_t *trial, const char *line )
 {
-    char *said = strstr( line, "frame " );
+    const char  *said = strstr( line, "frame " ), *wanted = trial->next ? strstr( trial->next, "frame " ) : NULL;
+    size_t      length;
 
-    if ( !said || !strstr( said, ": picture " ) || !trial->next || trial->wrong || atoi( said + 6 ) < atoi( trial->next + 6 ) ) {
+    if ( !said || !strstr( said, ": picture " ) || !wanted || trial->wrong || atoi( said + 6 ) < atoi( wanted + 6 ) ) {
         return;                                 // only some of the pictures are in the file
     }
-    if ( strcmp( said, trial->next ) ) {
-        Build_Log( trial->build, "the program has \"%.80s\", and it should be \"%.80s\"\n", said, trial->next );
+    length = wanted == trial->next || trial->isAmerican ? strlen( wanted ) + 1 : strcspn( wanted, ":" );     // only the number
+    if ( strncmp( said, wanted, length ) ) {
+        Build_Log( trial->build, "the program has \"%.80s\", and it should be \"%.80s\"\n", said, wanted );
         trial->wrong = 1;
         return;
     }
@@ -135,9 +148,9 @@ static int Play( trial_t *trial, char *options, const char *loader, const char *
     return 1;
 }
 
-int Trial_Run( build_t *build, const char *loader, const char *program, const char *work, const char *disc, const char *pictures )
+int Trial_Run( build_t *build, const char *loader, const char *program, const char *work, const char *disc, int isAmerican, const char *pictures )
 {
-    trial_t trial = { .build = build };
+    trial_t trial = { .build = build, .isAmerican = isAmerican };
     char    *text = Build_ReadText( build, pictures ), *p, *line, *options[MOST_RUNS], *wanted[MOST_RUNS];
     int     i, runs = 0, good = 1;
 
@@ -153,7 +166,7 @@ int Trial_Run( build_t *build, const char *loader, const char *program, const ch
             options[runs] = line + 5;
             wanted[runs++] = p;
         }
-        trial.whole += !strncmp( line, "frame ", 6 );
+        trial.whole += IsPicture( line );
     }
     snprintf( trial.output, sizeof( trial.output ), "%s/said-trial.txt", work );
     Build_Count( build, 0, trial.whole );

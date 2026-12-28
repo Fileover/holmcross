@@ -55,6 +55,8 @@ struct build {
     double          begun;
     file_t          *log, *claim;
     int             madeGame;                   // the game's folder was not there before
+    int             release;                    // of the disc image (../sys/anydisc.h)...
+    long long       discBytes;                  // ...and how many bytes the disc has
     int             goesOn;                     // in an app: what an earlier building has done is still there
     lock_t          *lock;                      // over the next one
     progress_t      progress;
@@ -426,20 +428,45 @@ void Build_FindDisc( const char *path, char *to )
     }
 }
 
-int Build_DiscLooksRight( const char *path, char *message, int size )
+static int ReadImage( void *of, long long at, void *to, int size )
 {
-    static const char wanted[] = "It has to be the .bin file of your own disc of Wild Arms, the American release: 637,163,856 bytes.";
-    long long   bytes = 0;
-    there_t     there = System_Look( path, &bytes );
-    file_t      *file = there == THERE_FOLDER || there == THERE_NOT ? NULL : System_Open( path, 0, 0 );
+    return System_Seek( of, at ) && System_Read( of, to, size ) == size;
+}
 
-    if ( there == THERE_LINK && file ) {
-        bytes = DISC_BYTES;                                                 // the checksum will tell
+imageKind_t Build_LookAtDisc( const char *path, int *release, long long *bytes )
+{
+    long long   size = 0;
+    int         isFile = System_Look( path, &size ) == THERE_FILE;
+    file_t      *file;
+    imageKind_t kind;
+
+    if ( isFile && size == AMERICAN_BYTES ) {                               // the checksum will tell
+        *release = AMERICAN_RELEASE;
+        *bytes = size;
+        return IMAGE_RIGHT;
     }
+    file = System_Open( path, 0, 0 );
+    kind = file ? AnyDisc_Look( ReadImage, file, release, bytes ) : IMAGE_NOT_RAW;
     if ( file ) {
         System_Close( file );
     }
-    if ( file && bytes == DISC_BYTES ) {
+    return kind == IMAGE_RIGHT && *release == AMERICAN_RELEASE && ( isFile || *bytes != AMERICAN_BYTES ) ? IMAGE_OTHER : kind;     // of the American one there is one size
+}
+
+int Build_DiscLooksRight( const char *path, char *message, int size )
+{
+    static const char wanted[] = "It has to be the .bin file of your own disc of Wild Arms: the American release (637,163,856 bytes) or a European one.";
+    long long   bytes = 0, whole;
+    there_t     there = System_Look( path, &bytes );
+    file_t      *file = there == THERE_FOLDER || there == THERE_NOT ? NULL : System_Open( path, 0, 0 );
+    int         release;
+    imageKind_t kind = IMAGE_NOT_RAW;
+
+    if ( file ) {
+        System_Close( file );
+        kind = Build_LookAtDisc( path, &release, &whole );
+    }
+    if ( kind == IMAGE_RIGHT ) {
         return 1;
     }
     if ( there == THERE_NOT ) {
@@ -456,16 +483,57 @@ int Build_DiscLooksRight( const char *path, char *message, int size )
     } else if ( EndsWith( path, ".chd" ) || EndsWith( path, ".pbp" ) || EndsWith( path, ".iso" ) || EndsWith( path, ".img" ) || EndsWith( path, ".ecm" ) ) {
         snprintf( message, size, "This is another kind of disc image than the game can read. %s", wanted );
     } else {
-        snprintf( message, size, "This file has %lld bytes, so it is another release, or not the whole disc. %s", bytes, wanted );
+        snprintf( message, size, kind == IMAGE_SHORT ? "This file has only %lld bytes: it is not the whole disc. Is it still being copied? %s"
+                                                     : "This file, of %lld bytes, is another disc, or not a whole one. %s", bytes, wanted );
     }
     return 0;
+}
+
+// Of the European releases we have not had all, so there is no checksum to compare with. But each sector with data has one of its own.
+static int CheckSectors( build_t *build )
+{
+    enum { AT_ONCE = PIECE / IMAGE_SECTOR };
+    file_t          *file = System_Open( build->order.disc, 0, 0 );
+    unsigned char   *sectors = malloc( AT_ONCE * IMAGE_SECTOR );
+    int             whole = build->discBytes / IMAGE_SECTOR, done = 0, damaged = 0, count = 0, i;
+
+    for ( ; file && done < whole && !Build_IsStopped( build ); done += count ) {
+        count = System_Read( file, sectors, AT_ONCE * IMAGE_SECTOR ) / IMAGE_SECTOR;
+        if ( count <= 0 ) {
+            break;
+        }
+        for ( i = 0; i < count && done + i < whole; i++ ) {
+            damaged += AnyDisc_IsDamaged( sectors + i * IMAGE_SECTOR );
+        }
+        Build_Count( build, ( done + count ) * (long long)IMAGE_SECTOR / MB, build->discBytes / MB );
+    }
+    free( sectors );
+    if ( file ) {
+        System_Close( file );
+    }
+    if ( Build_IsStopped( build ) ) {
+        return 0;
+    }
+    if ( done < whole ) {
+        return Build_FailFile( build, "cannot be read", build->order.disc );
+    }
+    Build_Log( build, "the %s release, %s; %d of %d sectors do not have their checksum\n", languageReleases[build->release].name, languageReleases[build->release].serial, damaged,
+               whole );
+    if ( damaged ) {
+        return Build_Fail( build, "In this disc image %d of %d parts are damaged, or have been changed. Please make a new one of your disc.%s%s", damaged, whole,
+                           Build_IsInApp( build ) ? "" : "\n", Build_IsInApp( build ) ? "" : build->order.disc );
+    }
+    return 1;
 }
 
 static int CheckDisc( build_t *build )
 {
     char sum[33];
 
-    if ( !SumOf( build, build->order.disc, sum, 0, DISC_BYTES / MB ) ) {
+    if ( build->release != AMERICAN_RELEASE ) {
+        return CheckSectors( build );
+    }
+    if ( !SumOf( build, build->order.disc, sum, 0, AMERICAN_BYTES / MB ) ) {
         return 0;
     }
     if ( strcmp( sum, DISC_SUM ) && Build_IsInApp( build ) ) {
@@ -571,8 +639,8 @@ static int CheckGame( build_t *build )
         return Build_Fail( build, "The game in this folder is newer (%s) than what this Setup builds (%s). Its save states and settings may be more than the older one can read. "
                            "Please load a newer Setup, or choose another folder.\n%s", version.version, build->parts.version, game );
     }
-    snprintf( path, sizeof( path ), "%.4000s/" DISC_NAME, game );
-    if ( build->order.copyDisc && System_Look( path, &size ) != THERE_NOT && ( System_Look( path, NULL ) != THERE_FILE || size != DISC_BYTES ) ) {
+    snprintf( path, sizeof( path ), "%.4000s/%s", game, Installed_DiscName( build->release ) );
+    if ( build->order.copyDisc && System_Look( path, &size ) != THERE_NOT && ( System_Look( path, NULL ) != THERE_FILE || size != build->discBytes ) ) {
         return Build_Fail( build, "The disc image would be copied to this file, but there is another one already, and it is not the right one. Please move it away, or let the game "
                            "read the image from where it lies.\n%s", path );
     }
@@ -717,7 +785,7 @@ static int MakeWork( build_t *build )
 static int CheckRoom( build_t *build )
 {
     const char  *work = build->order.work, *game = build->order.game;
-    int         inGame = !strncmp( work, game, strlen( game ) ), gameMB = build->parts.gameMB + ( build->order.copyDisc ? DISC_BYTES / MB : 0 );
+    int         inGame = !strncmp( work, game, strlen( game ) ), gameMB = build->parts.gameMB + ( build->order.copyDisc ? build->discBytes / MB : 0 );
     int         workMB = build->parts.diskMB + ( inGame ? gameMB : 0 ), letters = System_Letters( work ) + 1 + build->parts.longest - System_LongestPath();
     long long   free = System_FreeDisk( work ), freeGame = System_FreeDisk( game );
 
@@ -885,19 +953,24 @@ static int Place( build_t *build )
     names_t     *names = calloc( 1, sizeof( *names ) );
     filelist_t  *list = Installed_ReadList( game, NULL, 0 );                // of the older one
     char        disc[PATH_MOST];
+    const char  *name = NULL;
     long long   size = 0;
     int         i, good = 1, isOurs = 0;                                    // the disc image there
 
     if ( build->order.copyDisc ) {                                          // first what takes long
-        snprintf( disc, sizeof( disc ), "%s/" DISC_NAME, game );
+        name = Installed_DiscName( build->release );
+        snprintf( disc, sizeof( disc ), "%s/%s", game, name );
         System_Look( disc, &size );
-        snprintf( disc, sizeof( disc ), "%s/" DISC_NAME, build->fresh );
-        isOurs = size != DISC_BYTES;
-        good = !isOurs || CopyFile( build, build->order.disc, disc, 0, DISC_BYTES / MB );
+        snprintf( disc, sizeof( disc ), "%s/%s", build->fresh, name );
+        isOurs = size != build->discBytes;
+        good = !isOurs || CopyFile( build, build->order.disc, disc, 0, build->discBytes / MB );
     }
-    snprintf( disc, sizeof( disc ), "%s/" DISC_NAME, game );
-    isOurs |= Installed_ListHasDisc( list ) && System_Look( disc, NULL ) == THERE_FILE;
-    if ( good && !Installed_WriteList( build->fresh, build->parts.version, isOurs ) ) {
+    if ( !isOurs && Installed_ListedDisc( list ) && ( !name || !strcmp( name, Installed_ListedDisc( list ) ) ) ) {     // the copy of an earlier Setup stays
+        name = Installed_ListedDisc( list );
+        snprintf( disc, sizeof( disc ), "%s/%s", game, name );
+        isOurs = System_Look( disc, NULL ) == THERE_FILE;
+    }
+    if ( good && !Installed_WriteList( build->fresh, build->parts.version, isOurs ? name : NULL ) ) {
         good = Build_FailFile( build, "cannot be written", build->fresh );
     }
     good = good && CheckNames( build, names ) && ( System_MakeFolders( build->old ) || Build_FailFile( build, "folder cannot be made", build->old ) );
@@ -940,6 +1013,10 @@ static int Place( build_t *build )
     if ( good && list ) {
         Installed_CleanUp( list, game, build->old );
     }
+    if ( good && build->order.copyDisc && Installed_ListedDisc( list ) && strcmp( Installed_ListedDisc( list ), Installed_DiscName( build->release ) ) ) {
+        snprintf( disc, sizeof( disc ), "%s/%s", game, Installed_ListedDisc( list ) );      // the copy of another release: the game would go on playing that
+        System_RemoveFile( disc );
+    }
     if ( good ) {
         Installed_Remember( game );
     }
@@ -966,6 +1043,9 @@ static int RunAll( build_t *build )
     }
     if ( build->order.disc && !Build_DiscLooksRight( build->order.disc, message, sizeof( message ) ) ) {
         return Build_Fail( build, "%s", message );
+    }
+    if ( build->order.disc ) {
+        Build_LookAtDisc( build->order.disc, &build->release, &build->discBytes );
     }
     if ( !MakeWork( build ) ) {
         return 0;
@@ -1023,7 +1103,7 @@ static int RunAll( build_t *build )
         snprintf( path, sizeof( path ), "%s/%s", build->order.work, build->parts.program );
         snprintf( path2, sizeof( path2 ), "%s/pictures.txt", build->order.work );
         snprintf( message, sizeof( message ), "%.900s/%.90s", Build_IsInApp( build ) ? build->order.programs : "", build->parts.trial ? build->parts.trial : "" );
-        if ( !Trial_Run( build, build->parts.trial ? message : NULL, path, build->order.work, build->order.disc, path2 ) ) {
+        if ( !Trial_Run( build, build->parts.trial ? message : NULL, path, build->order.work, build->order.disc, build->release == AMERICAN_RELEASE, path2 ) ) {
             return 0;
         }
     }

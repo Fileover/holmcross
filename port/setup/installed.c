@@ -6,7 +6,7 @@
 //     file     SIZE MD5 lib/libSDL2-2.0.so.0
 //     link     Holmcross.app/Contents/Frameworks/SDL2.framework/SDL2        on a Mac
 //     own      disc.txt                                                     may change after it was written: the log, and where the disc image lies
-//     disc     Wild Arms (USA).bin                                          a copy that Setup has made
+//     disc     Wild Arms (USA).bin                                          a copy that Setup has made; the name says which release (Installed_DiscName)
 //     end      MD5
 // Whatever it says is looked at as if a stranger had written it: a path that leads out of the folder, or through a link, makes the list a damaged one or is left alone.
 #include <stdio.h>
@@ -44,6 +44,27 @@ struct list_of_files {
 
 static const char *const kindNames[KINDS] = { "folder", "file", "link", "own", "disc" };
 static const char *const ownFiles[] = { LIST_FILE, "setup-log.txt", DISC_FILE, APP_DISC_FILE };
+
+// The names are ours, for a list may not name anything else as a disc.
+const char *Installed_DiscName( int release )
+{
+    static char names[LANGUAGE_RELEASES][40];
+
+    if ( release == AMERICAN_RELEASE ) {
+        return "Wild Arms (USA).bin";
+    }
+    snprintf( names[release], sizeof( names[release] ), "Wild Arms (%s).bin", languageReleases[release].serial );
+    return names[release];
+}
+
+static int IsDiscName( const char *name )
+{
+    int i;
+
+    for ( i = AMERICAN_RELEASE; i < LANGUAGE_RELEASES && strcmp( name, Installed_DiscName( i ) ); i++ ) {
+    }
+    return i < LANGUAGE_RELEASES;
+}
 
 /* ===== Which game is there ===== */
 
@@ -179,7 +200,7 @@ static void AddFound( const char *name, void *data )
     }
     snprintf( to->folder + length, sizeof( to->folder ) - length, "%s%s", length ? "/" : "", name );
     there = System_Look( path, &size );
-    if ( IsOwn( to->folder ) || !strcmp( to->folder, DISC_NAME ) ) {
+    if ( IsOwn( to->folder ) || IsDiscName( to->folder ) ) {
         to->folder[length] = 0;                                             // Installed_WriteList has these
         return;
     }
@@ -199,7 +220,7 @@ static void AddFound( const char *name, void *data )
     to->folder[length] = 0;
 }
 
-int Installed_WriteList( const char *folder, const char *version, int hasDiscCopy )
+int Installed_WriteList( const char *folder, const char *version, const char *discCopy )
 {
     static const char   remark[] = "# What Holmcross Setup has put into this folder. \"Remove\" in Setup deletes these files, and nothing else. Please leave this list as it is.\n";
     writing_t           to = { .root = folder, .good = 1 };
@@ -215,8 +236,9 @@ int Installed_WriteList( const char *folder, const char *version, int hasDiscCop
         snprintf( line, sizeof( line ), "own\t%s\n", ownFiles[i] );
         AddLine( &to, line );
     }
-    if ( hasDiscCopy ) {
-        AddLine( &to, "disc\t" DISC_NAME "\n" );
+    if ( discCopy ) {
+        snprintf( line, sizeof( line ), "disc\t%s\n", discCopy );
+        AddLine( &to, line );
     }
     SumOfBytes( to.text, to.length, sum );
     snprintf( line, sizeof( line ), "end\t%s\n", sum );
@@ -285,7 +307,7 @@ static int TakeItem( filelist_t *list, char *line )
         snprintf( item->sum, sizeof( item->sum ), "%s", words[2] );
     }
     list->count++;
-    return IsPathOfOurs( item->path ) && ( kind != KIND_OWN || IsOwn( item->path ) ) && ( kind != KIND_DISC || !strcmp( item->path, DISC_NAME ) );
+    return IsPathOfOurs( item->path ) && ( kind != KIND_OWN || IsOwn( item->path ) ) && ( kind != KIND_DISC || IsDiscName( item->path ) );
 }
 
 filelist_t *Installed_ReadList( const char *game, char *why, int size )
@@ -341,16 +363,16 @@ void Installed_FreeList( filelist_t *list )
     free( list );
 }
 
-int Installed_ListHasDisc( const filelist_t *list )
+const char *Installed_ListedDisc( const filelist_t *list )
 {
     int i;
 
     for ( i = 0; list && i < list->count; i++ ) {
         if ( list->items[i].kind == KIND_DISC ) {
-            return 1;
+            return list->items[i].path;
         }
     }
-    return 0;
+    return NULL;
 }
 
 /* ===== What is ours ===== */
@@ -390,7 +412,7 @@ static int IsAsListed( const char *game, const item_t *item )
     case KIND_FOLDER:   return there == THERE_FOLDER;
     case KIND_LINK:     return there == THERE_LINK;
     case KIND_OWN:      return there == THERE_FILE;
-    case KIND_DISC:     return there == THERE_FILE && size == DISC_BYTES;
+    case KIND_DISC:     return there == THERE_FILE && ( strcmp( item->path, Installed_DiscName( AMERICAN_RELEASE ) ) ? size > SMALLEST_IMAGE : size == AMERICAN_BYTES );
     default:            return there == THERE_FILE && size == item->size && SumOfFile( path, sum ) && !strcmp( sum, item->sum );
     }
 }
