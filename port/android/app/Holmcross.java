@@ -404,7 +404,7 @@ public class Holmcross extends Activity {
     }
 
     private void showStart( String text ) {
-        beginPage( "Holmcross", ( text != null ? text + "\n\n" : "" ) + "The game needs the disc image of your own disc: the .bin file of Wild Arms, American release, 637 MB. It is copied into this app once; "
+        beginPage( "Holmcross", ( text != null ? text + "\n\n" : "" ) + "The game needs the disc image of your own disc: the .bin file of Wild Arms, American or European, 637 MB. It is copied into this app once; "
                    + "after that you may delete the one that you have chosen." + ( kit.isWanted() ? " Then this device builds the game, which takes some minutes." : "" ), this::close );
         addButton( "Choose the disc image", this::pickDisc );
         addButton( "Files and saves", () -> showFiles( null ) );

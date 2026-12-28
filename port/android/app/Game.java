@@ -147,7 +147,7 @@ public class Game extends SDLActivity {
 
         options.add( "--window" );
         if ( !Folders.own( this ).equals( Folders.of( this ) ) && Disc.isThere( Folders.disc( this ) ) ) {
-            options.add( "--disc=" + new File( Folders.disc( this ), Disc.NAME ) );
+            options.add( "--disc=" + Disc.find( Folders.disc( this ) ) );
         }
         if ( file.exists() ) {
             try ( BufferedReader from = new BufferedReader( new FileReader( file ) ) ) {

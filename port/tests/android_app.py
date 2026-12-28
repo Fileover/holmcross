@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """android_app.py -- what the app for Android does with the player's files and with a server, without a device; half a minute
 
-    IMAGE=wildarms-apk ... port/tests/android_app.py [disc]        in the image wildarms-apk (port/docker/Dockerfile.apk); with "disc" it also copies the real image once
+    IMAGE=wildarms-apk ... port/tests/android_app.py [disc]        in the image wildarms-apk (port/docker/Dockerfile.apk); with "disc" it also copies the real image once, and the European ones of build/language/
 
 The app's own classes Disc, Saves and Web (port/android/app/), which have nothing of Android's in them, with cards, ZIP files, damaged ones and the test server of achieve_server.py:
 port/tests/android/AppFiles.java. The rest of the app wants a device (port/android/thor.sh).
@@ -33,7 +33,8 @@ tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain(OUT / 'key.pem')
 server, insecure = achieve_server.Server(), achieve_server.Server(tls)
 disc = next(Path('disc').glob('*.bin')) if 'disc' in sys.argv else 'none'
-done = subprocess.run(['timeout', '120', 'java', '-cp', OUT / 'classes', 'app.holmcross.AppFiles', OUT / 'files', 'build/port/cards/wild-arms.14496.mcd', OUT / 'state', disc, server.url, insecure.url])
+others = sorted(Path('build/language').glob('*.bin')) if 'disc' in sys.argv else []
+done = subprocess.run(['timeout', '300', 'java', '-cp', OUT / 'classes', 'app.holmcross.AppFiles', OUT / 'files', 'build/port/cards/wild-arms.14496.mcd', OUT / 'state', disc, server.url, insecure.url, *others])
 shutil.rmtree(OUT)
 print('all right' if done.returncode == 0 else 'WRONG')
 sys.exit(done.returncode)

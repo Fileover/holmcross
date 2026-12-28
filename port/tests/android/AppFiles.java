@@ -1,6 +1,6 @@
 // AppFiles.java -- the app's Java that has nothing of Android's in it, tried on a computer: Disc, Saves, Web (port/tests/android_app.py starts it)
 //
-//     AppFiles FOLDER CARD STATE DISC [URL WITHOUT_CERTIFICATE]       a real memory card, a real save state, the disc image or "none"
+//     AppFiles FOLDER CARD STATE DISC [URL WITHOUT_CERTIFICATE]       a real memory card, a real save state, the disc image or "none", then European ones
 package app.holmcross;
 
 import java.io.ByteArrayInputStream;
@@ -137,7 +137,7 @@ public class AppFiles {
             sum += String.format( "%02x", b );
         }
         check( Disc.objection( "x.bin", Disc.BYTES ) == null && Disc.objection( "x", -1 ) == null, "a disc image of the right size, or of an unknown one, is looked at" );
-        for ( String[] pair : new String[][] { { "a.CUE", ".cue file" }, { "a.zip", "unpack" }, { "a.chd", "another kind" }, { "a.bin", "another release" } } ) {
+        for ( String[] pair : new String[][] { { "a.CUE", ".cue file" }, { "a.zip", "unpack" }, { "a.chd", "another kind" }, { "a.bin", "another disc" } } ) {
             String said = Disc.objection( pair[0], 1234567 );
 
             check( said != null && said.contains( pair[1] ), "    " + pair[0] + ": " + ( said == null ? "" : said.split( "\n" )[0] ) );
@@ -171,7 +171,46 @@ public class AppFiles {
             long began = System.nanoTime();
 
             check( Disc.copy( new FileInputStream( real ), to, all, Disc.BYTES, Disc.SUM ) == null && Disc.isThere( to ), String.format( "the real one: %.1f s", ( System.nanoTime() - began ) / 1e9 ) );
-            new File( to, Disc.NAME ).delete();
+        }
+    }
+
+    // A European disc in the place of what is there, and what is wrong with one
+    private static void european( File real ) throws Exception {
+        File        to = new File( folder, "disc" ), damaged = new File( folder, "damaged" );
+
+        damaged.mkdirs();
+        String      serial = Disc.european( real );
+        Disc.Bar    all = done -> true;
+        long        began = System.nanoTime();
+
+        check( serial != null && Disc.objection( "x.bin", real.length() ) == null, "a European disc: " + serial );
+        check( Disc.copy( new FileInputStream( real ), to, all, Disc.BYTES, Disc.SUM ) == null, String.format( "    copied and checked: %.1f s", ( System.nanoTime() - began ) / 1e9 ) );
+        check( Arrays.equals( to.list(), new String[] { "Wild Arms (" + serial + ").bin" } ) && Disc.find( to ).getName().equals( to.list()[0] ), "    it is the only one there, and is found" );
+        check( Disc.copy( new Spoilt( real, 0, 500000000 ), damaged, all, Disc.BYTES, Disc.SUM ).contains( "ends after" ), "    cut off" );
+        check( Disc.copy( new Spoilt( real, 300000000, Long.MAX_VALUE ), damaged, all, Disc.BYTES, Disc.SUM ).contains( "different" ), "    a byte changed" );
+        check( damaged.list().length == 0, "    nothing of them is left" );
+    }
+
+    // The bytes of a file until a place, and one of them, unless it is the first, is another
+    private static final class Spoilt extends FileInputStream {
+        private final long  wrongAt, until;
+        private long        at;
+
+        Spoilt( File file, long wrongAt, long until ) throws IOException {
+            super( file );
+            this.wrongAt = wrongAt;
+            this.until = until;
+        }
+
+        @Override
+        public int read( byte[] to ) throws IOException {
+            int n = at >= until ? -1 : super.read( to );
+
+            if ( wrongAt > at && wrongAt < at + n ) {
+                to[(int)( wrongAt - at )] ^= 1;
+            }
+            at += Math.max( n, 0 );
+            return n;
         }
     }
 
@@ -196,6 +235,9 @@ public class AppFiles {
         disc( args[3].equals( "none" ) ? null : new File( args[3] ) );
         if ( args.length > 5 ) {
             web( args[4], args[5] );
+        }
+        for ( int i = 6; i < args.length; i++ ) {
+            european( new File( args[i] ) );
         }
         System.exit( wrong == 0 ? 0 : 1 );
     }
