@@ -896,7 +896,7 @@ def desk_package():
         assert entry.read_text() == written, 'another entry the second time'
         # the entry "Wild Arms" of before, for this folder: it becomes this one, and there is no second
         entry.rename(old)
-        old.write_text(written.replace('Name=Holmcross\n', 'Name=Wild Arms\n').replace('Comment=Wild Arms (USA), a native port\n', '')
+        old.write_text(written.replace('Name=Holmcross\n', 'Name=Wild Arms\n').replace('Comment=Wild Arms, a native port\n', '')
                        .replace('/%s"\n' % program, '/wildarms"\n'))
         add('in the application menu', old)
         assert old.read_text() == written, 'the old entry is not as the new one'

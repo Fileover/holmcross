@@ -12,7 +12,10 @@ You can find the latest release under [Releases](../../releases/latest), with a 
 
 ## What you need
 
-The download has no game data in it: no pictures, music, maps or story. You need an image of your own disc: the American release (SCUS-94608) as a `.bin` file, such as `Wild Arms (USA).bin`, of 637,163,856 bytes. An `.iso` or `.chd` file does not work.
+The download has no game data in it: no pictures, music, maps or story. You need an image of your own disc as a `.bin` file of about 637 MB, such as `Wild Arms (USA).bin`. An `.iso` or `.chd` file does not work.
+
+- **The American release** (SCUS-94608).
+- **Or a European one**, from the release after 1.0.0 on. One disc is enough, and the game is in the language of that disc. The English (SCES-00321) and the Spanish one (SCES-01174) have been tried. The French, German and Italian ones should work the same way, but nobody has tried them yet. In Spanish some long names in the menus are cut off or run into the next column.
 
 What you download is a small installer (on Android the app itself). It has the reconstructed source code and a compiler, and builds the game on your own device in a minute or two.
 

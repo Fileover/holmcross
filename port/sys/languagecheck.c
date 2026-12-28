@@ -417,6 +417,10 @@ int LanguageCheck_Run( const char *american )
 
     Clock_Init();
     printf( "This report has only counts, codes, numbers of maps and our own names of tables in it, and no word of the game: it can be sent to anybody.\n\n" );
+    if ( Disc_Release() >= 0 ) {
+        printf( "%s is a European disc. This report compares one with the American disc: name that one, --disc=FILE\n", american );
+        return 1;
+    }
     if ( !*otherPath && !LanguageDisc_Find( american, LANGUAGE_ANY, otherPath ) ) {
         printf( "No European disc of Wild Arms was found beside the American one or in the folder of the mods. Name its .bin: --check-language=FILE\n" );
         return 1;

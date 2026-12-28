@@ -1,8 +1,10 @@
-Holmcross, a native port of Wild Arms (USA, SCUS-94608) for Windows 10 and 11: test version, the whole game from the
+Holmcross, a native port of Wild Arms for Windows 10 and 11: test version, the whole game from the
 logos on
 
 1. Unpack the whole zip into a folder of its own, for example "Holmcross" in your Documents.
-2. Copy your own disc image "Wild Arms (USA).bin" (637163856 bytes) into that folder, beside Holmcross.exe.
+2. Copy the image of your own disc, a .bin file of about 637 MB such as "Wild Arms (USA).bin", into that folder, beside
+   Holmcross.exe. It is the American release or a European one, which is played in its own language (tried: English and
+   Spanish).
    Holmcross Setup has seen to that already: the game knows from it where the image is.
 3. Start Holmcross.exe. It starts full screen; F11 gives a window, Alt+F4 closes the game.
 
@@ -122,7 +124,8 @@ Mods: changes of the game that others have made, such as other words or other mu
 .xdelta), or a folder. Put it into "mods" beside your saves ("Saved Games\Wild Arms\mods"), as it is. It is on from the
 next start, and the game says so. Settings, "Mods" has them all: there you switch them on and off, and choose what a mod lets you
 choose: a page of its own for each. Music and words change at once, the rest when the game begins anew, which the page can do.
-Your disc image is not changed. A mod has to be made for the US disc (SCUS-94608), and one with new program code cannot work here: the
+Your disc image is not changed. A mod has to be made for the US disc (SCUS-94608) or, when you play
+with a European one, for that very disc, and one with new program code cannot work here: the
 page says so. Of two that change the same, the one further down wins. Saves on the memory card know nothing of mods; a save state
 says when it was made with others.
 To make one yourself you need no more than a text editor: modding\MODDING.txt in the game's folder shows how, step by step.

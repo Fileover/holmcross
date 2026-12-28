@@ -2,7 +2,7 @@
      build/release/PAGE.md. Nothing publishes it. -->
 # Holmcross @VERSION@
 
-Holmcross is a native port of **Wild Arms** (PlayStation, the American release, SCUS-94608) for Linux and the Steam Deck, Windows, the Mac and Android. It is not an emulator: the game's
+Holmcross is a native port of **Wild Arms** (PlayStation) for Linux and the Steam Deck, Windows, the Mac and Android. It is not an emulator: the game's
 program has been put together again as source in C, and is compiled for your computer. It can have a higher resolution, widescreen, 60 pictures a second in battles, save states and larger maps, or be just as the
 original was.
 
@@ -11,7 +11,7 @@ source and a compiler, and builds the program on your own device, in a few minut
 
 ## What you need
 
-- The image of your own disc of Wild Arms, the **American release**: a `.bin` file of 637,163,856 bytes, such as `Wild Arms (USA).bin`. Other releases, `.chd` and `.iso` files do not work.
+- The image of your own disc of Wild Arms, as a `.bin` file of about 637 MB, such as `Wild Arms (USA).bin`. The **American release**, or a **European one**, which is then played in its own language: the English and the Spanish one have been tried, the French, German and Italian ones not yet. `.chd` and `.iso` files do not work, nor does the Japanese release.
 - Linux (64 bits, glibc 2.34 or newer, such as SteamOS 3 or Ubuntu 22.04), Windows 10 or 11 (64 bits), or a Mac with macOS 11 or newer. Or a device with Android 11 or newer and a 64-bit ARM processor, as nearly all have.
 - About 1 GB of free disk while it builds, 10 MB afterwards, and 2 GB of free memory. On Android about 2 GB of free storage: the app keeps a copy of the disc image.
 

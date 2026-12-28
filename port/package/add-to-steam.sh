@@ -50,7 +50,7 @@ cat > "$entry" <<END
 [Desktop Entry]
 Type=Application
 Name=Holmcross
-Comment=Wild Arms (USA), a native port
+Comment=Wild Arms, a native port
 Exec="$command"
 Path=$path
 Categories=Game;

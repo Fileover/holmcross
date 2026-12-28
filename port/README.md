@@ -568,7 +568,7 @@ has what it reads and writes, and waits for the steps that make what it reads, a
 - `done` and `total` belong to the stage: steps of the build, pictures of the test, MB otherwise. They only go up. Of the time, building takes about four fifths.
 - `message`, when it has failed, is for the player as it is: what is wrong and what to do, in several lines. `log` is the file to send: it has every step with its time and all that the programs said, and `{game}`, `{work}`, `{disc}`
   and `{download}` where the player's own folders stood.
-- `Build_DiscLooksRight` says at once whether a file that was chosen can be the disc (name and size), in the same kind of words. The checksum comes with the building.
+- `Build_DiscLooksRight` says at once whether a file that was chosen can be the disc (name and size, of a European one what it says of itself), in the same kind of words. The checksums come with the building.
 - Everything is UTF-8, with strokes as on Linux, also on Windows; `System_Words` gives the command line so.
 
 ### The window
@@ -578,11 +578,11 @@ afterwards, and "Build the game", or "Update", "Repair" and "Remove..." when a g
 the start menu" (Windows), and "Show the folder".
 
 - **The disc image** is looked for by itself (`find.c`): where an older game reads it, beside Setup, in the player's folders, on cards and drives; seven folders deep, 8 seconds, 20,000 folders at most. Only names and sizes are looked
-  at. macOS asks the player before a program may look into Downloads, Desktop, Documents or a drive. So on a Mac Setup leaves those alone at first and has a button "Find it", which says that the question comes; it then
+  at, but for a file that may be a European disc: it is opened. An American one that is found too is the one that is taken. macOS asks the player before a program may look into Downloads, Desktop, Documents or a drive. So on a Mac Setup leaves those alone at first and has a button "Find it", which says that the question comes; it then
   looks in Downloads and on drives. What it does not find is chosen in the window's own list, or dropped on the window. A `.cue` leads to its `.bin`.
 - **The folder for the game** is `Games/Holmcross` in the player's own folder, on a Mac `Applications/Holmcross` there. In the list the game gets a folder `Holmcross` of its own in the one that is chosen. A folder of the system is
   refused, in a terminal too, whoever runs Setup: Windows' own, `/usr`, `/etc`, a Mac's `/System` and so on, also by way of a link (`System_IsSystems`).
-- **The disc image read where it lies**: Setup writes its place into `disc.txt` beside the program, on a Mac into the app. The game looks beside itself and in `disc/` first, then there (`Package_FindDisc`). When it is gone, the game says where
+- **The disc image read where it lies**: Setup writes its place into `disc.txt` beside the program, on a Mac into the app. The game looks there first, then beside itself and in `disc/` (`Package_FindDisc`). When it is gone, the game says where
   it was and what to do: connect the drive, run Setup once more, or copy it to the game's folder. With `--copy-disc`, or when it lies in the game's folder already, there is no such file.
 - **Controls:** the d-pad or left stick, A, B, X for "Put it here", L1 and R1; the arrows, Tab, Enter, Esc, F2, Page Up and Page Down; a finger or a mouse. The lower edge shows the buttons of what was used last. B on the first and the
   last page only goes to "Quit" or "Close", for one press too many is not to end it.
@@ -638,7 +638,7 @@ A game that Setup has built before it wrote lists cannot be removed so, but "Upd
 - **A step that fails** is tried once more, alone, when the others have ended. Then it is over, and the message says whether the disk or the memory is full, or which step it was.
 - **Stop:** Ctrl+C, or `Build_Stop`. Every program is in a group (Linux, a Mac) or a job (Windows) with all that it starts, and that is ended. When Setup itself is killed, Linux and Windows end them too; on a Mac they
   finish the file they are at. What is left then is taken away by the next Setup.
-- **The test** wants the player's disc: the logos, the film and the title, then a new game and a battle, 12,800 pictures, of which 300 are compared with `pictures.txt`. That has checksums of pictures, not of the program, which is another one
+- **The test** wants the player's disc: the logos, the film and the title, then a new game and a battle, 12,800 pictures, of which 300 are compared with `pictures.txt`; with a European disc only those without texts and letters. That has checksums of pictures, not of the program, which is another one
   on every system. After a change of what the game shows: `port/pk port/tests/setup.py pictures`.
 - **The disc** is needed for that test alone; the build reads nothing of it. Its size and MD5 are checked first. `--disc=none` leaves the test out.
 
@@ -2302,13 +2302,78 @@ The repeat is the tunes' own. A round begins with the echo of what came before, 
 
 `port/tests/othermusic.py` tests all this with tiny discs of a game that does not exist, and with the real one where there is one.
 
+## A European disc alone
+
+Who has a European disc needs no other one: `--disc=` with its `.bin`, or that file beside the program, and the whole game is played with it, in its language. It is the same program for everybody, and the American disc is not read.
+It goes on as the American game does: 60 pictures a second, 240 lines, its buttons and its rules.
+
+**Tried with the English disc (SCES-00321) and the Spanish one (SCES-01174).** The French, German and Italian ones (SCES-01171 to SCES-01173) are known by the name of their boot program. They go the same way, but nobody has had them here.
+
+### How: the disc is laid out anew
+
+The program has the C of the American game in it and finds every table, text and picture where that game has it in the console's memory. A European program has the same data at other addresses, because its texts have another length and its
+compiler was another one. So when such a disc is opened, `port/sys/relay.c` makes that disc's programs and overlays once more, in memory, with everything at the American address. What differs is kept as pieces of a layer
+(`layer.c`, as for a mod), 2.8 MB, made in 20 to 30 ms; everything else is read from the disc where it is. Whatever lies behind that sees American names, sizes and addresses. The image is only read.
+
+The other way, a program built from the European disc for each release, would have meant other addresses in all of the port, one program for each disc, and the matching work once more for each.
+
+- **The list of what lies where** is `port/sys/relaylist.c`, made from the matching build by `make -C port layout` (`port/tools/makelayout.c`; `check-layout` compares). It has addresses, sizes and sums of a few words, nothing of what the game holds
+  there, and nothing about any European disc. There is no list for a single release.
+- **Tables with texts** stand behind marks, words that hold their own address, in the same order on every disc ("Another language"). The rows of marks are laid beside each other, and each table goes to its American place.
+- **Longer texts** go where the American table has room, and what is too much goes to where the American program has machine code: nobody reads that here (`modules.c` has the areas). The Spanish disc needs that, the English one hardly.
+  Nothing lies beyond the console's 2 MB, so save states, RetroAchievements and the 64-bit program know nothing of it.
+- **Data without marks** is in long pieces. Each is found by the sum of a few of its words, near where the one before it was found, and copied as it is.
+- **Addresses in the data** are written anew: one that leads into a table is found again on that disc, so another order of the texts does no harm; one of a function or a variable is the American one.
+- **The maps.** The program of a map is the same on every disc (data and code of all 127 were compared), but the scripts before it are longer or shorter. It goes back to its American address, the calls in the scripts with it. When longer scripts and the sounds
+  behind them reach into its place, the last sounds go behind the program, with the small tables that two maps have there. The scripts stay as they are on that disc.
+- **The letters** are that disc's own, one byte for each; its box for a missing capital is replaced as under "Another language". The menus, the lists and pages of the port, the maps and the second screen use them (`game/words.c`).
+- **Films, music and voices** are read by the disc's own directory.
+
+What a disc lacks is counted and named in the log (`--log=cd,sys`); an address that leads nowhere shows nothing. A disc with a map or program that the port does not know is refused with the reason.
+
+**What has no source on a European disc**, and is therefore written in our own code: the names of the saves (`BASCUS-94608...`, see below), and the entry addresses and sizes of the American programs, which `modules.c` has anyhow. Three
+windows are a little larger on European discs and stay so. The makers' leftovers behind some battle overlays (50,278 words nobody reads) are not on European discs, and are empty.
+
+### What else knows which disc it is
+
+- **Which disc is found:** first the one that Setup has written down (`disc.txt`). Beside the program and in its folder `disc` an American image comes before a European one, so that whoever has both keeps the setting "Language" and its choice. An image is known by the
+  name of its boot program, whatever the file is called (`port/sys/anydisc.c`).
+- **The setting "Language"** has only that disc's language, and says so. With both discs it is as before.
+- **Saves of the memory card** have the American names and go from every disc to every other. The save holds the names of the 64 spells and of an ARM, for the player may change them; the other disc's own ones are shown in this disc's language,
+  and what the player has written stays (`port/game/savenames.c`). An American save that goes to the English disc and back is the same to the byte.
+- **Save states** say which disc they belong to and are refused with its name on another one: a state has all the game's memory in it, with the texts at their places. States of the American disc are written as before.
+- **RetroAchievements** is asked with the sum of the player's own disc, never the American one's. If their server does not know it, the port says so once in the page and the log, and the game goes on. The memory is laid out as the American one, so a set for a European release, whose
+  addresses are others, would look at the wrong places: whether there is one has not been seen.
+- **Mods.** One that brings words, music, or a file made out of the American one works. A patch of the whole image for the American disc is refused, and says that it is for another disc. **A patch made for this very disc** (PPF, IPS, xdelta) is put over the image first, and then the disc is laid out anew
+  (`port/sys/modgiven.c`), so changed texts, letters, pictures and maps come through, also with other lengths. It has to say for which disc it is: by the check block or undo data of a PPF, the sum in an xdelta, or right sums in the sectors that it writes. Machine code in it does
+  nothing, as in every mod. Only one such patch can be on at a time.
+- **Setup** takes the American disc by its MD5, and a European one by its boot program, its length and the check bytes of all its sectors, for we do not have the sums of all releases. Its test at the end starts the game with that disc; pictures with
+  texts are not compared with the American ones.
+- **`--sound-twins`, `--film-twins` and `--check-language`** want the American disc and say so.
+
+### What is not right yet
+
+With the Spanish disc: names that are longer than a column of the game's own menus run into the next one or are cut off, and the screens of the memory card draw a number of letters that was counted for English. The words that stand in the game's code, some
+thirty, and those in the port's own menus stay English.
+
+### Another release
+
+For a French, German or Italian disc nothing should have to be written. First `--disc=FILE --log=cd,sys --headless --frames=1`: the line "laid out as the American one" has to say "0 not found" and "0 too long". Then `onedisc.py` with
+`SPANISH_DISC=FILE` tells about the rest, and `isTried` in `anydisc.c` becomes 1.
+
+### Tests
+
+`port/tests/onedisc.py` compares every object of every program, overlay and map with the American disc's and counts the differences by kind: English disc 260 addresses of texts, 774 words of texts and 1026 of letters; Spanish 1606, 4998 and 1026; and on both 4078 words
+of three pictures that are packed otherwise, 19 before the console's libraries, and 10 or 12 of windows. Nothing else differs in 2424 objects. Then it plays: 118 maps and 121 battles beside the American disc, saves there and back, states, patches, and the sum for RetroAchievements. The other tests run with such a disc
+too, with `WILDARMS_DISC=FILE`; all 1108 battles of `battles.py` say the same as with the American one.
+
 ## Another language
 
-With a European disc of the game beside the American one, the game shows that disc's texts, in that disc's letters: Settings, "Language". All else stays the American game, and without the
+This is for who has both: with a European disc of the game beside the American one, the game shows that disc's texts, in that disc's letters: Settings, "Language". All else stays the American game, and without the
 setting nothing changes, in the picture and in the memory. The five releases are known by the name of their program, whatever the file is called; the `.bin` lies in one of the places where the
 American one may lie, or in the folder of the mods. What comes after this, and why this way: `reports/eu-port.md`, section 9.
 
-**Only the English European disc (SCES-00321) has been tried.** The French, German, Italian and Spanish ones (SCES-01171 to SCES-01174) are known by what they are said to start, and have never been
+**Only the English disc (SCES-00321) and the Spanish one (SCES-01174) have been tried.** The French, German and Italian ones (SCES-01171 to SCES-01173) are known by what they are said to start, and have never been
 here. The report says so to whoever has one, and asks for it: it holds only counts, codes, numbers of maps and our names of tables, no text and no path.
 
 ### Which text stands for which
@@ -2771,6 +2836,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `modoptions.py` | what a mod lets the player choose: the page, each choice at once or at the next start, kept by name in a new version, a new mod on by itself, a `.zip` like a folder, the mistakes in `mod.txt` with their lines, the four mods of `port/mods/` |
 | `words.py` | other words in the texts: the rules with 20 000 texts, the box and the menus in pictures, save states with and without the mod in all four ways, every place where the game says the two words of `translation-fixed`; `windows` and `wasm` for the other two programs |
 | `language.py` | the texts of a European disc beside the American ones: every text of the English one has its partner; discs made of it with longer texts, and texts and commands more and gone; no text in the report; wrong, cut and damaged discs, two thousand of them under the compiler's guards; the 64-bit programs. Needs that disc (`LANGUAGE_DISC=FILE`), else it leaves most out and says so; `language_make.c` makes the maps |
+| `onedisc.py` | a European disc alone: every object beside the American one, 118 maps and 121 battles with the same course, saves and states between the discs, patches made for that disc, the sum for RetroAchievements; three minutes (needs the discs) |
 | `translation.py` | the game with a European disc's texts: conversations of the maps on all their pages, the main menu, shops and battles, to the dot; save states and saves in all four ways and in the program from before; the same course of play; a mod's words with it; a disc that disappears; without it, all as before (`BEFORE=FILE`); `wasm` and `windows` for the other two programs, `below` and `look` make pictures for eyes. Needs that disc like `language.py`; some minutes with `JOBS=5` |
 | `modding.py` | `MODDING.md`: every example, line, command and message on the page as it stands there; two minutes |
 | `music.py` | a mod's own music, with sound files made by the test: sample for sample over the seams, fades, tracks, a battle, the game's course the same with it and without, states either way, lists with faults, damaged files by the thousand, the page, the device; `windows` and `wasm` for the other two programs. Needs the image `wildarms-test` |

@@ -99,7 +99,12 @@ def unpack(title, film):
     with open(PROGRAM, 'rb') as file:
         if file.read(5)[4] == 2:
             return 'left out: the 64-bit program does not have the original\'s code'
-    log = run(title, '--headless', '--film-twins=' + film)
+    try:
+        log = run(title, '--headless', '--film-twins=' + film)
+    except AssertionError:
+        if 'need the American disc' in (OUT / (title + '.log')).read_text():
+            return 'left out: it needs the American disc'
+        raise
     assert re.search(r'scales for brightness equal, for colour equal, cosines equal', log), 'the tables differ'
     frames, codes, differ, time = re.search(r'(\d+) frames, (\d+) codes, (\d+) frames differ;.* ([\d.]+) ms a frame',
                                             log).groups()

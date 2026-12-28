@@ -1,10 +1,11 @@
-Holmcross, a native port of Wild Arms (USA, SCUS-94608): Setup
+Holmcross, a native port of Wild Arms: Setup
 
 This download has no file of the game's in it: no pictures, no sound, no maps, no story. It has the source and a compiler, and builds
 the program on your own machine. What the game shows and plays it reads from your own disc.
 
-What you need: the image of your own disc, the American release, as "Wild Arms (USA).bin" (637,163,856 bytes); about 1 GB of free
-disk while it builds, 10 MB afterwards. Nothing has to be installed, and no network is used.
+What you need: the image of your own disc as a .bin file of about 637 MB, such as "Wild Arms (USA).bin"; about 1 GB of free disk
+while it builds, 10 MB afterwards. The disc is the American release, or a European one, which is played in its own language: tried
+with the English and the Spanish one; the French, German and Italian ones nobody has tried yet. Nothing has to be installed, and no network is used.
 
 [linux]
 How to start it (on a Steam Deck in its desktop mode):

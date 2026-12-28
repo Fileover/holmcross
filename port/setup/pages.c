@@ -267,7 +267,7 @@ static int DrawHome( void )
     char    text[400];
     int     moves = 0, mayFind = 0;
 
-    snprintf( text, sizeof( text ), "Builds Holmcross %s, a native port of Wild Arms (USA), on this computer, out of your own disc.", now.version );
+    snprintf( text, sizeof( text ), "Builds Holmcross %s, a native port of Wild Arms, on this computer, out of your own disc.", now.version );
     Title( "Holmcross Setup", text );
 
     Card( 104, "Disc image" );

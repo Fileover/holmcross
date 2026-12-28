@@ -432,6 +432,10 @@ int main( int argc, char **argv )
     Mem_Map();
     disc = disc ? disc : Package_FindDisc();
     Disc_Open( disc );
+    if ( Disc_Release() >= 0 && ( soundTwins || FilmTwins_On() ) ) {
+        fprintf( stderr, "--sound-twins and --film-twins need the American disc: the tables of the console's libraries are not laid out from another one (relay.c)\n" );
+        return 2;
+    }
     Clock_Init();               // for what is measured from here on; the game's time begins below
     Mods_Start();
     Translation_Start( disc );

@@ -108,7 +108,7 @@ free() {    # before all that starts, stops, installs or presses
 disc_file() {
     file=${1:-$(ls disc/*.bin 2>/dev/null | head -1)}
     [ -f "$file" ] || fail "no disc image: thor.sh disc FILE"
-    [ "$(stat -Lc %s "$file")" = 637163856 ] || fail "$file is not track 1 of the American release: 637163856 bytes"
+    [ "$(stat -Lc %s "$file")" -gt 600000000 ] || fail "$file is no whole disc of the game: the American one has 637163856 bytes, a European one about as many"
 }
 
 fetch() {   # what of the app's folder, to where

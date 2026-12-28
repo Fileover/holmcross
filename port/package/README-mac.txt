@@ -1,4 +1,4 @@
-Holmcross, a native port of Wild Arms (USA, SCUS-94608) for a Mac: first test version. It runs on Apple's processors and on Intel's, from macOS 11 on.
+Holmcross, a native port of Wild Arms for a Mac: first test version. It runs on Apple's processors and on Intel's, from macOS 11 on.
 
 Making the app
 1. In the Terminal, in this folder:     ./make-app.sh
@@ -7,7 +7,8 @@ Making the app
 2. ./make-app.sh --check "/path/of/Wild Arms (USA).bin"   also plays two minutes of the game without a window and compares pictures and sound with those of the
    PC. (./check.sh DISC x86_64 does it once more as an Intel Mac, through Rosetta.)
 3. ./try-window.sh "/path/of/Wild Arms (USA).bin"   opens the app for 40 seconds, ends it and shows what the log says of window, sound and pace.
-4. Put your own disc image "Wild Arms (USA).bin" (637163856 bytes) beside the app, or into this folder, which the app makes when it starts without a disc:
+4. Put the image of your own disc, a .bin file of about 637 MB such as "Wild Arms (USA).bin" (the American release, or a European one, which is played in its own
+   language; tried: English and Spanish), beside the app, or into this folder, which the app makes when it starts without a disc:
        ~/Library/Application Support/Wild Arms/disc
    Holmcross Setup has seen to that already: the game knows from it where the image is.
 5. Start the app. If it came from another Mac or through a browser, macOS says that it cannot check who made it: right-click on it, Open; or System

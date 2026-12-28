@@ -303,7 +303,7 @@ const discFile_t *Disc_GivenBoot( void )
 static void LayOut( const char *path )
 {
     relayCounts_t       counts;
-    unsigned            sectors, began = Clock_Microseconds();
+    unsigned            sectors;
     char                why[200];
 
     given = original;
@@ -320,9 +320,9 @@ static void LayOut( const char *path )
         Log_Always( "the directory of the disc that was laid out anew is not quite right" );
     }
     Log_Print( LOG_CD, "the %s release (%s), laid out as the American one: %d tables (%d not found), %d pieces of data (%d not found), %d texts (%d at another "
-               "place), %d maps (%d with another place for their program, %d sounds moved, %d too long, %d calls), %u bytes, %u ms", languageReleases[release].name,
+               "place), %d maps (%d with another place for their program, %d sounds moved, %d too long, %d calls), %u bytes", languageReleases[release].name,
                languageReleases[release].serial, counts.parts, counts.partsLost, counts.pieces, counts.piecesLost, counts.texts, counts.textsMoved, counts.maps,
-               counts.mapsChanged, counts.soundsMoved, counts.mapsTooLong, counts.calls, counts.bytes, ( (unsigned)Clock_Microseconds() - began ) / 1000 );
+               counts.mapsChanged, counts.soundsMoved, counts.mapsTooLong, counts.calls, counts.bytes );
 }
 
 void Disc_Open( const char *path )

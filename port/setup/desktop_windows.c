@@ -200,7 +200,7 @@ int Desktop_MakeEntry( const char *game, char *said, int size )
     link = WidePath( path );
     good = good && SUCCEEDED( CoCreateInstance( &CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER, &IID_IShellLinkW, (void **)&entry ) )
            && SUCCEEDED( IShellLinkW_SetPath( entry, program ) ) && SUCCEEDED( IShellLinkW_SetWorkingDirectory( entry, folder ) )
-           && SUCCEEDED( IShellLinkW_SetDescription( entry, L"Wild Arms (USA), a native port" ) )
+           && SUCCEEDED( IShellLinkW_SetDescription( entry, L"Wild Arms, a native port" ) )
            && SUCCEEDED( IShellLinkW_QueryInterface( entry, &IID_IPersistFile, (void **)&file ) ) && SUCCEEDED( IPersistFile_Save( file, link, TRUE ) );
     snprintf( said, size, "%s", good ? "Holmcross is in the start menu now." : "Windows did not let Setup do that. The game is in its folder: Holmcross.exe." );
     if ( file ) {
