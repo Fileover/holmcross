@@ -505,8 +505,8 @@ static void CopyTexts( relay_t *r, program_t *p )
         const mark_t        *mark = &p->marks[p->partner[part - p->list->parts]];
         unsigned            end = i + 1 < count && targets[i + 1] < mark->end ? targets[i + 1] : mark->end, to;
 
-        if ( i && targets[i] == targets[i - 1] ) {
-            continue;
+        if ( i + 1 < count && targets[i] == targets[i + 1] ) {
+            continue;                                   // more than one address leads there
         }
         to = part->at + ( targets[i] - mark->at );
         if ( mark->end - mark->at > part->end - part->at && to + ( end - targets[i] ) > part->end ) {      // it is over the end of its place
@@ -733,7 +733,23 @@ static void DoOverlay( relay_t *r, program_t *p, const program_t *game )
 #define SOUND_OFFSETS   16                      // of the tables: words, and -1 behind the last one, of what is in the next
 #define SOUND_DATA      17
 #define MOST_SOUNDS     32
+#define MOST_TEXTS_FIRST 0x200                  // bytes
 #define OP_CALL_CODE    0x18                    // a command: call a function of the map's program
+
+// Where the program begins, as an address of ours. Most have code or texts of their own there; in a few a text comes first, that only the program's data leads to.
+static unsigned FindFirst( const modulePlace_t *place, const block_t *old, int shift )
+{
+    unsigned    first = place->ranges[0].from, least = first, at;
+
+    for ( at = first; at < place->end; at += 4 ) {
+        unsigned to = Word( old, at + shift ) - shift;
+
+        if ( to < least && to >= first - MOST_TEXTS_FIRST ) {
+            least = to;
+        }
+    }
+    return least & ~3u;
+}
 
 typedef struct { unsigned offset, at; } sound_t;        // a word of the list, and where that is
 
@@ -780,7 +796,7 @@ static void DoMap( relay_t *r, const discFile_t *file, int number, const moduleP
 {
     const block_t   old = { oldBytes, MAP_AT, MAP_BYTES };
     block_t         new = { newBytes, MAP_AT, MAP_BYTES };
-    unsigned        first = place->ranges[0].from, at, top = MAP_AT + MAP_BYTES;
+    unsigned        first, at, top = MAP_AT + MAP_BYTES, end;
     int             shift, i;
 
     if ( place->offset + MAP_BYTES > (unsigned)file->size || !ReadPart( r, file, place->offset, oldBytes, MAP_BYTES ) ) {
@@ -798,6 +814,8 @@ static void DoMap( relay_t *r, const discFile_t *file, int number, const moduleP
         return;
     }
     r->counts->mapsChanged++;
+    first = FindFirst( place, &old, shift );
+    end = MAP_AT + MAP_LOADED_AT + Word( &old, MAP_AT + MAP_LOADED );      // behind the program there is what was left in the makers' buffer
     memcpy( newBytes, oldBytes, MAP_BYTES );
     memset( newBytes + ( first + ( shift < 0 ? shift : 0 ) - MAP_AT ), 0, top - first - ( shift < 0 ? shift : 0 ) );
     if ( shift > 0 ) {
@@ -812,7 +830,7 @@ static void DoMap( relay_t *r, const discFile_t *file, int number, const moduleP
         if ( place->ranges[i].kind && place->ranges[i].from <= at ) {
             continue;
         }
-        SetWord( &new, at, word >= first + shift && word < top ? word - shift : word );
+        SetWord( &new, at, at + shift >= end ? 0 : word >= first + shift && word < top ? word - shift : word );
     }
     for ( i = 0; i < MAP_TABLE_COUNT; i++ ) {
         unsigned table = Word( &old, MAP_AT + MAP_TABLES + i * 4 );
