@@ -40,6 +40,7 @@ static unsigned         fileSize;       // bytes of whole sectors in the image
 static unsigned         imageSize;      // the same with what was added to a disc that was laid out anew
 static layer_t          relaid;         // that disc's: what it has other than the image; without any piece it is an American one
 static int              release = -1;
+static unsigned char    lettersMade[32];
 static discList_t       original;       // of the disc as it is
 static discList_t       list;           // of the disc as the game sees it
 static const layer_t    *layer;         // what the mods put over it, or NULL
@@ -220,6 +221,11 @@ unsigned Disc_LayoutSum( const discList_t *of )
     return sum;
 }
 
+const unsigned char *Disc_LettersMade( void )
+{
+    return lettersMade;
+}
+
 // Is it a European disc, it becomes one like the American.
 static void LayOut( const char *path )
 {
@@ -244,6 +250,7 @@ static void LayOut( const char *path )
     if ( !Relay_Make( &original, boot, fileSize / RAW_SECTOR_BYTES, Disc_ReadRawImage, &relaid, &sectors, &counts, why, sizeof( why ) ) ) {
         Port_Stop( "This disc is the %s release (%s), but it cannot be used: %s\n%s", languageReleases[release].name, languageReleases[release].serial, why, path );
     }
+    memcpy( lettersMade, counts.letters, sizeof( lettersMade ) );
     imageSize = sectors * RAW_SECTOR_BYTES;
     if ( !Disc_List( NULL, sectors, &original ) ) {
         Log_Always( "the directory of the disc that was laid out anew is not quite right" );

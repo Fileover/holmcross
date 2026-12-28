@@ -35,6 +35,8 @@ REAL( Btl_DrawObjs );
 REAL( Btl_DrawLineSets );
 REAL( Fld_StepEncounters );
 REAL( Btl_StateRewards );
+REAL( Game_RestoreSave );
+void __real_ut0_Card_Save( void );
 REAL( Menu_TypeText );
 REAL( Menu_DrawText );
 REAL( Menu_LoadText );
@@ -62,6 +64,8 @@ void Idle_BeforeFigures( u_long **ot, s32 buf );
 void Idle_AfterFigures( void );
 void Rates_StepEncounters( void );
 void Rates_BeforeRewards( btlCtx_t *ctx );
+void SaveNames_BeforeRestore( void );
+void SaveNames_BeforeWrite( void );
 void Words_TypeText( void );
 s32  Words_DrawText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
 s32  Words_LoadText( u8 *str, s32 x, s32 y, s32 max, s32 stop, s32 flags );
@@ -181,6 +185,23 @@ s32 __wrap_Btl_StateRewards( btlCtx_t *ctx )
         Rates_BeforeRewards( ctx );
     }
     return __real_Btl_StateRewards( ctx );
+}
+
+void __wrap_Game_RestoreSave( void )
+{
+    SaveNames_BeforeRestore();
+    __real_Game_RestoreSave();
+}
+
+#define CARD_STEP       ( *(s16 *)0x801BFA1E )      // cardStep of UT0.OVR
+#define STEP_WRITE      7
+
+void __wrap_ut0_Card_Save( void )
+{
+    if ( CARD_STEP == STEP_WRITE ) {
+        SaveNames_BeforeWrite();
+    }
+    __real_ut0_Card_Save();
 }
 
 /* ===== Which window the game draws now (port/game/windows.c) ===== */

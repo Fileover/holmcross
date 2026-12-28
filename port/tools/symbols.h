@@ -50,4 +50,7 @@ const char *NativeName( module_t *m, symbol_t *s );                 // what the 
 // Where a module lives on the disc: the file, the offset of its first byte in it, and the address of that byte.
 void DiscPlace( const char *name, const char **file, unsigned *offset, unsigned *base );
 
+// A map's program clears nothing, but it has variables behind its end: "clearTo" becomes the end of them. Gives where its list of effects is, and of any other module 0.
+unsigned FindMapEnd( module_t *m );
+
 #endif

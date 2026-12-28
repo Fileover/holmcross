@@ -6,8 +6,9 @@
 
 extern int  language;                           // the setting: 0, or the place of a release in languageReleases + 1
 extern int  translationOn;                      // its disc is there and open: 1, and 0 otherwise
+#define TRANSLATION_OWN 2                       // or the disc that is played is a European one itself: there are no other texts then, but its own have that alphabet
 
-void Translation_Start( const char *american ); // the image that is played, once it is open
+void Translation_Start( const char *played );   // the image that is played, once it is open
 void Translation_Changed( void );               // the setting is another one: from the next text on
 int  Translation_Has( int value );              // whether the setting can have this value now: the disc for it was found
 

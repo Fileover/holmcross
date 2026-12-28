@@ -177,6 +177,22 @@ FUNCTION( __wrap_Btl_StateRewards )
         jmp     NAME( __real_Btl_StateRewards )
         END( __wrap_Btl_StateRewards )
 
+// Game_RestoreSave(), which puts a save into the memory, and Card_Save() of UT0.OVR, a step of writing one: port/game/savenames.c. Of those steps only the one that hands the
+// finished save to the card counts.
+#define STEP_WRITE          7
+
+FUNCTION( __wrap_Game_RestoreSave )
+        ASIDE( SaveNames_BeforeRestore )
+        jmp     NAME( __real_Game_RestoreSave )
+        END( __wrap_Game_RestoreSave )
+
+FUNCTION( __wrap_ut0_Card_Save )
+        cmpw    $STEP_WRITE, 0x801BFA1E           // cardStep
+        jne     NAME( __real_ut0_Card_Save )
+        ASIDE( SaveNames_BeforeWrite )
+        jmp     NAME( __real_ut0_Card_Save )
+        END( __wrap_ut0_Card_Save )
+
 // Menu_EnterScreen( id, .. ): the game's Magic Map, from the item in the menu or by its two buttons on the world map. With the port's
 // large map on, that comes instead as soon as the menu has closed (minimap.c); for that the wish is kept so many frames.
 #define MAGIC_MAP       12              // MSCREEN_MAGIC_MAP

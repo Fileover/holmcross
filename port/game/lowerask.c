@@ -609,7 +609,7 @@ void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
                 of.starts[i] -= from;
             }
         }
-        if ( (u8)*text >= 0x80 && !( translationOn && text >= shown && text < shown + sizeof( shown ) ) ) {        // two bytes: a wide sign
+        if ( (u8)*text >= 0x80 && translationOn != TRANSLATION_OWN && !( translationOn && text >= shown && text < shown + sizeof( shown ) ) ) {        // two bytes: a wide sign
             text += text[1] ? 2 : 1;
         } else if ( (u8)*text >= ' ' ) {
             if ( *text != '@' && *text != '*' ) {

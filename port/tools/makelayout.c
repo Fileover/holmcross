@@ -421,6 +421,38 @@ static void Load( const char *name )
     module.end = EndOfData();
 }
 
+// The names that a save has. Each has an icon in front.
+#define SPELL_NAMES 0x80016524
+#define ARM_NAME    0x80015DEC                      // the last address in armNames
+#define ARM_END     0x80015E48
+
+static unsigned SumOfName( unsigned at )
+{
+    const char  *name = (const char *)Bytes( at & ~3u ) + at % 4 + 1;
+    unsigned    sum = 0;
+
+    while ( *name ) {
+        sum = Relay_Add( sum, (unsigned char)*name++ );
+    }
+    return sum;
+}
+
+static void WriteNames( void )
+{
+    unsigned    arm;
+    int         i;
+
+    Load( "main" );
+    arm = Word( ARM_NAME );
+    printf( "/* ===== The names that a save has ===== */\n\nconst relayNames_t relayNames = {\n    {\n" );
+    for ( i = 0; i < RELAY_SPELLS; i++ ) {
+        unsigned at = Word( SPELL_NAMES + i * 4 );
+
+        printf( "%s{ %u, 0x%08X },%s", i % 4 ? " " : "        ", Word( SPELL_NAMES + i * 4 + 4 ) - at, SumOfName( at ), i % 4 == 3 ? "\n" : "" );
+    }
+    printf( "    },\n    { %u, 0x%08X }\n};\n\n", ARM_END - arm, SumOfName( arm ) );
+}
+
 int main( int argc, char **argv )
 {
     int i;
@@ -436,6 +468,7 @@ int main( int argc, char **argv )
         WritePieces();
         WriteWords();
     }
+    WriteNames();
     printf( "const relayModule_t relayModules[] = {\n" );
     for ( i = 1; i < argc; i++ ) {
         printf( "    { \"%s\", %sParts, %sPieces, %sAnchors, %sWords, %sTexts },\n", argv[i], argv[i], argv[i], argv[i], argv[i], argv[i] );

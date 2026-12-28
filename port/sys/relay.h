@@ -3,6 +3,7 @@
 #define SYS_RELAY_H
 
 #include "disc.h"
+#include "relaynames.h"
 
 typedef int (*relayRead_t)( unsigned at, void *to, unsigned size );         // of the raw image; 0: it cannot be read
 
@@ -14,6 +15,7 @@ typedef struct {
     int         mapsTooLong;                    // whose sounds and program do not fit into the room that a map has
     int         calls;                          // of a map's program in its scripts
     unsigned    bytes;                          // that take the place of the disc's own
+    unsigned char letters[32];                  // a bit for each code: the letters of its texts that its font lacks and the port makes (accents.h)
 } relayCounts_t;
 
 // What has to be put over that disc, so that it is one like the American: "to" is of places in the raw image, and may go on behind its end; sectors: how
@@ -50,7 +52,6 @@ typedef struct {
 
 extern const relayModule_t relayModules[];
 
-unsigned Relay_Add( unsigned sum, unsigned word );                      // the sum of the words of an anchor
 #define RELAY_ADDRESS       0x80000000u         // what counts there for a word that is an address
 
 #endif

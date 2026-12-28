@@ -10,6 +10,7 @@ NAME picks checks by the start of their names; without one, all of them, JOBS si
 
     data-NAME       every object of every program and overlay beside the one of the American disc: what is not equal is a text, where one stands, a letter, a
                     packed picture, or one of a few things that are counted by name below
+    saves-NAME      a save of the American disc goes to this one and back: the names that the player gave stay, and each disc shows its own for the others
 """
 import os
 import re
@@ -21,6 +22,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
+import cards                                        # noqa: E402
 import music                                        # noqa: E402
 
 OUT = Path('build/port/onedisc')
@@ -30,7 +32,7 @@ DISCS = {'europe': Path(os.environ.get('LANGUAGE_DISC', 'build/language/europe.b
 
 HEAD = 0x800                                        # of a program: before what is loaded
 PLACES = {'boot': ('EXE/SCUS_946.08', HEAD, 0), 'opening': ('EXE/OPENING.EXE', HEAD, 0), 'main': ('EXE/WILDARMS.EXE', HEAD, 0), 'ut0': ('SYS/UT0.OVR', 0, 0),
-          'cdef': ('BIN/CDEF.BIN', 0, 0x7000), 'cdgd': ('BIN/CDGD.BIN', 0, 0x65800), 'cdstg': ('BIN/CDSTG.BIN', 0, 0x91000)}
+          'cdef': ('BIN/CDEF.BIN', 0, 0x7000), 'cdgd': ('BIN/CDGD.BIN', 0, 0x2D000), 'cdstg': ('BIN/CDSTG.BIN', 0, 0x91000)}
 FONT = range(0x8001F110, 0x8001F110 + 0x1800)
 # What a European disc has of its own besides texts, in words: packed pictures (the publisher's lines and the letters of the logo, which end with zeros), what stands in
 # front of an object of the libraries and nobody reads, and windows with other places or widths
@@ -147,7 +149,78 @@ def data(name):
         sum(OWN[name].values()) - sum(PICTURES.values()) - sum(LIBRARIES.values()))
 
 
-CHECKS = [('data-' + name, data, (name,)) for name in DISCS]
+# ===== The game =====
+
+CARD = Path('build/port/cards/wild-arms.14496.mcd')
+SEAL = 1                                            # a save of it, on a seal
+SPELLS, ARM, SLOT = 0xF14, 0x1494, 22               # of a save (port/game/savenames.c)
+
+
+def run(name, disc, script, *options):
+    """runs the game with one disc, in a folder where no other lies; gives its log"""
+    folder = OUT / 'alone'
+    folder.mkdir(exist_ok=True)
+    link = folder / 'port'
+    if not link.is_symlink():
+        try:
+            link.symlink_to(Path('port').resolve())
+        except FileExistsError:
+            pass
+    done = subprocess.run(['timeout', '120', str(Path(PROGRAM).resolve()), '--disc=%s' % disc.resolve(), '--headless', '--fast', '--log=sys,cd', '--card2=none',
+                           '--play=port/tests/' + script, *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=folder)
+    log = done.stdout.decode('latin1')
+    (OUT / (name + '.log')).write_text(log)
+    assert done.returncode == 0, '%s: exit %d: %s' % (name, done.returncode, '; '.join(re.findall(r'STOP.*|play: \w+\.play:\d+: .*', log)[-2:]))
+    return log
+
+
+def write_name(card, slot, place, size, name):
+    """gives a spell in a save another name, as the player does"""
+    data = bytearray(card.read_bytes())
+    block = cards.files(bytes(data))['BASCUS-94608WILDARM%X' % slot][0][0]
+    at = block * 8192 + 0x200 + place
+    assert data[at] < 2 and len(name) + 2 <= size
+    data[at + 1:at + size] = name.ljust(size - 1, b'\0')
+    card.write_bytes(data)
+
+
+def save_of(card, slot):
+    data = cards.files(card.read_bytes())['BASCUS-94608WILDARM%X' % slot][1]
+    return data[0x200:]
+
+
+def names_of(save, sizes):
+    """icon and letters of each name in an American save; what the American disc has behind an end is nobody's"""
+    result = []
+    for start, size in [(SPELLS + sum(sizes[:i]), sizes[i]) for i in range(64)] + [(ARM, SLOT)]:
+        slot = save[start:start + size]
+        result.append(slot[:1] + slot[1:].partition(b'\0')[0])
+    return result
+
+
+def saves(name):
+    """a save of the American game goes to a European disc, is saved there, and comes back"""
+    need(name)
+    card = (OUT / ('saves-%s.mcd' % name)).resolve()
+    shutil.copy(CARD, card)
+    sizes = [int(size) for size in re.findall(r'\{ (\d+), 0x\w+ \}', Path('port/sys/relaylist.c').read_text().partition('relayNames_t relayNames')[2])]
+    write_name(card, SEAL, SPELLS + sum(sizes[:2]), sizes[2], b'Testy')
+    before = save_of(card, SEAL)
+    for number, disc in enumerate((DISCS[name], OURS)):
+        log = run('saves-%s-%d' % (name, number), disc, 'save.play,slot=%d,to=%d' % ((SEAL, 13)[number], 13 + number), '--card1=%s' % card, '--skip-intro')
+        assert 'saved to slot' in log
+    subprocess.run([sys.executable, 'port/tools/cards.py', 'check', str(card)], check=True, stdout=subprocess.DEVNULL)
+    there, back = save_of(card, 13), save_of(card, 14)
+    assert names_of(back, sizes) == names_of(before, sizes), 'the names have changed on the way'
+    slots = [there[SPELLS + i * SLOT:SPELLS + (i + 1) * SLOT] for i in range(64)]
+    is_same = there[SPELLS:ARM + SLOT] == before[SPELLS:ARM + SLOT]
+    marked = sum(slot[slot.find(0, 1) + 1] == 1 for slot in slots if 0 < slot.find(0, 1) < SLOT - 1)
+    assert is_same or (marked == 63 and slots[2][1:6] == b'Testy'), '%d names of the disc' % marked
+    card.unlink()
+    return 'there and back, with a name that the player gave; %s' % ('to the byte the American one' if is_same else '%d names were the disc\'s own' % marked)
+
+
+CHECKS = [('data-' + name, data, (name,)) for name in DISCS] + [('saves-' + name, saves, (name,)) for name in DISCS]
 
 
 def main(names):

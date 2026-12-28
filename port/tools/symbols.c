@@ -289,3 +289,31 @@ void DiscPlace( const char *name, const char **file, unsigned *offset, unsigned 
         Die( "unknown module %s", name );
     }
 }
+
+#define MAP_ROOM    0x15000             // that a map has in memory for its tables, scripts, sounds and program
+
+unsigned FindMapEnd( module_t *m )
+{
+    const char  *file;
+    unsigned    offset, base, records = 0;
+    int         isNamed = 0, i;
+
+    if ( strncmp( m->name, "cdstg", 5 ) ) {
+        return 0;
+    }
+    DiscPlace( m->name, &file, &offset, &base );
+    for ( i = 0; i < m->count; i++ ) {
+        const symbol_t *s = &m->syms[i];
+
+        if ( s->addr >= base && s->addr < base + MAP_ROOM && s->addr + s->size > m->clearTo ) {
+            m->clearTo = s->addr + s->size;
+        }
+        if ( !strcmp( s->name, "mapRecs" ) ) {
+            records = s->addr;
+            isNamed = 1;
+        } else if ( !isNamed && s->isOwn && !s->isFunc && s->addr > records ) {     // two programs do not use it themselves: it is the last thing in them
+            records = s->addr;
+        }
+    }
+    return records;
+}

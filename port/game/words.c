@@ -127,7 +127,7 @@ static const languageText_t *NameOf( const char *at )
 // The one that begins here, or right behind its lead. to: the other's letters. NULL: there is none.
 static const languageText_t *OneOf( const void *text, const u8 **to )
 {
-    const languageText_t *one = translationOn ? Translation_At( (u32)text, gameState.map ) : NULL;
+    const languageText_t *one = translationOn == 1 ? Translation_At( (u32)text, gameState.map ) : NULL;
 
     if ( one != NULL ) {
         s32 from = (u32)text - one->at;
@@ -135,7 +135,7 @@ static const languageText_t *OneOf( const void *text, const u8 **to )
         *to = one->text + from;
         return from == 0 || from == one->lead ? one : NULL;
     }
-    one = translationOn ? NameOf( text ) : NULL;
+    one = translationOn == 1 ? NameOf( text ) : NULL;
     if ( one != NULL ) {
         *to = one->text + one->lead;
     }
@@ -426,7 +426,7 @@ static void PutIn( s32 number, swap_t *to )
     to->line = NULL;
     copy->isOther = 0;
     room = room < 8 || room > WORDS_ROOM ? WORDS_ROOM : room;
-    if ( of == NULL || ( translationOn && PutOther( number, of, room, to ) ) || IsPlayers( of->text ) || !wordsOn ) {
+    if ( of == NULL || ( translationOn == 1 && PutOther( number, of, room, to ) ) || IsPlayers( of->text ) || !wordsOn ) {
         return;
     }
     at = (u8 *)of->text + of->pos;
@@ -563,7 +563,7 @@ static u8 *Changed( const u8 *str, int withOther )
     if ( (u32)str < 0x10000 || IsOurs( str ) ) {
         return NULL;
     }
-    if ( translationOn && withOther && ChangeToOther( str ) ) {
+    if ( translationOn == 1 && withOther && ChangeToOther( str ) ) {
         return line.text;
     }
     line.isOther = 0;
@@ -780,7 +780,9 @@ static int IsOther( const u8 *at )
     if ( isInOther && *at < 0x80 ) {
         return 1;
     }
-
+    if ( translationOn == TRANSLATION_OWN ) {
+        return (u32)at >= 0x80010000 && (u32)at < 0x80200000;           // not the few that the program has of its own
+    }
     if ( at >= line.text && at < line.text + sizeof( line.text ) ) {
         return line.isOther;
     }
@@ -809,7 +811,10 @@ s32 Words_ReadChar( u8 *str, s32 *len, u16 *code )
 
 u8 *Words_GetGlyph( u16 c )
 {
-    return c >= OTHER_LETTER + ' ' && c < OTHER_LETTER * 2 && glyphH != 16 ? (u8 *)Translation_Letter( c & 0xFF ) : __real_Menu_GetGlyph( c );
+    if ( c < OTHER_LETTER + ' ' || c >= OTHER_LETTER * 2 || glyphH == 16 ) {
+        return __real_Menu_GetGlyph( c );
+    }
+    return translationOn == TRANSLATION_OWN ? __real_Menu_GetGlyph( c & 0xFF ) : (u8 *)Translation_Letter( c & 0xFF );
 }
 
 /* ===== Menu_Printf ===== */
@@ -992,8 +997,8 @@ void Words_Clean( unsigned char *memory )
 {
     if ( printedAt != NULL ) {
         memcpy( memory + ( (u32)printedAt & 0x1FFFFF ), printed, strlen( printed ) + 1 );
-        TurnSpacingBack( (s16 *)( memory + ( (u32)&textSpacing.advance & 0x1FFFFF ) ) );
     }
+    TurnSpacingBack( (s16 *)( memory + ( (u32)&textSpacing.advance & 0x1FFFFF ) ) );
 }
 
 void Words_Forget( void )
@@ -1015,7 +1020,10 @@ char *Words_VSprintf( char *dst, char *fmt, va_list args )
     if ( dst == (char *)printfText ) {
         CountLetters( strlen( dst ) );
     }
-    if ( translationOn && dst == (char *)printfText && strlen( dst ) < PRINT_ROOM ) {
+    if ( translationOn == TRANSLATION_OWN && dst == (char *)printfText && HasHighLetters( dst ) ) {
+        PutLetters();
+        TurnSpacing( dst );
+    } else if ( translationOn == 1 && dst == (char *)printfText && strlen( dst ) < PRINT_ROOM ) {
         va_list third;
 
         __builtin_va_copy( third, again );

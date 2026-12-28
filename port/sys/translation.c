@@ -15,6 +15,7 @@
 #include <string.h>
 #include "port.h"
 #include "accents.h"
+#include "disc.h"
 #include "languagedisc.h"
 #include "menudraw.h"
 #include "translation.h"
@@ -60,6 +61,7 @@ int Translation_Has( int value )
 /* ===== Letters ===== */
 
 #define ART_FILE        "SYS/SY0.BIN"
+#define ART_PLAYED      "\\SYS\\SY0.BIN;1"
 #define ART_FONT        1                       // its picture of the letters
 #define ART_MOST        0x80000
 #define FONT_X          960                     // where that is in the video memory
@@ -94,25 +96,52 @@ static const unsigned char *WantedLetters( void )
     return wanted;
 }
 
+static unsigned char    dots[256][256];
+STATE_OUT( "used at once", dots );
+
+static void TakeRows( int side )
+{
+    int x, y;
+
+    for ( y = 0; y < ROWS; y++ ) {
+        for ( x = 0; x < FONT_ACROSS; x++ ) {
+            const unsigned char *four = &dots[FIRST_ROW + y][x * 4];
+
+            rows[side][y][x] = four[0] | four[1] << 4 | four[2] << 8 | four[3] << 12;
+        }
+    }
+}
+
 static int ReadRows( int side )
 {
-    static unsigned char    dots[256][256];
-    STATE_OUT( "used at once", dots );
     otherDisc_t             *disc = discs[side];
     unsigned char           *file = NULL;
-    int                     number, size, x, y, isRead;
+    int                     number, size, isRead;
 
     isRead = disc->find( disc, ART_FILE, &number, &size ) && size >= 64 && size <= ART_MOST && ( file = malloc( size ) )
              && disc->read( disc, number, 0, file, size ) && MenuDraw_Unpack( file, size, ART_FONT, dots, 256, 256 );
     if ( isRead && side ) {
         Accents_MendPicture( dots, WantedLetters() );
     }
-    for ( y = 0; isRead && y < ROWS; y++ ) {
-        for ( x = 0; x < FONT_ACROSS; x++ ) {
-            const unsigned char *four = &dots[FIRST_ROW + y][x * 4];
+    if ( isRead ) {
+        TakeRows( side );
+    }
+    free( file );
+    return isRead;
+}
 
-            rows[side][y][x] = four[0] | four[1] << 4 | four[2] << 8 | four[3] << 12;
-        }
+// Of the disc that is played, as it has them itself, and then with those that it lacks.
+static int ReadOwnRows( void )
+{
+    unsigned char   *file = NULL;
+    int             sector, size, isRead;
+
+    isRead = Disc_FindFile( ART_PLAYED, &sector, &size ) && size >= 64 && size <= ART_MOST && ( file = malloc( size ) )
+             && Disc_ReadPart( ART_PLAYED, 0, file, size ) && MenuDraw_Unpack( file, size, ART_FONT, dots, 256, 256 );
+    if ( isRead ) {
+        TakeRows( 0 );
+        Accents_MendPicture( dots, Disc_LettersMade() );
+        TakeRows( 1 );
     }
     free( file );
     return isRead;
@@ -262,6 +291,11 @@ void Translation_Changed( void )
 
 void Translation_Start( const char *path )
 {
+    if ( Disc_Release() >= 0 ) {
+        hasRows = ReadOwnRows();
+        translationOn = TRANSLATION_OWN;
+        return;
+    }
     snprintf( american, sizeof( american ), "%s", path );
     Translation_Changed();
 }
@@ -318,7 +352,7 @@ const languageText_t *Translation_At( unsigned address, int map )
     const languageList_t    *in;
     const languageText_t    *is;
 
-    if ( !translationOn || address < 0x80010000 || address >= OVERLAY_AT ) {    // the screens of the memory card, UT0.OVR, stay as they are for now
+    if ( translationOn != 1 || address < 0x80010000 || address >= OVERLAY_AT ) {    // the screens of the memory card, UT0.OVR, stay as they are for now
         return NULL;
     }
     in = address >= MAP_AT && address < MAP_AT + MAP_DATA ? ListOfMap( map ) : address < MAP_AT ? Language_Program( of ) : NULL;
@@ -331,7 +365,7 @@ const languageText_t *Translation_At( unsigned address, int map )
 
 const languageText_t *Translation_OfTable( int table, int number )
 {
-    const languageText_t *one = translationOn ? Language_OfTable( of, table, number ) : NULL;
+    const languageText_t *one = translationOn == 1 ? Language_OfTable( of, table, number ) : NULL;
 
     return one && one->text && one->textSize > one->lead ? one : NULL;
 }

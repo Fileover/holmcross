@@ -404,14 +404,20 @@ static symbol_t *InModule( const char *name )
     return kind == KIND_GAME ? Find( &module, SourceName( name ) ) : NULL;
 }
 
+static const char *Named( const char *name );
+
 static int IsWrapped( const char *name )
 {
     int i;
 
-    if ( strcmp( module.name, "main" ) && !( InModule( name ) && !InModule( name )->isOwn ) ) {
-        return 0;                                   // another program's function of that name
+    if ( strcmp( module.name, "main" ) ) {
+        if ( !InModule( name ) ) {
+            return 0;
+        }
+        if ( InModule( name )->isOwn ) {            // another program's function, which may have the name of one of main's
+            name = Named( name );
+        }
     }
-
     for ( i = 0; i < wrappedCount && strcmp( wrapped[i], name ); i++ ) {
     }
     return i < wrappedCount;
@@ -897,16 +903,17 @@ static void WriteTable( module_t *main, int count, char **names )
     Add( &out, "\t.section\t.rodata.portModules,\"\",@\n\t.p2align\t2, 0x0\n\t.globl\tportModules\n\t.type\tportModules,@object\nportModules:\n" );
     for ( i = 0; i < count; i++ ) {
         const char  *file;
-        unsigned    offset, base;
+        unsigned    offset, base, records;
         module_t    m;
 
         LoadModule( &m, names[i] );
         DiscPlace( names[i], &file, &offset, &base );
-        Add( &out, "\t.int32\t.Lmodule.%s\n\t.int32\t.Lfile.%s\n\t.int32\t%u\n\t.int32\t%u\n\t.int32\t%s_functions\n\t.int32\t%u\n\t.int32\t%u\n\t.int32\t%u\n\t.int32\t%s_ranges\n",
-                names[i], names[i], offset, base, names[i], IsProgram( names[i] ) ? m.entry : 0, m.clearFrom, m.clearTo, names[i] );
+        records = FindMapEnd( &m );
+        Add( &out, "\t.int32\t.Lmodule.%s\n\t.int32\t.Lfile.%s\n\t.int32\t%u\n\t.int32\t%u\n\t.int32\t%s_functions\n\t.int32\t%u\n\t.int32\t%u\n\t.int32\t%u\n\t.int32\t%u\n\t.int32\t%s_ranges\n",
+                names[i], names[i], offset, base, names[i], IsProgram( names[i] ) ? m.entry : 0, m.clearFrom, m.clearTo, records, names[i] );
         free( m.syms );
     }
-    Add( &out, "\t.zero\t36\n\t.size\tportModules, . - portModules\n" );
+    Add( &out, "\t.zero\t40\n\t.size\tportModules, . - portModules\n" );
 }
 
 /* ===== Where the linker has put it ===== */

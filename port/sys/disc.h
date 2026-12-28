@@ -20,6 +20,7 @@ typedef struct {
 
 const discList_t *Disc_Original( void );        // without mods
 int  Disc_Release( void );                      // which disc the player gave: a number in languageReleases (language.h), -1: the American one
+const unsigned char *Disc_LettersMade( void );  // a bit for each code: letters of its texts that its own font lacks. The port has made them there (accents.h)
 int  Disc_ReadPart( const char *file, int offset, void *to, int size );          // a file by its name in the list, through the mods that are on; 0: it has not so much
 int  Disc_List( const layer_t *through, unsigned sectors, discList_t *to );     // 0: the directory makes no sense. sectors: the disc's, with added ones
 void Disc_SetLayer( const layer_t *through, unsigned sectors );                 // from now on everything is read through it; NULL: the disc as it is

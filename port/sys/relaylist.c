@@ -1476,6 +1476,30 @@ static const relayText_t cdgd20Texts[] = {
     { 0 }
 };
 
+/* ===== The names that a save has ===== */
+
+const relayNames_t relayNames = {
+    {
+        { 20, 0xE6222B28 }, { 19, 0x142E7D8C }, { 19, 0x4B26C26C }, { 20, 0x66DB1C79 },
+        { 18, 0x21AEAED3 }, { 20, 0x749DA706 }, { 12, 0xF51C092A }, { 17, 0x053287D4 },
+        { 21, 0xC1920B6B }, { 17, 0xE5334B39 }, { 18, 0xE26FD390 }, { 14, 0xF20F47BC },
+        { 19, 0x91D27E4A }, { 18, 0x86A91438 }, { 18, 0xD1446AA9 }, { 19, 0xB2F89476 },
+        { 19, 0x171E336B }, { 17, 0x57D6F745 }, { 19, 0x86B4A67E }, { 19, 0x97AAFA8C },
+        { 19, 0xB49FA981 }, { 20, 0xB142786F }, { 19, 0x31A61B14 }, { 20, 0x1D90607F },
+        { 17, 0x1599FE0B }, { 19, 0xB376F236 }, { 19, 0x76731AFE }, { 15, 0x95D40C08 },
+        { 18, 0x3708C3C4 }, { 19, 0xC878D198 }, { 15, 0xD4A03F4B }, { 16, 0x78106B47 },
+        { 17, 0x5E0EDB0F }, { 20, 0xD946FE5A }, { 19, 0xD17E4436 }, { 19, 0x6A05754C },
+        { 15, 0xF0518E20 }, { 17, 0xC697C29A }, { 14, 0xEBBCBA26 }, { 21, 0xAD018D05 },
+        { 16, 0xE1BCDE09 }, { 18, 0x71AB8E37 }, { 10, 0x6FBA2D75 }, { 18, 0xDB0A4113 },
+        { 16, 0xBE572B01 }, { 16, 0x997E4F88 }, { 20, 0x0AD0B6A2 }, { 20, 0xABA12D33 },
+        { 16, 0x08BB7C30 }, { 19, 0x491EECE7 }, { 18, 0xFC2F60B7 }, { 18, 0xE105850A },
+        { 18, 0xC5315F31 }, { 17, 0xABCF51CB }, { 18, 0xEA03656B }, { 17, 0xA0D59D5C },
+        { 19, 0xFFE01A25 }, { 16, 0x34599F28 }, { 16, 0x4565E10A }, { 20, 0x5228DA73 },
+        { 14, 0x3CFEC52D }, { 16, 0xE7EF0122 }, { 16, 0x3DF2DDA3 }, { 13, 0xF5823B9B },
+    },
+    { 14, 0x22E730B4 }
+};
+
 const relayModule_t relayModules[] = {
     { "main", mainParts, mainPieces, mainAnchors, mainWords, mainTexts },
     { "boot", bootParts, bootPieces, bootAnchors, bootWords, bootTexts },

@@ -69,6 +69,7 @@ typedef struct {
     char                *why;
     int                 size;                   // of "why"
     int                 isWrong;
+    unsigned char       letters[32], made[32];  // a bit for each code: that the texts have, and that the font had not
 } relay_t;
 
 static unsigned Word( const block_t *of, unsigned at )
@@ -476,6 +477,15 @@ static int CompareAddresses( const void *a, const void *b )
     return *x < *y ? -1 : *x > *y;
 }
 
+static void CountLetters( relay_t *r, const block_t *in, unsigned at, unsigned size )
+{
+    for ( ; size && IsWithin( in, at, 1 ); at++, size-- ) {
+        unsigned char code = in->bytes[at - in->at];
+
+        r->letters[code / 8] |= 1 << code % 8;
+    }
+}
+
 // Every text that an address of the program leads to is one by itself: from there to the next.
 static void CopyTexts( relay_t *r, program_t *p )
 {
@@ -518,6 +528,7 @@ static void CopyTexts( relay_t *r, program_t *p )
             r->counts->textsMoved++;
         }
         r->counts->texts++;
+        CountLetters( r, &p->old, targets[i], end - targets[i] );
         if ( !to || !CopyBytes( &p->new, to, &p->old, targets[i], end - targets[i] ) ) {
             Log_Print( LOG_SYS, "%s: no room for a text of %u bytes", p->place.name, end - targets[i] );
             to = EMPTY_AT;
@@ -540,6 +551,7 @@ static void CopySingleTexts( relay_t *r, program_t *p )
         }
         size = strnlen( (const char *)p->old.bytes + ( from - p->old.at ), p->old.size - ( from - p->old.at ) ) + 1;
         r->counts->texts++;
+        CountLetters( r, &p->old, from, size );
         if ( size > text->room ) {
             to = Room( p, size );
             r->counts->textsMoved++;
@@ -608,7 +620,7 @@ static void CopyFont( relay_t *r, program_t *p )
         Refuse( r, "This disc has no letters in %s.", p->place.file );
         return;
     }
-    Accents_MendFont( font, FONT_LETTERS, NULL );
+    Accents_MendFont( font, FONT_LETTERS, r->made );
 }
 
 static void SetNames( program_t *p )
@@ -894,6 +906,7 @@ int Relay_Make( const discList_t *from, const discFile_t *boot, unsigned imageSe
     relay_t             r = { .from = from, .boot = boot, .read = read, .to = to, .sectors = imageSectors, .counts = counts, .why = why, .size = size };
     const relayModule_t *list;
     program_t           *game = Need( &r, calloc( 2, sizeof( *game ) ) );      // its tables are wanted for every overlay
+    int                 i;
 
     memset( counts, 0, sizeof( *counts ) );
     for ( list = relayModules; list->name && !r.isWrong; list++ ) {
@@ -918,6 +931,9 @@ int Relay_Make( const discList_t *from, const discFile_t *boot, unsigned imageSe
     }
     if ( !r.isWrong ) {
         DoMaps( &r );
+    }
+    for ( i = 0; i < (int)sizeof( counts->letters ); i++ ) {
+        counts->letters[i] = r.letters[i] & r.made[i];
     }
     if ( to->pieces.count ) {
         qsort( to->pieces.list, to->pieces.count, sizeof( *to->pieces.list ), ComparePieces );

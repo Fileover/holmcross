@@ -26,8 +26,6 @@
 #include <string.h>
 #include "symbols.h"
 
-#define MAP_ROOM    0x15000             // that a map has in memory for its tables, scripts, sounds and program
-
 static int          windows;                        // -w
 static const char   *lead = "";                     // what the compiler puts before every C name
 
@@ -308,25 +306,12 @@ static void WriteTable( module_t *main, int count, char **names )
     printf( "\t.globl %sportModules\n%sportModules:\n", lead, lead );
     for ( i = 0; i < count; i++ ) {
         const char  *file;
-        unsigned    offset, base, records = 0;
-        int         isNamed = 0;
+        unsigned    offset, base, records;
         module_t    m;
 
         LoadModule( &m, names[i] );
         DiscPlace( names[i], &file, &offset, &base );
-        for ( j = 0; !strncmp( names[i], "cdstg", 5 ) && j < m.count; j++ ) {      // a map's program clears nothing, but it has variables behind its end
-            const symbol_t *s = &m.syms[j];
-
-            if ( s->addr >= base && s->addr < base + MAP_ROOM && s->addr + s->size > m.clearTo ) {
-                m.clearTo = s->addr + s->size;
-            }
-            if ( !strcmp( s->name, "mapRecs" ) ) {
-                records = s->addr;
-                isNamed = 1;
-            } else if ( !isNamed && s->isOwn && !s->isFunc && s->addr > records ) {      // two programs do not use it themselves: it is the last thing in them
-                records = s->addr;
-            }
-        }
+        records = FindMapEnd( &m );
         printf( "\t.long 1f, 2f, 0x%x, 0x%x, %s_functions, 0x%x, 0x%x, 0x%x, 0x%x, %s_ranges\n\t%s\n"
                 "1:\t.string \"%s\"\n2:\t.string \"%s;1\"\n\t%s\n", offset, base, names[i], IsProgram( names[i] ) ? m.entry : 0,
                 m.clearFrom, m.clearTo, records, names[i], texts, names[i], file, table );
