@@ -15,7 +15,7 @@ You can find the latest release under [Releases](../../releases/latest), with a 
 The download has no game data in it: no pictures, music, maps or story. You need an image of your own disc as a `.bin` file of about 637 MB, such as `Wild Arms (USA).bin`. An `.iso` or `.chd` file does not work.
 
 - **The American release** (SCUS-94608).
-- **Or a European one**, from the release after 1.0.0 on. One disc is enough, and the game is in the language of that disc. The English (SCES-00321) and the Spanish one (SCES-01174) have been tried. The French, German and Italian ones should work the same way, but nobody has tried them yet. The port's own menus are in that language too. Its translations were not made by native speakers: if something reads badly, you can [correct it](port/words/README.md) without knowing how to program.
+- **Or a European one**, from the release after 1.0.0 on. One disc is enough, and the game is in the language of that disc. All five have been tried: English (SCES-00321), French (SCES-01171), German (SCES-01172), Italian (SCES-01173) and Spanish (SCES-01174). That was with tests and by looking at the screens of each; nobody has played one of them from beginning to end yet. The port's own menus are in that language too. Its translations were not made by native speakers: if something reads badly, you can [correct it](port/words/README.md) without knowing how to program.
 
 What you download is a small installer (on Android the app itself). It has the reconstructed source code and a compiler, and builds the game on your own device in a minute or two.
 

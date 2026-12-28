@@ -18,7 +18,8 @@ extern const languageRelease_t languageReleases[LANGUAGE_RELEASES];
 
 #define AMERICAN_BYTES      637163856LL         // track 1 of the American release, 2352 bytes a sector
 #define AMERICAN_RELEASE    -1
-#define EUROPEAN_BYTES      637203840LL         // of the two European ones that we have had. Another may have another size
+// Track 1 of the five European ones: the French and the German one are a sector longer. Another dump may have another size.
+#define IS_EUROPEAN_BYTES( size )   ( ( size ) == 637203840LL || ( size ) == 637206192LL )
 #define SMALLEST_IMAGE      400000000LL         // and every release has more than this
 
 typedef enum {

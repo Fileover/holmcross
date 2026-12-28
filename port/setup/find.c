@@ -122,7 +122,7 @@ static void LookAt( const char *name, void *data )
             } else if ( !*find.likely ) {
                 strcpy( find.likely, path );
             }
-        } else if ( !*find.european && ( size == EUROPEAN_BYTES || ( isNamed && size > SMALLEST_IMAGE ) ) && Build_LookAtDisc( path, &release, &bytes ) == IMAGE_RIGHT ) {
+        } else if ( !*find.european && ( IS_EUROPEAN_BYTES( size ) || ( isNamed && size > SMALLEST_IMAGE ) ) && Build_LookAtDisc( path, &release, &bytes ) == IMAGE_RIGHT ) {
             strcpy( find.european, path );
         }
     } else if ( find.deep < MOST_DEEP && find.waiting < MOST_FOLDERS && System_Look( path, NULL ) == THERE_FOLDER ) {

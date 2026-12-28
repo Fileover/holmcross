@@ -441,7 +441,7 @@ static void FolderAbove( const char *folder, char *to )
 // Of a disc image. What a European one of another size is, shows when it is chosen.
 static int IsRightSize( long long size )
 {
-    return size == AMERICAN_BYTES || size == EUROPEAN_BYTES;
+    return size == AMERICAN_BYTES || IS_EUROPEAN_BYTES( size );
 }
 
 // "from": the entry that has the focus, when it goes up; or NULL

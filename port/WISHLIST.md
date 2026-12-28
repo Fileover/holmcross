@@ -296,7 +296,7 @@ What could still be done: a button that keeps or takes up at once, without the m
   `SYS` files and put them back, and what comes out works here as a folder of files. But each text has to fit where the original's was: names have 8 letters, spells 10, a window of dialogue 3 rows of 32. The texts of the maps lie
   within each map's block, with the scripts that point to them by their place.
 - *Texts from another disc that the player has.* `CDSTG.BIN` of the English PAL disc has the same size as the US one, and 0.9 of its 76 MB are different. As a mod it is refused: 50 KB of that lie where the US disc
-  has machine code, from map 3 on. So whole files cannot be taken over, only texts, map by map, and there where both have the same script. The Spanish, French, German and Italian discs were not looked at (only the English one is here).
+  has machine code, from map 3 on. So whole files cannot be taken over, only texts, map by map, and there where both have the same script. The other European discs differ from it more.
 - *Accents.* The US disc's letters are the 96 of ASCII and nothing else; the discs of the other languages have more. The letters are a picture on the disc, so a mod can put others in the place of signs that a language does
   not need. More letters than there are places need the port's help: its own printing of texts, with a wider table.
 - *Texts in the port itself*, such as "OK?" and "MISS!" (`README.md`): a translation cannot reach them. They could be looked up on the disc instead; there are about 160, and the disc has each.
@@ -355,9 +355,9 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
 **A CRT filter** (user, 2026-12-27). Done: "CRT filter" (off, scanlines, television) and "Curved screen" on the page "Screen", both off by default; see `README.md`, "As on an old television".
 
 **Other languages** (user, 2026-12-27; also GitHub #2): French, German, Italian and Spanish. Players need one disc, their own European one (decided by the user, 2026-12-28).
-- Done: the whole game from the Spanish or the English European disc alone; see `README.md`, "A European disc alone". The box in place of three Spanish capitals is repaired by default.
+- Done: the game from one European disc alone, tried with all five; see `README.md`, "A European disc alone". The box in place of three Spanish capitals, and of a letter each of the Italian and the German texts, is repaired by default.
 - Done: the texts on the screens of the memory card, whole; the port's own menus, settings and messages in the four languages (`README.md`, "The port's own words"), for others to read and correct.
-- Then: the French, German and Italian discs checked in full; Setup's and the Android app's own words.
+- Then: Setup's and the Android app's own words. And somebody who plays such a disc from beginning to end: tests do not read the conversations.
 - Other forms of an image (CHD) are not wanted.
 
 **Settings for the opening film** (GitHub #1, marked by the user, 2026-12-28). To find out first: which films have black bars of their own in the picture (the opening has, it is said), and where exactly the picture begins.

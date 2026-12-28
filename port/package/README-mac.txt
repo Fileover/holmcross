@@ -8,7 +8,7 @@ Making the app
    PC. (./check.sh DISC x86_64 does it once more as an Intel Mac, through Rosetta.)
 3. ./try-window.sh "/path/of/Wild Arms (USA).bin"   opens the app for 40 seconds, ends it and shows what the log says of window, sound and pace.
 4. Put the image of your own disc, a .bin file of about 637 MB such as "Wild Arms (USA).bin" (the American release, or a European one, which is played in its own
-   language; tried: English and Spanish), beside the app, or into this folder, which the app makes when it starts without a disc:
+   language: English, French, German, Italian or Spanish), beside the app, or into this folder, which the app makes when it starts without a disc:
        ~/Library/Application Support/Wild Arms/disc
    Holmcross Setup has seen to that already: the game knows from it where the image is.
 5. Start the app. If it came from another Mac or through a browser, macOS says that it cannot check who made it: right-click on it, Open; or System

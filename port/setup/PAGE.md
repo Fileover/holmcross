@@ -11,7 +11,7 @@ source and a compiler, and builds the program on your own device, in a few minut
 
 ## What you need
 
-- The image of your own disc of Wild Arms, as a `.bin` file of about 637 MB, such as `Wild Arms (USA).bin`. The **American release**, or a **European one**, which is then played in its own language: the English and the Spanish one have been tried, the French, German and Italian ones not yet. `.chd` and `.iso` files do not work, nor does the Japanese release.
+- The image of your own disc of Wild Arms, as a `.bin` file of about 637 MB, such as `Wild Arms (USA).bin`. The **American release**, or a **European one**, which is then played in its own language: English, French, German, Italian or Spanish. `.chd` and `.iso` files do not work, nor does the Japanese release.
 - Linux (64 bits, glibc 2.34 or newer, such as SteamOS 3 or Ubuntu 22.04), Windows 10 or 11 (64 bits), or a Mac with macOS 11 or newer. Or a device with Android 11 or newer and a 64-bit ARM processor, as nearly all have.
 - About 1 GB of free disk while it builds, 10 MB afterwards, and 2 GB of free memory. On Android about 2 GB of free storage: the app keeps a copy of the disc image.
 

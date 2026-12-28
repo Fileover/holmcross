@@ -1,15 +1,15 @@
 // anydisc.c -- anydisc.h: the first program in the folder EXE says which release it is, and the volume descriptor how long the disc is
 //
-// There is no list of checksums: we have not had all the releases. A sector with data has a sum of its own, so that damage shows without one.
+// There is no list of checksums: ours are one copy of each release, and another may be as good. A sector with data has a sum of its own, so that damage shows without one.
 // Nothing of the port or of Setup is used here, for both have their own ways to files.
 #include <string.h>
 #include "anydisc.h"
 
 const languageRelease_t languageReleases[LANGUAGE_RELEASES] = {
     { "SCES_003.21", "SCES-00321", "English", 1 },
-    { "SCES_011.71", "SCES-01171", "French", 0 },
-    { "SCES_011.72", "SCES-01172", "German", 0 },
-    { "SCES_011.73", "SCES-01173", "Italian", 0 },
+    { "SCES_011.71", "SCES-01171", "French", 1 },
+    { "SCES_011.72", "SCES-01172", "German", 1 },
+    { "SCES_011.73", "SCES-01173", "Italian", 1 },
     { "SCES_011.74", "SCES-01174", "Spanish", 1 },
 };
 

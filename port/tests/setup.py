@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """setup.py -- the tests of Setup's downloads (port/README.md, "Setup"), and the checksums that they have in them
 
-    port/tests/setup.py pictures            writes port/setup/pictures.txt anew, with the 32-bit program and three discs: after a change of what the game shows
+    port/tests/setup.py pictures            writes port/setup/pictures.txt anew, with the 32-bit program and all six discs: after a change of what the game shows
     port/tests/setup.py contents            looks through build/port/setup/*.zip and *.tar.gz, and the app for Android that builds the game (build/android/holmcross-kit.apk):
                                             nothing of the game, of Sony, of asm/ or of this machine
     port/tests/setup.py build SYSTEM DISC   for linux, in a bare container: builds the game out of the folder build/port/setup/linux, says what it takes, and goes on
@@ -33,7 +33,7 @@ import setup_remove
 KEY = os.environ.get('PROGRAM', 'build/port/wildarms')
 FILES = 'files'                                     # where parts.txt and the archives are in the downloads for Linux and Windows
 PICTURES = Path('port/setup/pictures.txt')
-OTHERS = [Path('build/language/europe.bin'), Path('build/language/spain.bin')]      # European discs: "pictures" wants both
+OTHERS = [Path('build/language/%s.bin' % name) for name in ('europe', 'france', 'germany', 'italy', 'spain')]      # the European discs: "pictures" wants them all
 # (options, frames, every how many a picture is in the file). Together 300 pictures. The first has the logos, the film and the title, so the programs of the disc
 # before the game; the second a new game, with somebody who walks about and
 # gets into a battle.

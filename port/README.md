@@ -2308,7 +2308,9 @@ The repeat is the tunes' own. A round begins with the echo of what came before, 
 Who has a European disc needs no other one: `--disc=` with its `.bin`, or that file beside the program, and the whole game is played with it, in its language. It is the same program for everybody, and the American disc is not read.
 It goes on as the American game does: 60 pictures a second, 240 lines, its buttons and its rules.
 
-**Tried with the English disc (SCES-00321) and the Spanish one (SCES-01174).** The French, German and Italian ones (SCES-01171 to SCES-01173) go the same way: nothing is missing or too long when they are laid out, and the port's own pages have been looked at with each. The course of the whole game has not been compared yet.
+**Tried with all five:** English (SCES-00321), French (SCES-01171), German (SCES-01172), Italian (SCES-01173) and Spanish (SCES-01174). With each: the data, 118 maps and 121 battles beside the American disc, saves, save states, patches and the screens of the memory card ("Tests", below);
+and somebody has looked at the logos and films, the title, a new game up to the first town, the menus and options, the shops, the smith, the Magic Guild, windows and messages of a battle, and the pages and maps of the second screen. **Not done with any of them:** the whole game from beginning to end. Nobody has read its conversations, and what a
+player does in every map has not been compared either.
 
 ### How: the disc is laid out anew
 
@@ -2321,7 +2323,7 @@ The other way, a program built from the European disc for each release, would ha
 - **The list of what lies where** is `port/sys/relaylist.c`, made from the matching build by `make -C port layout` (`port/tools/makelayout.c`; `check-layout` compares). It has addresses, sizes and sums of a few words, nothing of what the game holds
   there, and nothing about any European disc. There is no list for a single release.
 - **Tables with texts** stand behind marks, words that hold their own address, in the same order on every disc ("Another language"). The rows of marks are laid beside each other, and each table goes to its American place.
-- **Longer texts** go where the American table has room, and what is too much goes to where the American program has machine code: nobody reads that here (`modules.c` has the areas). The Spanish disc needs that, the English one hardly.
+- **Longer texts** go where the American table has room, and what is too much goes to where the American program has machine code: nobody reads that here (`modules.c` has the areas). The other four discs need that, the English one hardly.
   Nothing lies beyond the console's 2 MB, so save states, RetroAchievements and the 64-bit program know nothing of it.
 - **Data without marks** is in long pieces. Each is found by the sum of a few of its words, near where the one before it was found, and copied as it is.
 - **Addresses in the data** are written anew: one that leads into a table is found again on that disc, so another order of the texts does no harm; one of a function or a variable is the American one.
@@ -2335,12 +2337,14 @@ The other way, a program built from the European disc for each release, would ha
     `src/ut0` calls it, under `PORT`; with the American disc it draws what it always drew.
   - Help lines, names of places, messages of a battle, the lines of both editors, "Yes" and "No": the game draws those ahead into the video memory, for a fixed number of letters, and the European program cuts them there as well. When one has more, its letters go closer together, each as wide as it is, and only when
     that is not enough they get narrower. The texts of the Magic Guild that are several words behind each other keep their places, which they have on every disc.
+  - The French, German, Italian and Spanish programs are one build, and newer than the English one. In three places they draw otherwise for their longer words: two option pages with wider windows, the small menu of the item window with its words in the middle, and the message of the spell that looks at an enemy, which
+    finds the picture of the element behind the end of its text. `src/main` asks `OwnText_IsLater` for that, under `PORT`; the English and the American disc have it as it was.
 - **Films, music and voices** are read by the disc's own directory.
 
 What a disc lacks is counted and named in the log (`--log=cd,sys`); an address that leads nowhere shows nothing. A disc with a map or program that the port does not know is refused with the reason.
 
 **What has no source on a European disc**, and is therefore written in our own code: the names of the saves (`BASCUS-94608...`, see below), and the entry addresses and sizes of the American programs, which `modules.c` has anyhow. Three
-windows are a little larger on European discs and stay so. The makers' leftovers behind some battle overlays (50,278 words nobody reads) are not on European discs, and are empty.
+windows of the memory card's screens are a little larger on European discs and stay so. The makers' leftovers behind some battle overlays (50,278 words nobody reads) are not on European discs, and are empty.
 
 ### What else knows which disc it is
 
@@ -2361,23 +2365,26 @@ windows are a little larger on European discs and stay so. The makers' leftovers
 
 ### What is not right yet
 
-With the Spanish disc, looked at in every window of the menus, the shops, the smith, the Magic Guild and a battle:
+Looked at with all five discs, in the windows of the menus, the shops, the smith, the Magic Guild and a battle:
 
 - The labels of the memory card's screens ("Save", "Load", "OK", "Cancel", "Copy", ...) and its questions about files are pictures, and English on the disc too.
 - The letters that a name can be made of have no accents.
-- On the second screen the pages of the Magic Guild cut that disc's texts where the American ones have their columns (`game/lowerask.c`).
 
-All else fits, for that disc's texts were written for these windows: short forms such as those in the Magic Guild are on the disc like that. The small green labels are pictures, and English on it too. In
+All else fits, for each disc's texts were written for these windows: short forms such as those in the Magic Guild are on the discs like that. The small green labels are pictures, and English there too. In
 the game's own code are only two short words that a player sees; they stay English.
 
-### Another release
+**What is so on the discs themselves**, and stays: a word that touches the number behind it (the crests of the Italian Magic Guild, the German text about bullets left), one of the German Auto Battle that ends on the frame, headings of the Italian page of the controller that touch,
+a crest with its English name on the German disc, a question about the memory card that is English on all, and missing blanks in Italian texts. In the Italian maps 027, 029 and 117 and the German map 021 the texts of the Magic Guild are not in the columns that all others have; the second screen cuts those where they
+change from one word to the next. The Italian map 091 has one scene of a look back less, with its text; it goes on in the same way.
 
-For a French, German or Italian disc nothing should have to be written. First `--disc=FILE --log=cd,sys --headless --frames=1`: the line "laid out as the American one" has to say "0 not found" and "0 too long". Then `onedisc.py` with
-`SPANISH_DISC=FILE` tells about the rest, and `isTried` in `anydisc.c` becomes 1.
+### Another copy
+
+Should somebody's disc of one of these releases be another edition: first `--disc=FILE --log=cd,sys --headless --frames=1`; the line "laid out as the American one" has to say "0 not found" and "0 too long". Then `onedisc.py` with
+`LANGUAGE_DISC=FILE` tells about the rest. Another test runs with that disc by `WILDARMS_DISC=FILE`; those that look for English words or their widths fail with another language.
 
 ### Tests
 
-`port/tests/onedisc.py` compares every object of every program, overlay and map with the American disc's and counts the differences by kind: English disc 260 addresses of texts, 774 words of texts and 1026 of letters; Spanish 1606, 4998 and 1026; and on both 4078 words
+`port/tests/onedisc.py` compares every object of every program, overlay and map with the American disc's and counts the differences by kind: English disc 260 addresses of texts, 774 words of texts and 1026 of letters; the other four 1562 to 1619, 4998 to 5043 and 1026; and on all 4078 words
 of three pictures that are packed otherwise, 19 before the console's libraries, and 10 or 12 of windows. Nothing else differs in 2424 objects. Then it plays: 118 maps and 121 battles beside the American disc, saves there and back, states, patches, and the sum for RetroAchievements. `cards` goes through every question and message of the memory card's screens, as the disc has them and made 41% longer by the test: each is whole and in the middle of its window; with the American disc all those pictures
 are the ones from before (`BEFORE=FILE`). The other tests run with such a disc
 too, with `WILDARMS_DISC=FILE`; all 1108 battles of `battles.py` say the same as with the American one.
@@ -2388,8 +2395,7 @@ This is for who has both: with a European disc of the game beside the American o
 setting nothing changes, in the picture and in the memory. The five releases are known by the name of their program, whatever the file is called; the `.bin` lies in one of the places where the
 American one may lie, or in the folder of the mods. What comes after this, and why this way: `reports/eu-port.md`, section 9.
 
-**Only the English disc (SCES-00321) and the Spanish one (SCES-01174) have been tried.** The French, German and Italian ones (SCES-01171 to SCES-01173) are known by what they are said to start, and have never been
-here. The report says so to whoever has one, and asks for it: it holds only counts, codes, numbers of maps and our names of tables, no text and no path.
+**All five have been tried** (SCES-00321, and SCES-01171 to SCES-01174): every table and all 127 maps are paired. The report holds only counts, codes, numbers of maps and our names of tables, no text and no path, so that it can be sent when somebody's disc is another edition.
 
 ### Which text stands for which
 
@@ -2421,7 +2427,7 @@ here. The report says so to whoever has one, and asks for it: it holds only coun
 - *A mod's words* are put into the other disc's text where it has them. Where it does not, but the American text does, that one is shown with the mod's words.
 - *Letters.* A byte is one letter there, 0x20 to 0xFF. A text box draws each from the picture that its disc has of it. Printed texts take theirs from the video memory; the bytes 0x80 to 0xFF get their pictures over those rows
   of the American font there, once such a text is printed, and a save state keeps the American rows.
-  The port repairs what the font lacks: the texts use letters for which the disc has only a white box (the Spanish one: the capitals A, I and U with an accent, 81 times), and `accents.c`
+  The port repairs what the font lacks: the texts use letters for which the disc has only a white box (the Spanish one: the capitals A, I and U with an accent, 81 times; the Italian and the German one a letter each), and `accents.c`
   makes each from the plain letter and the accent of another letter of the same font, for the text boxes and for the menus. `--check-language` names them.
   Numbers and given names within a text of the other disc have its letters too, which stand a dot lower than ours. A name on its own that the player gave has the American ones.
 - *Commands* are the other text's own: its lines, waits and choices count. A longer page is typed to its end, and takes longer.

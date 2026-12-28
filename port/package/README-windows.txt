@@ -3,8 +3,8 @@ logos on
 
 1. Unpack the whole zip into a folder of its own, for example "Holmcross" in your Documents.
 2. Copy the image of your own disc, a .bin file of about 637 MB such as "Wild Arms (USA).bin", into that folder, beside
-   Holmcross.exe. It is the American release or a European one, which is played in its own language (tried: English and
-   Spanish).
+   Holmcross.exe. It is the American release or a European one, which is played in its own language (English, French,
+   German, Italian or Spanish).
    Holmcross Setup has seen to that already: the game knows from it where the image is.
 3. Start Holmcross.exe. It starts full screen; F11 gives a window, Alt+F4 closes the game.
 
