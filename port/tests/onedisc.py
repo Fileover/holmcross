@@ -12,11 +12,15 @@ NAME picks checks by the start of their names; without one, all of them, JOBS si
                     packed picture, or one of a few things that are counted by name below
     saves-NAME      a save of the American disc goes to this one and back: the names that the player gave stay, and each disc shows its own for the others
     states-NAME     a save state of each disc: this one's is taken up, and those of the others are refused with the name of the disc that they belong to
+    maps-NAME       every map that another one leads to, by one entrance (it needs the listings of tools/dk make maps), with the exploring player: it does and says the same as with
+                    the American disc, but on maps whose texts are others, and ends in the same place
+    battles-NAME    some of every kind of battles.py: the same course as with the American disc
     patches-NAME    a patch for this very disc is put over it before it is laid out anew: a text, two addresses and a map come out right. One for the American
                     disc, one that does not say for which it is, and a file of the European disc are refused with the reason; a file that is made of the
                     American one is taken
     sum-NAME        RetroAchievements is asked for the sum of the disc's own first program, and a server that does not know it leads to nothing but a line
 """
+import functools
 import hashlib
 import os
 import random
@@ -25,11 +29,14 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = ['port/tests', 'port/tools']
 import achieve                                      # noqa: E402
+import battles                                      # noqa: E402
 import cards                                        # noqa: E402
 import music                                        # noqa: E402
 import patches                                      # noqa: E402
@@ -110,9 +117,46 @@ def files_of(disc, name):
     return to
 
 
+def records(block, at):
+    """the sounds of a map; none where something else stands, an address"""
+    result = []
+    while block[at] != 0xFF and block[at + 3] != 0x80:
+        result.append(block[at:at + 8])
+        at += 8
+    return result
+
+
+def check_tables(ours, theirs, plans):
+    """what a map's head leads to: nothing of it is where the program stands, the sounds are the same, and so are the small tables of the sounds"""
+    moved = 0
+    with open(ours / 'BIN/CDSTG.BIN', 'rb') as a, open(theirs / 'BIN/CDSTG.BIN', 'rb') as b:
+        for name, what in plans.items():
+            if not name.startswith('cdstg'):
+                continue
+            first, heads = min(one[0] for one in what['ranges']) - 0x8014F000, []
+            for file in a, b:
+                file.seek(int(name[5:]) * 0x91000)
+                block = file.read(0x15000)
+                heads.append((block, [at and at - 0x8014F000 for at in struct.unpack_from('<18I', block, 0x40)]))
+            (old, was), (new, now) = heads
+            wrong = [i for i in range(18) if i != 15 and now[i] and first <= now[i] < what['end'] - 0x8014F000]
+            wrong += [9] if was[9] and old[was[9]] != new[now[9]] else []
+            wrong += [10] if was[10] and records(old, was[10]) != records(new, now[10]) else []
+            assert not wrong and [not at for at in was] == [not at for at in now], '%s: the tables %s of its head' % (name, wrong)
+            if not was[16]:
+                continue
+            offsets = [list(iter(functools.partial(next, iter(struct.unpack_from('<33i', block, head[16]))), -1)) for block, head in heads]
+            for i, at in enumerate(offsets[0]):
+                size = min([one for one in offsets[0] if one > at], default=at + 100) - at
+                assert old[was[17] + at:was[17] + at + size] == new[now[17] + offsets[1][i]:][:size], '%s: sound %d' % (name, i)
+            moved += offsets[0] != offsets[1]
+    return moved
+
+
 def data(name):
     need(name)
     ours, theirs = files_of(OURS, 'usa'), files_of(DISCS[name], name)
+    check_tables(ours, theirs, modules())
     plans, kinds, strange, objects = layout(), Counter(), Counter(), 0
     for module, what in modules().items():
         kind = re.match(r'[a-z]+(?:0$)?', module)[0]
@@ -162,6 +206,10 @@ def data(name):
 
 
 # ===== The game =====
+
+BATTLES = ThreadPoolExecutor(int(os.environ.get('JOBS', 8)))     # apart from the checks, which wait for these
+BEFORE, TOURS = threading.Lock(), {}
+WAR, WARS = threading.Lock(), {}
 
 CARD = Path('build/port/cards/wild-arms.14496.mcd')
 SEAL = 1                                            # a save of it, on a seal
@@ -264,6 +312,95 @@ def states_(name):
     return 'its own is taken up, and %d others are refused' % (len(of) - 1)
 
 
+def in_order(log, *left_out):
+    """what a run has said, without times and places of its own"""
+    lines = []
+    for line in log.splitlines():
+        if not re.search('|'.join(('drawing:', 'laid out as', 'disc:', 'port program', 'of the data from', 'the table at', r'\.bin: ', 'STOP', *left_out)), line):
+            lines.append(re.sub(r'\d+(\.\d+)? ms|0x801[4-6]\w+|0x00[45]\w+|build/\S+', '', line))
+    return lines
+
+
+def tour(name, disc):
+    """{map: (what it said, its last picture)}"""
+    folder = OUT / ('maps-' + name)
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(exist_ok=True)
+    places = {}
+    for listing in sorted(Path('build/maps').glob('map*.txt')):
+        for place in re.findall(r'GoTo (\d+), (\d+), (\d+), (-?\d+)', listing.read_text()):
+            if int(place[0]) < 128 and int(place[1]) < 65534 and int(place[2]) < 65534:
+                places.setdefault(int(place[0]), place)
+    if not places:
+        raise LookupError('left out: no listings of the maps')
+
+    def visit(place):
+        number, x, z, facing = place
+        title = folder / ('m' + number)
+        card = title.with_suffix('.mcd')
+        shutil.copy(CARD, card)
+        script = title.with_suffix('.play')
+        script.write_text('include port/tests/load.play\nwait 10\ninclude port/tests/goto.play\nwait 60\nshot %s-a.png\nexplore 300 %s\n'
+                          'show map leaderX leaderZ running screens\nshot %s-b.png\nstop\n' % (title, number, title))
+        done = subprocess.run(['timeout', '100', PROGRAM, '--disc=%s' % disc, '--headless', '--fast', '--skip-intro', '--log=sys,snd', '--card1=%s' % card, '--card2=none',
+                               '--play=%s,slot=12,toMap=%s,toX=%s,toZ=%s,toDir=%d' % (script, number, x, z, max(0, int(facing)))],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        log = done.stdout.decode('latin1')
+        title.with_suffix('.log').write_text(log)
+        card.unlink()
+        assert done.returncode == 0, 'map %s: exit %d %s' % (number, done.returncode, re.findall(r'STOP.*|play: \w+\.play:\d+: .*', log)[-1:])
+        return int(number), (in_order(log), Path('%s-b.png' % title).read_bytes())
+
+    return dict(list(BATTLES.map(visit, places.values())))
+
+
+def maps(name):
+    need(name)
+    with BEFORE:                                    # both checks want it
+        if 'usa' not in TOURS:
+            TOURS['usa'] = tour('usa', OURS)
+    ours, theirs = TOURS['usa'], tour(name, DISCS[name])
+    said = [number for number in ours if ours[number][0] != theirs[number][0]]
+    shown = [number for number in ours if ours[number][1] != theirs[number][1]]
+    blocks = [files_of(*one) / 'BIN/CDSTG.BIN' for one in ((OURS, 'usa'), (DISCS[name], name))]
+    with open(blocks[0], 'rb') as a, open(blocks[1], 'rb') as b:
+        reworded = [number for number in range(128) if a.read(0x91000) != b.read(0x91000)]
+    ends = [{number: re.findall(r'play: (map = .*?) running', '\n'.join(one[number][0])) for number in ours} for one in (ours, theirs)]
+    assert ends[0] == ends[1] and all(ends[0].values()), 'the walk ends elsewhere on %s' % [number for number in ours if ends[0][number] != ends[1][number]]
+    assert set(said) <= set(reworded), 'another course on the maps %s' % sorted(set(said) - set(reworded))
+    return '%d maps, of which %d have other words; %d took another course to the frame and %d end with another picture' % (len(ours), len(reworded), len(said), len(shown))
+
+
+SOME = ('attack', 'defend_1', 'arm_3', 'draw_06', 'learn_11', 'spell_0', 'spell_4', 'item_00', 'mystic_02', 'force_', 'guardian_1', 'high_0', 'skill_01', 'skill_12',
+        'scene_', 'event_2', 'state_1', 'auto_2_150', 'encounter_1')
+
+
+def fight(name, disc):
+    """{battle: what it said}"""
+    def one(action):
+        title = 'battle-%s-%s' % (name, action[0])
+        said = battles.run((title, *action[1:]), False, 0, 1, '', ['--disc=%s' % disc])
+        assert ' ok: ' in said, said
+        log = in_order((OUT / (title + '.log')).read_text(encoding='latin1').replace(title, action[0]))
+        for file in OUT.glob(title + '*'):
+            file.unlink()
+        return action[0], log
+
+    battles.OUT, battles.PROGRAM = OUT, PROGRAM
+    return dict(BATTLES.map(one, [action for action in battles.actions() + battles.scenes() if action[0].startswith(SOME)][::2]))
+
+
+def battles_(name):
+    need(name)
+    with WAR:
+        if 'usa' not in WARS:
+            WARS['usa'] = fight('usa', OURS)
+    ours, theirs = WARS['usa'], fight(name, DISCS[name])
+    others = [battle for battle in ours if ours[battle] != theirs[battle]]
+    assert not others, 'another course in %s' % others
+    return '%d battles, all with the same course' % len(ours)
+
+
 def look_at(name, disc, files):
     """what --check-mods says of each of these"""
     folder = OUT / ('mods-' + name)
@@ -352,6 +489,7 @@ def sum_(name):
 
 CHECKS = [('data-' + name, data, (name,)) for name in DISCS] + [('saves-' + name, saves, (name,)) for name in DISCS]
 CHECKS += [('states-' + name, states_, (name,)) for name in DISCS] + [('patches-' + name, patches_, (name,)) for name in DISCS]
+CHECKS += [('maps-' + name, maps, (name,)) for name in DISCS] + [('battles-' + name, battles_, (name,)) for name in DISCS]
 CHECKS += [('sum-' + name, sum_, (name,)) for name in DISCS]
 
 

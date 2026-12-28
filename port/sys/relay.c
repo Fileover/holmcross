@@ -778,13 +778,13 @@ static int CompareSounds( const void *a, const void *b )
 }
 
 // What stands where the program belongs goes to the end of the map's room, behind the program's variables, the last sound first. "front": the end of what stands
-// before the program; "limit": where that has to end.
+// before the program; "limit": where that has to end. Two maps have small tables behind their sounds, which go along.
 static void MoveSounds( relay_t *r, const modulePlace_t *place, block_t *map, const block_t *old, unsigned front, unsigned limit )
 {
     unsigned    list = Word( old, MAP_AT + MAP_TABLES + SOUND_OFFSETS * 4 ), data = Word( old, MAP_AT + MAP_TABLES + SOUND_DATA * 4 );
     unsigned    free = MAP_AT + MAP_BYTES, least = place->clearTo > place->end ? place->clearTo : place->end;
     sound_t     sounds[MOST_SOUNDS];
-    int         count = 0;
+    int         count = 0, i;
 
     while ( count < MOST_SOUNDS && IsWithin( old, list + count * 4, 4 ) && Word( old, list + count * 4 ) != 0xFFFFFFFFu ) {
         sounds[count] = (sound_t){ Word( old, list + count * 4 ), list + count * 4 };
@@ -799,6 +799,13 @@ static void MoveSounds( relay_t *r, const modulePlace_t *place, block_t *map, co
             break;
         }
         SetWord( map, last->at, to - data );
+        for ( i = 0; i < SOUND_OFFSETS; i++ ) {
+            unsigned table = Word( old, MAP_AT + MAP_TABLES + i * 4 );
+
+            if ( table >= from && table < front ) {
+                SetWord( map, MAP_AT + MAP_TABLES + i * 4, table - from + to );
+            }
+        }
         free = to;
         front = from;
         r->counts->soundsMoved++;
