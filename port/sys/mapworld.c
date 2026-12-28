@@ -536,18 +536,17 @@ static void WriteCountLine( mapPage_t *page )
     }
 }
 
-static void WriteLine( mapPage_t *page )
+static int WriteItems( mapPage_t *page, int x, int gap )
 {
-    int by = page->by, y = MapPage_LineTop( page ), x = 8 * by;
+    int y = MapPage_LineTop( page );
 
-    MapPage_Line( page );
     x = MapPage_Button( page, x, y, SYMBOL_L1 );
     x = MapPage_Button( page, x, y, SYMBOL_R1 );
-    x = MapPage_Write( page, x, y, PortWord( "Zoom" ) ) + 6 * by;
+    x = MapPage_Write( page, x, y, PortWord( "Zoom" ) ) + gap;
     x = MapPage_Button( page, x, y, SYMBOL_TRIANGLE );
-    x = MapPage_Write( page, x, y, PortWord( "Party" ) ) + 6 * by;
-    x = MapLegend_Button( page, x, y ) + 6 * by;
-    MapPage_CloseButton( page, x, y );
+    x = MapPage_Write( page, x, y, PortWord( "Party" ) ) + gap;
+    x = MapLegend_Button( page, x, y ) + gap;
+    return MapPage_CloseButton( page, x, y );
 }
 
 /* ===== On the second screen (lower.c) ===== */
@@ -634,7 +633,8 @@ static void Update( const mapView_t *view, mapPage_t *page, int isNew, int isCou
     shown = to;
     isWaiting = IsReading();
     Draw( view, &to, page->by );
-    WriteLine( page );
+    MapPage_Line( page );
+    MapPage_Items( page, WriteItems, 6 );
     if ( HasCountLine() ) {
         WriteCountLine( page );
     }

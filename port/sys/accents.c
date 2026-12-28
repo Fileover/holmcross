@@ -4,6 +4,9 @@
 // The texts use some of those all the same: the Spanish game shows a box for the capital A, I and U with an accent. So the port makes such a letter: the plain letter from
 // the disc's own font, and over it the accent of one that has it there. Nothing of a font is in here, only which letter is made of which.
 //
+// Two others are only a letter's number in another set, or a sign that looks like the one meant: the Italian maps have an o with an accent by its number in Latin 1, and one
+// German text has a lone accent for an apostrophe. Those get the picture of that letter.
+//
 // An accent takes the two highest rows. A capital has no room for that, so it loses a row, as those do that the disc has: the first of two that are alike.
 #include <string.h>
 #include "accents.h"
@@ -23,6 +26,7 @@ static const struct {
     { 0xB6, 'A', 0x88, 'e' }, { 0xD2, 'E', 0x88, 'e' }, { 0xD7, 'I', 0x88, 'e' }, { 0xE2, 'O', 0x88, 'e' }, { 0xEA, 'U', 0x88, 'e' },
     { 0xD3, 'E', 0x8E, 'A' }, { 0xD8, 'I', 0x8E, 'A' },
     { 0xC6, 'a', 0xA4, 'n' }, { 0xE4, 'o', 0xA4, 'n' }, { 0xC7, 'A', 0xA5, 'N' }, { 0xE5, 'O', 0xA5, 'N' },
+    { 0xF2, 0x95, 0x95, 0x95 }, { 0xEF, '\'', '\'', '\'' },              // the same letter
 };
 
 #define COMPOSED    (int)( sizeof( composed ) / sizeof( *composed ) )
@@ -97,9 +101,13 @@ static int AccentRows( const letter_t with, const letter_t without )
 
 static void Compose( const letter_t *all, int number, letter_t to )
 {
-    int accent = AccentRows( all[composed[number].with], all[composed[number].without] ), first, last, y;
+    int accent, first, last, y;
 
     memcpy( to, all[composed[number].base], sizeof( letter_t ) );
+    if ( composed[number].with == composed[number].base ) {
+        return;
+    }
+    accent = AccentRows( all[composed[number].with], all[composed[number].without] );
     for ( first = FirstRow( to ); first < accent; first++ ) {
         int best = first, least = COLUMNS + 1;
 

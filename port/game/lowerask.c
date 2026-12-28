@@ -472,12 +472,13 @@ typedef struct {
     s32     size, length;
     s32     starts[TEXT_LINES];                 // of the lines that are in the box
     s32     lines;
+    s32     keeps;                              // every blank stays: the text has columns
 } plain_t;
 
 static void PutLetter( plain_t *of, s32 letter )
 {
     letter = letter == '~' ? '^' : letter == '^' ? '~' : letter;
-    if ( letter == ' ' && ( of->length == 0 || of->to[of->length - 1] == ' ' ) ) {
+    if ( letter == ' ' && !of->keeps && ( of->length == 0 || of->to[of->length - 1] == ' ' ) ) {
         return;                                 // the lines are broken anew
     }
     if ( of->length < of->size - 1 ) {
@@ -581,7 +582,7 @@ static const char *PutCode( plain_t *of, const char *text, s32 most )
 
 // A text as plain letters: the lines of it that are in a box of so many at its end. The game marks where somebody begins to speak with '@', and with '*' what nobody says;
 // for the two brackets see LowerList_CopyHelp.
-void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
+static void CopyText( char *to, s32 size, const char *text, s32 most, s32 keeps )
 {
     static char all[LOWER_TEXT * 4], shown[LOWER_TEXT * 16];
     STATE_OUT( "used within one call", all, shown );
@@ -599,6 +600,7 @@ void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
     }
     most = most < 1 ? 1 : most > TEXT_LINES ? TEXT_LINES : most;
     of.lines = 1;
+    of.keeps = keeps;
     while ( *text && *text != 23 && *text != 26 && *text != 27 ) {
         if ( of.length > (s32)sizeof( all ) - LOWER_TEXT ) {            // a long talk: only its end counts
             s32 from = of.starts[0], i;
@@ -628,6 +630,11 @@ void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
     snprintf( to, size, "%s", &all[of.starts[0]] );
 }
 
+void LowerAsk_CopyText( char *to, s32 size, const char *text, s32 most )
+{
+    CopyText( to, size, text, most, 0 );
+}
+
 static void PutSaid( char *to, s32 size )
 {
     const menuTextBox_t *box = Screen() == 0 && (u32)fldMap.textBox >= 0x80010000 ? fldMap.textBox : &textBox;
@@ -635,21 +642,20 @@ static void PutSaid( char *to, s32 size )
     LowerAsk_CopyText( to, size, lowerSaid, box->lineCount );
 }
 
-// So many letters of a text that has several words behind each other: the game draws it once and then shows pieces of that.
+// So many letters of a text that has several words behind each other: the game draws it once and then shows pieces of that. The columns are the same on every disc,
+// but only the American words fill nearly all of them: elsewhere there are blanks before a word, behind it, and more than one in the middle.
 static void PutPiece( char to[LOWER_NAME], s32 text, s32 at, s32 length )
 {
     char    all[96];
-    s32     end;
+    s32     i, count = 0;
 
-    LowerAsk_CopyText( all, sizeof( all ), scriptBlock.texts[text], 1 );
-    to[0] = 0;
-    if ( at < (s32)strlen( all ) ) {
-        strncpy( to, &all[at], length );
-        to[length] = 0;
+    CopyText( all, sizeof( all ), scriptBlock.texts[text], 1, 1 );
+    for ( i = (s32)strlen( all ) > at ? at : (s32)strlen( all ); all[i] && i < at + length && count < LOWER_NAME - 1; i++ ) {
+        if ( all[i] != ' ' || ( count > 0 && to[count - 1] != ' ' ) ) {
+            to[count++] = all[i];
+        }
     }
-    for ( end = strlen( to ); end > 0 && to[end - 1] == ' '; end-- ) {
-        to[end - 1] = 0;
-    }
+    to[count - ( count > 0 && to[count - 1] == ' ' )] = 0;
 }
 
 static const char *Tight( const char *text )
@@ -884,7 +890,7 @@ static void PutGuild( lowerAsk_t *to )
         return;
     }
     if ( shopMode == GUILD_TYPE ) {
-        PutPiece( to->title, GUILDTEXT_BIND, 11, 10 );
+        PutPiece( to->title, GUILDTEXT_BIND, 32, 10 );
         PutPieces( to, GUILDTEXT_BIND, types );
         to->answers[0].icon = LowerList_Icon( 0x106, 1 );
         to->answers[1].icon = LowerList_Icon( 0x107, 11 );

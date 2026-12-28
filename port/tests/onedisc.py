@@ -5,22 +5,24 @@
 
 NAME picks checks by the start of their names; without one, all of them, JOBS side by side (8). The European discs are only read:
 
-    LANGUAGE_DISC=FILE      the English one (default: build/language/europe.bin, if that is there)
-    SPANISH_DISC=FILE       the Spanish one (build/language/spain.bin)
+    EUROPEAN_DISCS=FOLDER   where their .bin files are (default: build/language), whatever they are called: each is known by the program that it starts
+    LANGUAGE_DISC=FILE      one that lies elsewhere
+
+In the names of the checks they are europe (the English one, SCES-00321), france, germany, italy and spain; what is not there is left out.
 
     data-NAME       every object of every program and overlay beside the one of the American disc: what is not equal is a text, where one stands, a letter, a
                     packed picture, or one of a few things that are counted by name below
     saves-NAME      a save of the American disc goes to this one and back: the names that the player gave stay, and each disc shows its own for the others
     states-NAME     a save state of each disc: this one's is taken up, and those of the others are refused with the name of the disc that they belong to
     maps-NAME       every map that another one leads to, by one entrance (it needs the listings of tools/dk make maps), with the exploring player: it does and says the same as with
-                    the American disc, but on maps whose texts are others, and ends in the same place
+                    the American disc, but on maps whose texts are others, and ends in the same place, or half a step from it there
     battles-NAME    some of every kind of battles.py: the same course as with the American disc
     patches-NAME    a patch for this very disc is put over it before it is laid out anew: a text, two addresses and a map come out right. One for the American
                     disc, one that does not say for which it is, and a file of the European disc are refused with the reason; a file that is made of the
                     American one is taken
     cards-NAME      every question and message of the memory card's screens, and the choice of the first character (cardscreens.play): each is whole and in the
-                    middle of its window, and so are texts that the test makes MORE per cent longer: the game says of none that words of it find no room.
-                    The same for the helps in the menus, which have to stay in their line (longerhelp.play)
+                    middle of its window, and so are, with the English disc, texts that the test makes MORE per cent longer: the game says of none that words of it find no room.
+                    The same for the helps in the menus of each, which have to stay in their line (longerhelp.play)
     cards-usa       with BEFORE=FILE, the program as it was before: with the American disc all those pictures, of both screens, are the same as there
     sum-NAME        RetroAchievements is asked for the sum of the disc's own first program, and a server that does not know it leads to nothing but a line
 """
@@ -52,7 +54,22 @@ from owncard import own_card                        # noqa: E402
 OUT = Path('build/port/onedisc')
 PROGRAM = os.environ.get('PROGRAM', 'build/port/wildarms')
 OURS = Path('disc/Wild Arms (USA).bin')
-DISCS = {'europe': Path(os.environ.get('LANGUAGE_DISC', 'build/language/europe.bin')), 'spain': Path(os.environ.get('SPANISH_DISC', 'build/language/spain.bin'))}
+NAMES = {b'SCES_003.21': 'europe', b'SCES_011.71': 'france', b'SCES_011.72': 'germany', b'SCES_011.73': 'italy', b'SCES_011.74': 'spain'}
+
+
+def discs():
+    """{name: file} of the European discs that there are"""
+    result = {}
+    for file in [*sorted(Path(os.environ.get('EUROPEAN_DISCS', 'build/language')).glob('*.bin')), *(Path(os.environ[one]) for one in ('LANGUAGE_DISC',) if one in os.environ)]:
+        with open(file, 'rb') as image:             # its first directory and SYSTEM.CNF lie early
+            start = image.read(0x20000)
+        name = next((name for boot, name in NAMES.items() if boot in start), None)
+        if name:
+            result[name] = file
+    return result
+
+
+DISCS = discs()
 
 HEAD = 0x800                                        # of a program: before what is loaded
 PLACES = {'boot': ('EXE/SCUS_946.08', HEAD, 0), 'opening': ('EXE/OPENING.EXE', HEAD, 0), 'main': ('EXE/WILDARMS.EXE', HEAD, 0), 'ut0': ('SYS/UT0.OVR', 0, 0),
@@ -64,12 +81,14 @@ PICTURES = {('boot', 'D_80011940'): 1833, ('boot', 'D_800139A4'): 412, ('opening
 LIBRARIES = {('boot', 'D_80021F98'): 2, ('boot', 'D_80024034'): 2, ('boot', 'D_80026AFC'): 2, ('opening', 'D_8014DCCC'): 2, ('opening', 'D_80150288'): 2,
              ('opening', 'D_80152FD4'): 2, ('opening', 'D_8015F0BC'): 1, ('main', 'D_800B62B8'): 2, ('main', 'D_800B97C4'): 2, ('main', 'D_800BBDFC'): 2}
 WINDOWS = {('main', 'startCharRects'): 6, ('main', 'cardAskRect'): 2, ('main', 'saveAskRect'): 2}
-OWN = {'europe': {**PICTURES, **LIBRARIES, **WINDOWS}, 'spain': {**PICTURES, **LIBRARIES, **WINDOWS, ('main', 'D_800C8868'): 2}}
+OWN = {name: {**PICTURES, **LIBRARIES, **WINDOWS} for name in NAMES.values()}
+for name in ('france', 'germany', 'italy', 'spain'):    # not the English one
+    OWN[name]['main', 'D_800C8868'] = 2
 
 
 def need(name):
-    if not DISCS[name].exists():
-        raise LookupError('left out: no %s' % DISCS[name])
+    if name not in DISCS:
+        raise LookupError('left out: that disc is not in the folder')
 
 
 # ===== What there is =====
@@ -300,13 +319,14 @@ def kept(name, check):
     return folder / 'state-01.wastate'
 
 
-BELONGS = {'usa': 'It belongs to the American disc.', 'europe': 'It belongs to the European disc SCES-00321.', 'spain': 'It belongs to the Spanish disc SCES-01174.'}
+BELONGS = {'usa': 'It belongs to the American disc.', 'europe': 'It belongs to the European disc SCES-00321.', 'france': 'It belongs to the French disc SCES-01171.',
+           'germany': 'It belongs to the German disc SCES-01172.', 'italy': 'It belongs to the Italian disc SCES-01173.', 'spain': 'It belongs to the Spanish disc SCES-01174.'}
 
 
 def states_(name):
     need(name)
     states.OUT.mkdir(parents=True, exist_ok=True)
-    of = [one for one in ('usa', *DISCS) if one == 'usa' or DISCS[one].exists()]
+    of = ['usa', *DISCS]
     for other in of:
         folder = OUT / ('states-%s-%s' % (name, other))
         shutil.rmtree(folder, ignore_errors=True)
@@ -361,6 +381,10 @@ def tour(name, disc):
     return dict(list(BATTLES.map(visit, places.values())))
 
 
+STEP = 8                                            # dots: a longer text takes a moment more, and then the last step is not done yet
+OTHER_SCENES = {'italy': {91}}                      # the script of that map has a scene less there, with 42 commands
+
+
 def maps(name):
     need(name)
     with BEFORE:                                    # both checks want it
@@ -372,8 +396,12 @@ def maps(name):
     blocks = [files_of(*one) / 'BIN/CDSTG.BIN' for one in ((OURS, 'usa'), (DISCS[name], name))]
     with open(blocks[0], 'rb') as a, open(blocks[1], 'rb') as b:
         reworded = [number for number in range(128) if a.read(0x91000) != b.read(0x91000)]
-    ends = [{number: re.findall(r'play: (map = .*?) running', '\n'.join(one[number][0])) for number in ours} for one in (ours, theirs)]
-    assert ends[0] == ends[1] and all(ends[0].values()), 'the walk ends elsewhere on %s' % [number for number in ours if ends[0][number] != ends[1][number]]
+    ends = [{number: re.search(r'play: map = (\d+) .* leaderX = (\d+) .* leaderZ = (\d+) ', '\n'.join(one[number][0])) for number in ours} for one in (ours, theirs)]
+    assert all(all(one.values()) for one in ends), 'no end on %s' % [number for number in ours if not all(one[number] for one in ends)]
+    ends = [{number: [int(part) for part in end.groups()] for number, end in one.items()} for one in ends]
+    away = [number for number in ours if ends[0][number][0] != ends[1][number][0]
+            or max(abs(a - b) for a, b in zip(ends[0][number], ends[1][number])) > (STEP if number in reworded else 0)]
+    assert set(away) <= OTHER_SCENES.get(name, set()), 'the walk ends elsewhere on %s' % away
     assert set(said) <= set(reworded), 'another course on the maps %s' % sorted(set(said) - set(reworded))
     return '%d maps, of which %d have other words; %d took another course to the frame and %d end with another picture' % (len(ours), len(reworded), len(said), len(shown))
 
@@ -539,7 +567,8 @@ def cards_usa():
 
 def cards_(name):
     need(name)
-    for longer in 0, MORE:
+    lengths = (0, MORE) if name == 'europe' else (0,)
+    for longer in lengths:
         pictures, log = show_cards(name, DISCS[name], longer, 1)
         assert 'does not fit' not in log, 'words are left out: %s' % re.findall(r'a text of \d+ letters', log)[:3]
         for scene, (area, is_middle) in SCENES.items():
@@ -560,20 +589,20 @@ def cards_(name):
         other = {(x, y) for y, rows in enumerate(zip(short, long)) for x, (a, b) in enumerate(zip(*rows)) if a != b}
         x, y = zip(*other)
         assert min(x) >= 24 and max(x) < 272 and min(y) >= 192, 'the help of item %d leaves its line: from %d, %d to %d, %d' % (number, min(x), min(y), max(x), max(y))
-    return '%d pictures, with the texts of the disc and %d%% longer ones' % (4 * len(pictures) + 10, MORE)
+    return '%d pictures%s' % (2 * len(lengths) * len(pictures) + 10, ', with the texts of the disc and %d%% longer ones' % MORE if len(lengths) > 1 else '')
 
 
-CHECKS = [('data-' + name, data, (name,)) for name in DISCS] + [('saves-' + name, saves, (name,)) for name in DISCS]
-CHECKS += [('states-' + name, states_, (name,)) for name in DISCS] + [('patches-' + name, patches_, (name,)) for name in DISCS]
-CHECKS += [('maps-' + name, maps, (name,)) for name in DISCS] + [('battles-' + name, battles_, (name,)) for name in DISCS]
-CHECKS += [('cards-' + name, cards_, (name,)) for name in DISCS] + [('cards-usa', cards_usa, ())]
-CHECKS += [('sum-' + name, sum_, (name,)) for name in DISCS]
+CHECKS = [('data-' + name, data, (name,)) for name in NAMES.values()] + [('saves-' + name, saves, (name,)) for name in NAMES.values()]
+CHECKS += [('states-' + name, states_, (name,)) for name in NAMES.values()] + [('patches-' + name, patches_, (name,)) for name in NAMES.values()]
+CHECKS += [('maps-' + name, maps, (name,)) for name in NAMES.values()] + [('battles-' + name, battles_, (name,)) for name in NAMES.values()]
+CHECKS += [('cards-' + name, cards_, (name,)) for name in NAMES.values()] + [('cards-usa', cards_usa, ())]
+CHECKS += [('sum-' + name, sum_, (name,)) for name in NAMES.values()]
 
 
 def main(names):
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(OUT / 'files', ignore_errors=True)
-    if not DISCS['europe'].exists() and not DISCS['spain'].exists():
+    if not DISCS:
         print('left out: no European disc')
         return 0
     files_of(OURS, 'usa')

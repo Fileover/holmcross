@@ -61,11 +61,11 @@ int MapPage_Button( mapPage_t *page, int x, int y, int symbol )
     return number ? x + SetMenu_WriteButton( page->dots, page->w, page->h, x, y, page->by, number ) + 3 * page->by : x;
 }
 
-void MapPage_CloseButton( mapPage_t *page, int x, int y )
+int MapPage_CloseButton( mapPage_t *page, int x, int y )
 {
     const char  *word = PortWord( "Close" );
     unsigned    uses = Actions_Buttons( page->uses );
-    int         number = BUTTON_SELECT & uses ? Actions_Number( SYMBOL_CIRCLE ) : NUMBER_SELECT, i;
+    int         number = BUTTON_SELECT & uses ? Actions_Number( SYMBOL_CIRCLE ) : NUMBER_SELECT, i, end;
 
     for ( i = 1; i >= 0; i-- ) {
         if ( Input_ButtonOf( mapButtons[i] ) & ~uses ) {
@@ -73,9 +73,24 @@ void MapPage_CloseButton( mapPage_t *page, int x, int y )
         }
     }
     x += SetMenu_WriteButton( page->dots, page->w, page->h, x, y, page->by, number ) + 3 * page->by;
-    if ( x + (int)strlen( word ) * MENU_LETTER_STEP * page->by <= page->w ) {      // with wide pictures before it there may be no room for it
+    end = x + (int)strlen( word ) * MENU_LETTER_STEP * page->by;
+    if ( end <= page->w ) {                     // with wide pictures before it there may be no room for it
         MapPage_Write( page, x, y, word );
     }
+    return end;
+}
+
+void MapPage_Items( mapPage_t *page, mapItems_t *items, int gap )
+{
+    mapPage_t   nowhere = *page;                // nothing is inside of it: only to see how long the line gets
+    int         by = page->by, left = 8;
+
+    nowhere.w = 0;
+    while ( items( &nowhere, left * by, gap * by ) > page->w - 2 * by && ( gap > 2 || left > 2 ) ) {
+        gap -= gap > 2;
+        left -= left > 2;
+    }
+    items( page, left * by, gap * by );
 }
 
 int MapPage_LineTop( const mapPage_t *page )

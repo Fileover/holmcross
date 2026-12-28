@@ -449,21 +449,28 @@ static void ListContents( char *text, int most )
     }
 }
 
-static void WriteLines( mapPage_t *page )
+static int WriteItems( mapPage_t *page, int x, int gap )
 {
-    char    text[CONTENTS_MOST];
-    int     by = page->by, y = MapPage_LineTop( page ), x = 8 * by, letters = ( page->w / by - 16 ) / MENU_LETTER_STEP;
+    int y = MapPage_LineTop( page );
 
-    MapPage_Line( page );
     x = MapPage_Button( page, x, y, SYMBOL_TRIANGLE );
-    x = MapPage_Write( page, x, y, PortWord( "Room" ) ) + 6 * by;                       // the chosen one
+    x = MapPage_Write( page, x, y, PortWord( "Room" ) ) + gap;                          // the chosen one
     if ( sizeCount > 1 ) {
         x = MapPage_Button( page, x, y, SYMBOL_L1 );
         x = MapPage_Button( page, x, y, SYMBOL_R1 );
-        x = MapPage_Write( page, x, y, PortWord( "Zoom" ) ) + 6 * by;
+        x = MapPage_Write( page, x, y, PortWord( "Zoom" ) ) + gap;
     }
-    x = MapLegend_Button( page, x, y ) + 6 * by;
-    MapPage_CloseButton( page, x, y );
+    x = MapLegend_Button( page, x, y ) + gap;
+    return MapPage_CloseButton( page, x, y );
+}
+
+static void WriteLines( mapPage_t *page )
+{
+    char    text[CONTENTS_MOST];
+    int     by = page->by, y = MapPage_LineTop( page ), letters = ( page->w / by - 16 ) / MENU_LETTER_STEP;
+
+    MapPage_Line( page );
+    MapPage_Items( page, WriteItems, 6 );
     if ( mapContents ) {
         ListContents( text, letters < CONTENTS_MOST ? letters : CONTENTS_MOST - 1 );
         MapPage_Write( page, 8 * by, y - PAGE_LINE * by, text );
