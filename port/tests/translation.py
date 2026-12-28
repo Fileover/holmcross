@@ -40,6 +40,7 @@ import mods                                         # noqa: E402
 import music                                        # noqa: E402
 import patches                                      # noqa: E402
 import settings                                     # noqa: E402
+import shoppages                                    # noqa: E402
 import words                                        # noqa: E402
 from deck import PROGRAM                            # noqa: E402
 
@@ -426,7 +427,7 @@ def below():
     """pictures only: the pages of the second screen with the made disc"""
     lower.OUT = OUT
     jobs = [('below-' + play, 'port/tests/shoppages/%s.play' % play) for play in ('buy', 'inn', 'smith', 'guild')] + [('below-lists', 'port/tests/lower/lists.play'), ('below-battle', 'port/tests/lower/battle.play')]
-    more = dict(fingers=0, analyzed=1, **lower.FOUR)
+    more = dict(fingers=0, analyzed=1, **shoppages.SCRIPTS, **lower.FOUR)
     list(words.POOL.map(lambda job: lower.run(*job, '--second=640x480', '--second-screen', *WITH['foreign'], keep=True, **more), jobs))
     shots = sorted(OUT.glob('below-*-lower.png'))
     compare.sheet(OUT / 'sheet-below.png', 5, *shots[::len(shots) // 30 + 1])

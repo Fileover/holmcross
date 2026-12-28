@@ -67,7 +67,7 @@ def check(disc, *options, program=(PROGRAM,), code=0):
 
 def built(name, *options):
     OUT.mkdir(parents=True, exist_ok=True)
-    source = ['port/tests/language_%s.c' % name] + (['port/sys/language.c'] if name == 'test' else [])
+    source = ['port/tests/language_%s.c' % name] + (['port/sys/language.c', 'port/sys/anydisc.c'] if name == 'test' else [])
     to = OUT / (name + ('-guarded' if options else ''))
     subprocess.run(['gcc', '-m32', '-std=gnu11', '-D_FILE_OFFSET_BITS=64', '-O2', '-Wall', '-fwrapv', '-ffunction-sections', '-Wl,--gc-sections', *options, '-o', to,
                     *source, *READERS], check=True)

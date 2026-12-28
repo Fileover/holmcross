@@ -106,14 +106,16 @@ def layout():
     return result
 
 
+UNPACKING = threading.Lock()
+
+
 def files_of(disc, name):
     """the files of a disc as the port sees them"""
     to = OUT / 'files' / name
-    if not (to / 'done').exists():
-        shutil.rmtree(to, ignore_errors=True)
-        to.mkdir(parents=True)
-        subprocess.run(['timeout', '100', PROGRAM, '--disc=%s' % disc, '--card1=none', '--disc-files=%s' % to], check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        (to / 'done').touch()
+    with UNPACKING:                                 # several checks want them
+        if not to.exists():
+            to.mkdir(parents=True)
+            subprocess.run(['timeout', '100', PROGRAM, '--disc=%s' % disc, '--card1=none', '--disc-files=%s' % to], check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     return to
 
 
