@@ -9,6 +9,17 @@ original was.
 **There is no file of the game in these downloads.** No pictures, no music, no maps, no story. You need your own disc. What you load is Holmcross Setup, or on Android the app: it has the
 source and a compiler, and builds the program on your own device, in a few minutes. It uses no network for that.
 
+## New in 1.0.1
+
+- **European discs.** The game plays from your own European disc, in its language: English, French, German, Italian or Spanish. That one disc is enough. The port's menus are in that language too, and Setup and the Android app are in that of your system.
+  All five have been tested, but nobody has played one from beginning to end yet, and the translations of the port's own menus were not made by native speakers. Corrections are welcome.
+- **CRT filter** (Settings, Screen): scanlines, or a whole television with its colours and glow, and a curved screen if you like.
+- **Fast forward and Battle Speed** each have a choice between a button that you press once and one that you hold down.
+- **Opening film without its own black bars** (Settings, Screen), as large as fits on your screen.
+- **A freeze in a shop**, reported by a player at 4x speed: we have not found its cause yet. The game now helps on a text box that never opens, and keeps a file `log-standstill.txt` that says where it stood still. If it happens to you, please send us that file.
+
+Your saves, save states and settings of 1.0.0 stay as they are.
+
 ## What you need
 
 - The image of your own disc of Wild Arms, as a `.bin` file of about 637 MB, such as `Wild Arms (USA).bin`. The **American release**, or a **European one**, which is then played in its own language: English, French, German, Italian or Spanish. `.chd` and `.iso` files do not work, nor does the Japanese release.

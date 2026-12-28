@@ -27,6 +27,7 @@
 #include "disc.h"
 #include "mods.h"
 #include "net.h"
+#include "places.h"
 #include "rc_client.h"
 #include "rc_consoles.h"
 #include "rc_hash.h"
@@ -214,7 +215,7 @@ void Achieve_Letters( char *to, int size, const char *text )
 /* ===== The library ===== */
 
 #define SERVER              "https://retroachievements.org"
-#define PROGRAM_NAME        "Holmcross/1.0.0"           // they know a program by it: letters and digits, a stroke, a number (port/README.md)
+#define PROGRAM_NAME        "Holmcross/" GAME_VERSION    // they know a program by it: letters and digits, a stroke, a number (port/README.md)
 #define SYSTEM_NAME         ( Port_OnMac() ? "macOS" : Port_OnWindows() ? "Windows" : Port_OnAndroid() ? "Android" : "Linux" )
 
 #define TRY_FIRST           5000                // milliseconds until the server is asked again
