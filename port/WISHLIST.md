@@ -354,7 +354,15 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
 
 **A CRT filter** (user, 2026-12-27). Done: "CRT filter" (off, scanlines, television) and "Curved screen" on the page "Screen", both off by default; see `README.md`, "As on an old television".
 
-**Other languages** (user, 2026-12-27): French, German, Italian and Spanish, from the player's own European disc. Being looked into: `reports/eu-port.md`. Other forms of the American disc (CHD) are not wanted.
+**Other languages** (user, 2026-12-27; also GitHub #2): French, German, Italian and Spanish. Players need one disc, their own European one (decided by the user, 2026-12-28).
+- Done: the whole game from the Spanish or the English European disc alone; see `README.md`, "A European disc alone". The box in place of three Spanish capitals is repaired by default.
+- Being made: the texts on the screens of the memory card, which are cut off; then the port's own menus, settings and messages in the four languages. After that Setup's and the Android app's own words.
+- Then the French, German and Italian discs, as soon as they are here.
+- Other forms of an image (CHD) are not wanted.
+
+**Settings for the opening film** (GitHub #1, marked by the user, 2026-12-28). To find out first: which films have black bars of their own in the picture (the opening has, it is said), and where exactly the picture begins.
+- Fill the screen: on a wide screen the bars of the film's own are cut off and the picture is drawn as large as it goes, without cutting anything of the picture itself. Off by default. What is drawn over a film, as a sign or a message, stays whole.
+- The logo of the Japanese title screen in place of the American one. That picture is only on the Japanese disc, so it would have to come from the player's own one, as the music of Wild Arms 2 does; it cannot come with the port.
 
 **The music of Alter Code: F** (user, 2026-12-25; the last of the list). The music of the remake for the PlayStation 2 in place of the original's. Built in, or a mod? Proposed: both halves where they belong.
 - *The port* has learned one general thing: **done** (2026-12-26). A mod may bring a sound file for a piece of music, by its name (`README.md`, "Music of your own"). It serves every other arrangement as well, and nothing of it is about this game or
