@@ -233,8 +233,19 @@ static int LetterOf( char letter )
     return (unsigned char)letter < 0x80 || !translationOn ? letter & 0x7F : (unsigned char)letter;
 }
 
+// A bracket of the letters that the program itself has: 15 the stroke, 14 its shadow, as in the picture of the letters.
+static int BracketDot( const unsigned char *rows, int x, int y )
+{
+    return rows[y] >> ( 7 - x ) & 1 ? 15 : x && y && rows[y - 1] >> ( 8 - x ) & 1 ? 14 : 0;
+}
+
+// The picture of the American disc has the brackets round a name at '^' and '~'. That of a European disc has no such picture there, but its program has the letters,
+// the other way round (LowerList_CopyHelp).
 static int LetterDot( int c, int x, int y )
 {
+    if ( ( c == '^' || c == '~' ) && translationOn == TRANSLATION_OWN ) {
+        return BracketDot( Translation_Letter( c == '^' ? '~' : '^' ), x, y );
+    }
     return c < 0x80 ? font[c / 32 * 16 + y][c % 32 * 8 + x] : Translation_Dot( c, x, y );
 }
 
