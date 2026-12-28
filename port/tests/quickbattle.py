@@ -394,11 +394,12 @@ def steal():
 def others(views, half, places):
     """the words that differ between memories of two programs, the first half of them of the one: (all, those that are the same in each program).
     Places of the program itself are others at each start and in each program: jumps where a function of the libraries begins, its own code,
-    on the stack, that stack, and its memory (from 0x400000 on)"""
+    on the stack, that stack, and its memory (from 0x400000 on). The fourth word of a VECTOR, which nobody sets, is what the stack had there:
+    such a place, or 0"""
     differ = [at for at, word in enumerate(views[0]) if any(view[at] != word for view in views)]
     steady = [at for at in differ if len({view[at] for view in views[:half]}) == 1 and len({view[at] for view in views[half:]}) == 1]
     steady = [at for at in steady if at * 4 >= CODE_END or owner(places, at * 4)[1]]
-    return differ, [at for at in steady if not all(0x400000 < view[at] & 0xFFFFFF < 0x600000 or 0x400000 < view[at] < 0x4000000
+    return differ, [at for at in steady if not all(view[at] == 0 or 0x400000 < view[at] & 0xFFFFFF < 0x600000 or 0x400000 < view[at] < 0x4000000
                                                    or (view[at] & 0xFF == 0xB8 and 0x400000 < view[at] >> 8 < 0x600000)
                                                    for view in views)]              # B8: the first byte of such a jump
 
