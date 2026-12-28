@@ -52,9 +52,7 @@ unsigned BattleSpeed_Look( unsigned held )
     if ( Press_Counts( &press, held, isHold ? 0 : own ) ) {
         BattleSpeed_Next();
     }
-    if ( forwardMode == SPEED_HOLD ) {
-        press.before |= Forward_Held();                 // fast forward has kept it from here: no new press when a battle begins
-    }
+    press.before |= Forward_Held();                     // fast forward has kept it from here: no new press when a battle begins
     return held & ~own;
 }
 

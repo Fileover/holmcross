@@ -1875,7 +1875,7 @@ The game runs 2, 3 or 4 times as fast, and the music plays on as it was. Off by 
   neither counts until both are free. A button that is still down after that menu, a page of the map or a loaded save state has to be pressed anew. A window that loses the keyboard, or a controller that is gone, lets everything go.
 
 "Battle Speed mode" says the same for battles, and the two can differ. A button that is down when a battle begins or ends goes on in the way of the other mode if that is "Hold"; it is no press for "Toggle".
-(One exception from before: with both on "Toggle" a key or button that is down when a battle begins, sticks aside, goes to the next speed there.) What was switched on by "Toggle" rests in a battle and comes back, however the battle was played.
+What was switched on by "Toggle" rests in a battle and comes back, however the battle was played.
 "Hold" never takes over what "Toggle" had switched on: neither when the mode is changed, nor from a save state. `forward.py hold modes hold_pad desk_hold` and `battlespeed.py hold borders` check all this.
 
 **Not in battles** (user, 2026-12-25): "The speed of battles" is for that, and the same button changes it. What was switched on is on again after the battle.

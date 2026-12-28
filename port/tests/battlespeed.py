@@ -279,10 +279,9 @@ def borders():
     """the key and the stick, down from the field to the field and from the battle to the field"""
     says = dict((said, int(frame)) for frame, said in re.findall(r'\[ *(\d+)\] port play: (\w+)$', run('borders', PLAYS + 'border.play'), re.M))
     whole, late = ('--press=%d:%%s*%d' % (at, says['later'] - at) for at in (says['field'] + 20, says['fight'] + 10))
-    # with both on "Toggle" a key counts again when the battle begins, as in every version so far
     # (field, fight, what follows after the battle, when the button is up): what fast forward goes at, and the battle
     want = {('hold', 'hold', 'tab', whole): (2, 3, 2, 1), ('hold', 'toggle', 'tab', whole): (2, 3, 2, 1),
-            ('toggle', 'hold', 'tab', whole): (2, 3, 2, 2), ('toggle', 'toggle', 'tab', whole): (2, 4, 2, 2),
+            ('toggle', 'hold', 'tab', whole): (2, 3, 2, 2), ('toggle', 'toggle', 'tab', whole): (2, 3, 2, 2),
             ('hold', 'hold', 'r3', whole): (2, 3, 2, 1), ('hold', 'toggle', 'r3', whole): (2, 3, 2, 1),
             ('toggle', 'hold', 'r3', whole): (1, 3, 1, 1), ('toggle', 'toggle', 'r3', whole): (1, 3, 1, 1),
             ('hold', 'hold', 'r3', late): (1, 3, 2, 1), ('toggle', 'hold', 'tab', late): (1, 3, 1, 1), ('hold', 'toggle', 'tab', late): (1, 4, 2, 1)}
@@ -295,10 +294,10 @@ def borders():
         found = forward.parts_of(log)
         seen = 1 + (2 in found['field']), max(found['fight']), found['after'][0], found['later'][-1]
         assert seen == speeds_, '%s: %s and not %s: %s' % (title, seen, speeds_, found)
-        assert log.count('battle speed: ') == (fight == 'toggle' and (press == late or (field, button_) == ('toggle', 'tab'))), title + ': the setting'
+        assert log.count('battle speed: ') == (fight == 'toggle' and press == late), title + ': the setting'
 
     list(POOL.map(one, want.items()))
-    return 'a button that is down goes on in the way of the other mode, and is no press for "Toggle" (but the key, with both on it, as ever); %d ways' % len(want)
+    return 'a button that is down goes on in the way of the other mode, and is no press for "Toggle"; %d ways' % len(want)
 
 
 def rows():

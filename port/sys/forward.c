@@ -14,8 +14,7 @@
 //
 // In a battle it rests: "Battle Speed" is for that (battlespeed.c), and the same buttons change that one there, in the way of a mode of its
 // own. After the battle it is on again if it was before (decided by the user). A button that is down when a battle begins or ends goes on in
-// the way of the other mode if that is "Hold", and is no press for it if that is "Toggle". (With both on "Toggle" a key does count again when a
-// battle begins, as it always has.)
+// the way of the other mode if that is "Hold", and is no press for it if that is "Toggle".
 //
 // Only WILDARMS.EXE goes faster, the game itself. The films, the title that waits for the end of its music, the logos and the
 // demonstration keep their own time (Program_IsPlayed).
