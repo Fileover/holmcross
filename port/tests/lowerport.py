@@ -89,7 +89,7 @@ def pages():
 
 
 GROUPS = {'SCREEN': 3, 'SECOND': 4, 'SOUND': 5, 'CONTROLLER': 6, 'MAP': 7, 'SETTINGS': 8}
-AWAY = 'secondscreen', 'mainmenu'                   # with these the page itself goes; see "leaving"
+AWAY = 'secondscreen', 'mainmenu', 'language'       # with the first two the page itself goes; see "leaving". A language is there only with its disc: translation.py
 
 
 def table():
