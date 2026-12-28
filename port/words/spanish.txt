@@ -1,0 +1,2725 @@
+# Spanish. How this file works: README.md beside it. Style: infinitives for what a button does ("Cargar"), "tú" where somebody is spoken to; ¿ and ¡ where they belong.
+# Glossary, so that one thing has one word:
+#   achievement     logro                   item            artículo (disc); lying about: objeto
+#   battle          lucha (disc)            mod             mod, el
+#   bullets         balas (disc)            party           grupo (disc)
+#   button          botón                   picture, image  imagen
+#   controller      mando (disc)            port            port, el
+#   disc, image     disco, imagen del disco quick save      guardado rápido
+#   enemy           enemigo (disc)          random battles  luchas
+#   fast forward    avance rápido           save of a card  partida
+#   Fast Draw       Saque Rápido (disc)     save state      estado guardado, estado
+#   Force           Fuerza (disc)           settings        ajustes
+#   Magic Guild     Gremio Mágico (disc)    skill           arte (disc)
+#   memory card     tarjeta de memoria      speed           velocidad
+#                   (disc)                  weakness        debilidad (disc)
+# Stay as they are: Holmcross, RetroAchievements, ARM (the disc translates it), Gella, HP, MP, LV, Analyze and Teleport (the disc has the English names of spells too).
+
+== Main menu and the game's options: help lines (one line of the game's own window)
+
+# {3} and {1} are the game's codes for its colours: what stands between them is yellow
+room 30
+en: {3}Achievements:{1} See your list
+es: {3}Logros:{1} ver tu lista
+
+room 30
+en: {3}Save states:{1} Load or save one
+es: {3}Estados:{1} cargar o guardar
+
+room 30
+en: Buttons and fast forward.
+es: Botones y avance rápido.
+
+room 30
+en: Volume, stereo or mono.
+es: Volumen, estéreo o mono.
+
+room 30
+en: Shape, resolution, position.
+es: Formato, resolución, posición.
+
+room 30
+en: Maps of rooms and the world.
+es: Mapas de salas y del mundo.
+
+room 30
+en: Fast forward, battles, mods.
+es: Avance rápido, luchas, mods.
+
+room 32
+en: Settings: All that the port adds
+es: Ajustes: todo lo que se añade
+
+== Names of entries and pages
+
+# an entry of the game's own option window
+room 12
+en: Settings (entry)
+es: Ajustes
+
+room 13
+en: Settings
+es: Ajustes
+
+room 13
+en: Map
+es: Mapa
+
+room 18
+en: Save states
+es: Estados guardados
+
+room 19
+en: Achievements
+es: Logros
+
+room 19
+en: Screen
+es: Pantalla
+
+room 19
+en: Second screen
+es: Segunda pantalla
+
+room 19
+en: Sound
+es: Sonido
+
+room 19
+en: Controller
+es: Mando
+
+# the page with the settings of the game itself: battles, HP bars, fast forward
+room 19
+en: Game
+es: Juego
+
+# changes of the game that others have made
+room 19
+en: Mods
+es: Mods
+
+# opens the game's own page for the place of the picture
+room 19
+en: Position
+es: Posición
+
+room 19
+en: Stereo or mono
+es: Estéreo o mono
+
+# opens the game's own page of that name
+room 19
+en: Controller Config.
+es: Config. del mando
+
+room 19
+en: Location Map
+es: Mapa del lugar
+
+room 19
+en: World Map
+es: Mapa del mundo
+
+room 19
+en: All defaults
+es: Todo por defecto
+
+room 19
+en: Quit game
+es: Salir del juego
+
+room 19
+en: Files and saves
+es: Archivos y partidas
+
+== Words that stand on buttons and in many places
+
+# on a button of the second screen, with room for 6
+room 6
+en: Back
+es: Volver
+
+# instead of the value: what cannot be undone wants the button a second time
+room 17
+en: Press again
+es: Pulsa otra vez
+
+# the first line of a button that wants a second tap; the second says what for
+room 8
+en: Again
+es: Otra vez
+
+room 13
+en: to load
+es: para cargar
+
+room 15
+en: to save
+es: para guardar
+
+room 13
+en: to delete
+es: para borrar
+
+room 7
+en: Load
+es: Cargar
+
+room 11
+en: Save
+es: Guardar
+
+room 8
+en: Delete
+es: Borrar
+
+room 14
+en: Overwrite
+es: Sobrescribir
+
+room 7
+en: Next
+es: Seguir
+
+room 4
+en: Yes
+es: Sí
+
+room 4
+en: No
+es: No
+
+room 9
+en: Cancel
+es: Cancelar
+
+== Values of the settings
+
+room 17
+en: Window
+es: Ventana
+
+room 17
+en: Full screen
+es: Pantalla completa
+
+room 17
+en: Fill the screen
+es: Llenar pantalla
+
+# only 2, 3, 4 times the size and so on, so that every dot is as large as the others
+room 17
+en: Integer scale
+es: Escala entera
+
+room 6
+en: Off
+es: No
+
+room 6
+en: On
+es: Sí
+
+# the menus: in the game, as they were
+room 17
+en: In-game
+es: En el juego
+
+room 17
+en: 4:3
+es: 4:3
+
+room 17
+en: 16:10
+es: 16:10
+
+room 17
+en: 16:9
+es: 16:9
+
+# the picture has the shape of the screen
+room 17
+en: Screen Size
+es: Como la pantalla
+
+room 17
+en: Original
+es: Original
+
+room 17
+en: 2x
+es: 2x
+
+room 17
+en: 3x
+es: 3x
+
+room 17
+en: 4x
+es: 4x
+
+room 17
+en: 5x
+es: 5x
+
+room 17
+en: 6x
+es: 6x
+
+room 17
+en: 7x
+es: 7x
+
+room 17
+en: 8x
+es: 8x
+
+room 17
+en: 0.5x
+es: 0,5x
+
+room 17
+en: 0.67x
+es: 0,67x
+
+room 17
+en: 1.33x
+es: 1,33x
+
+room 17
+en: 1.5x
+es: 1,5x
+
+# the black strips above and below the picture
+room 17
+en: Filled
+es: Rellenas
+
+room 17
+en: Scanlines
+es: Líneas
+
+room 17
+en: Television
+es: Televisor
+
+room 17
+en: PlayStation
+es: PlayStation
+
+room 17
+en: PlayStation 5
+es: PlayStation 5
+
+room 17
+en: Xbox
+es: Xbox
+
+room 17
+en: Steam Deck
+es: Steam Deck
+
+room 17
+en: Nintendo
+es: Nintendo
+
+room 17
+en: Keyboard
+es: Teclado
+
+room 17
+en: Automatic
+es: Automático
+
+# the buttons on the screen: when no controller is connected
+room 17
+en: No controller
+es: Sin mando
+
+room 17
+en: Always
+es: Siempre
+
+room 17
+en: Never
+es: Nunca
+
+# a size
+room 17
+en: Small
+es: Pequeño
+
+# a size, and how much shows through
+room 17
+en: Normal
+es: Normal
+
+# a size
+room 17
+en: Large
+es: Grande
+
+# how much shows through
+room 17
+en: Low
+es: Baja
+
+# how much shows through
+room 17
+en: High
+es: Alta
+
+room 17
+en: Fast
+es: Rápida
+
+# Analyze is a spell of the game, and has that name on every disc
+room 17
+en: After Analyze
+es: Tras Analyze
+
+room 17
+en: 0.25x
+es: 0,25x
+
+room 17
+en: 1x
+es: 1x
+
+# each press of the button switches
+room 17
+en: Toggle
+es: Alternar
+
+# only as long as the button is down
+room 17
+en: Hold
+es: Mantener
+
+room 17
+en: Upper right
+es: Arriba derecha
+
+room 17
+en: Upper left
+es: Arriba izquierda
+
+room 17
+en: Lower right
+es: Abajo derecha
+
+room 17
+en: Lower left
+es: Abajo izquierda
+
+# the map of a place: all of it
+room 17
+en: Whole
+es: Entero
+
+# the map of a place: only where the party has been
+room 17
+en: Explored
+es: Explorado
+
+# the look of the map: the game's own picture, small
+room 17
+en: Game tiles
+es: Como en el juego
+
+room 17
+en: Silhouette
+es: Silueta
+
+room 17
+en: Explored areas
+es: Zonas exploradas
+
+room 17
+en: Entire map
+es: Mapa entero
+
+room 17
+en: Chests
+es: Cofres
+
+room 17
+en: Chests + Items
+es: Cofres + objetos
+
+# shops and inns
+room 17
+en: Visited
+es: Visitadas
+
+# shops and inns
+room 17
+en: All
+es: Todas
+
+room 17
+en: Skip intro
+es: Saltar intro
+
+# the keyboard: it only plays while there is no controller
+room 17
+en: Alone
+es: Solo
+
+# the keyboard: it plays while there is a controller too
+room 17
+en: Beside controller
+es: Junto al mando
+
+room 17
+en: English (US disc)
+es: Inglés (EE.UU.)
+
+room 17
+en: English (EU disc)
+es: Inglés (Europa)
+
+room 17
+en: French
+es: Francés
+
+room 17
+en: German
+es: Alemán
+
+room 17
+en: Italian
+es: Italiano
+
+room 17
+en: Spanish
+es: Español
+
+== Settings: names
+
+room 18
+en: Picture size
+es: Tamaño de imagen
+
+room 18
+en: Aspect ratio
+es: Formato de imagen
+
+# of the original picture, above and below
+room 18
+en: Black strips
+es: Franjas negras
+
+room 18
+en: Location zoom
+es: Zoom de lugares
+
+room 18
+en: World map zoom
+es: Zoom del mundo
+
+room 18
+en: Resolution
+es: Resolución
+
+room 18
+en: Smooth movement
+es: Movimiento suave
+
+# the fine dot pattern of the console
+room 18
+en: Dithering
+es: Tramado
+
+room 18
+en: 60 fps
+es: 60 fps
+
+room 18
+en: CRT filter
+es: Filtro CRT
+
+room 18
+en: Curved screen
+es: Pantalla curva
+
+room 18
+en: Battle menus
+es: Menús de lucha
+
+room 18
+en: Main menu
+es: Menú principal
+
+room 18
+en: Extra buttons
+es: Botones extra
+
+room 18
+en: Volume
+es: Volumen
+
+room 18
+en: Button symbols
+es: Símbolos de botón
+
+room 18
+en: Touch buttons
+es: Botones táctiles
+
+room 18
+en: Touch button size
+es: Tamaño táctil
+
+room 18
+en: Touch transparency
+es: Transp. táctil
+
+room 18
+en: Minimap
+es: Minimapa
+
+room 18
+en: Map style
+es: Estilo del mapa
+
+# what of the place is on it
+room 18
+en: Minimap locations
+es: Zonas del minimapa
+
+room 18
+en: Chests on maps
+es: Cofres en mapas
+
+room 18
+en: Chest counter
+es: Contador de cofres
+
+room 18
+en: Chest contents
+es: Contenido cofres
+
+room 18
+en: People on maps
+es: Gente en mapas
+
+room 18
+en: Shops and inns
+es: Tiendas y posadas
+
+# the last steps of the party
+room 18
+en: Trail on maps
+es: Rastro en mapas
+
+room 18
+en: Maps in the dark
+es: Mapas a oscuras
+
+room 18
+en: Better World Map
+es: Mapa mejorado
+
+# before the party has the Magic Map
+room 18
+en: Early World Map
+es: Mapa desde inicio
+
+room 18
+en: Locations on map
+es: Lugares en el mapa
+
+room 18
+en: Items on world map
+es: Objetos en el mapa
+
+room 18
+en: Battle transition
+es: Transición a lucha
+
+room 18
+en: Battle Speed
+es: Velocidad de lucha
+
+# what the button does: Toggle or Hold
+room 18
+en: Battle Speed mode
+es: Botón velocidad
+
+room 18
+en: Enemy HP bars
+es: HP de enemigos
+
+room 18
+en: Party HP bars
+es: HP del grupo
+
+room 18
+en: Enemy weakness
+es: Debilidad enemiga
+
+# those who wait keep moving while a menu is open
+room 18
+en: Idle in menus
+es: Pose de espera
+
+room 18
+en: Sort lists
+es: Ordenar listas
+
+# how often monsters attack
+room 18
+en: Encounter rate
+es: Frecuencia luchas
+
+room 18
+en: Exp
+es: EXP
+
+# the money of the game
+room 18
+en: Gella
+es: Gella
+
+# a mistake of the original that is mended
+room 18
+en: 255 item fix
+es: Arreglo 255 obj.
+
+room 18
+en: Fast forward
+es: Avance rápido
+
+# what the button does: Toggle or Hold
+room 18
+en: Fast forward mode
+es: Botón de avance
+
+# what comes when the program starts
+room 18
+en: Boot
+es: Inicio
+
+room 18
+en: Language
+es: Idioma
+
+== Settings: help (two lines)
+
+room 38 x 2
+en: Fullscreen or windowed. F11 does the same.
+es: Pantalla completa o ventana. F11 hace lo mismo.
+
+room 38 x 2
+en: Fully stretched or integer scale. F10 toggles as well.
+es: Imagen ampliada o en escala entera. F10 hace lo mismo.
+
+room 38 x 2
+en: Wider than 4:3 shows more at the sides of maps and battles.
+es: Más ancho que 4:3 muestra más a los lados de mapas y luchas.
+
+room 38 x 2
+en: Original game cropped the top and bottom, this removes those strips.
+es: El original cortaba arriba y abajo: así desaparecen esas franjas.
+
+room 38 x 2
+en: Towns and dungeons from farther off or nearer. Small rooms do not go farther.
+es: Pueblos y mazmorras más lejos o más cerca. Las salas pequeñas, no.
+
+room 38 x 2
+en: The world from farther off or nearer, on foot, in vehicles and in the air.
+es: El mundo más lejos o más cerca: a pie, en vehículo y en el aire.
+
+room 38 x 2
+en: Sharper models and battles. Mostly affects battles.
+es: Modelos y luchas más nítidos. Se nota sobre todo en las luchas.
+
+room 38 x 2
+en: Models no longer tremble when they move. From resolution 2x on.
+es: Los modelos ya no tiemblan al moverse. Desde resolución 2x.
+
+room 38 x 2
+en: The console's fine dot pattern in smooth colours, as in battles.
+es: El fino patrón de puntos de la consola en los degradados y luchas.
+
+room 38 x 2
+en: Renders battles at 60 fps, using interpolation.
+es: Muestra las luchas a 60 fps, por interpolación.
+
+room 38 x 2
+en: Like an old television: only its dark lines, or its colours and glow too.
+es: Como un televisor viejo: solo sus líneas, o también colores y brillo.
+
+room 38 x 2
+en: The picture bulges like the glass of that television. Needs a CRT filter.
+es: La imagen se curva como el cristal de la tele. Requiere el filtro CRT.
+
+room 38 x 2
+en: The map on the lower screen, and in a battle the enemies and the party.
+es: El mapa en la pantalla inferior y, en las luchas, enemigos y grupo.
+
+room 38 x 2
+en: The menus of a battle: the game's own above, or large ones to touch below.
+es: Menús de lucha: los del juego arriba o unos grandes táctiles abajo.
+
+room 38 x 2
+en: The main menu: the game's own above, or a large one to touch below.
+es: El menú principal: el del juego arriba o uno grande táctil abajo.
+
+room 38 x 2
+en: Speed, encounters, states, quick save and the menus as buttons below.
+es: Velocidad, luchas, estados, guardado rápido y menús como botones abajo.
+
+room 38 x 2
+en: The loudness of everything together.
+es: El volumen de todo en conjunto.
+
+room 38 x 2
+en: The buttons the game shows. Automatic goes by the controller you use.
+es: Los botones que muestra el juego. Automático: según el mando usado.
+
+room 38 x 2
+en: Whether the keyboard still plays while a controller is connected.
+es: Si el teclado sigue activo con un mando conectado.
+
+room 38 x 2
+en: Buttons on the screen: when there is no controller, always or never.
+es: Botones en la pantalla: sin mando, siempre o nunca.
+
+room 38 x 2
+en: How large the buttons on the screen are. They shrink when it is too low.
+es: Tamaño de los botones en pantalla. Se reducen si es muy baja.
+
+room 38 x 2
+en: How much of the game shows through the buttons on the screen.
+es: Cuánto se ve del juego a través de los botones en pantalla.
+
+room 38 x 2
+en: Shows a small minimap in the corner of the screen.
+es: Muestra un pequeño mapa en una esquina de la pantalla.
+
+room 38 x 2
+en: Either a silhouette or a miniaturized version of the game tiles.
+es: Una silueta o los gráficos del juego en miniatura.
+
+room 38 x 2
+en: Toggle between seeing entire location map or only explored areas.
+es: Ver el mapa entero del lugar o solo las zonas exploradas.
+
+room 38 x 2
+en: See chest and/or item locations on location map.
+es: Muestra cofres y objetos en el mapa del lugar.
+
+room 38 x 2
+en: Show a counter with remaining items on each location map.
+es: Muestra en cada mapa cuántos objetos quedan por encontrar.
+
+room 38 x 2
+en: The large map tells what is in each marked chest. It gives secrets away!
+es: El mapa grande dice qué hay en cada cofre. ¡Revela secretos!
+
+room 38 x 2
+en: A green dot for a person or an animal.
+es: Un punto verde por persona o animal.
+
+room 38 x 2
+en: Inns, shops, guilds, places to save, and who reloads or improves your ARMs.
+es: Posadas, tiendas, gremios, guardado y quien recarga o mejora los ARM.
+
+room 38 x 2
+en: Dots for your last steps in this room: the fainter, the longer ago.
+es: Puntos de los últimos pasos en esta sala: cuanto más tenues, más viejos.
+
+room 38 x 2
+en: Enabling this allows you to see the location map in completely dark rooms.
+es: Permite ver el mapa del lugar en salas totalmente oscuras.
+
+room 38 x 2
+en: Replaces native world-map with a bigger, more interactive alternative.
+es: Cambia el mapa del mundo por otro más grande e interactivo.
+
+room 38 x 2
+en: Have access to world map before acquiring Magic Map.
+es: Mapa del mundo ya antes de conseguir el Mapa Mágico.
+
+room 38 x 2
+en: Toggle between seeing entire map or only explored locations.
+es: Ver el mapa entero o solo los lugares explorados.
+
+room 38 x 2
+en: Show remaining items at each location on world map, along with the legend.
+es: Muestra en el mapa del mundo lo que queda en cada lugar, con leyenda.
+
+room 38 x 2
+en: Fast: the field fades into the battle, where everybody is ready.
+es: Rápida: el campo se funde con la lucha, donde todos están listos.
+
+# R3 is a button of the controller
+room 38 x 2
+en: Fights go faster, menus and messages do not. R3 is the button for it.
+es: Luchas más rápidas, pero no menús ni mensajes. El botón es R3.
+
+room 38 x 2
+en: Toggle: R3 goes to the next speed. Hold: faster only while R3 is down.
+es: Alternar: R3 cambia la velocidad. Mantener: solo con R3 pulsado.
+
+room 38 x 2
+en: A bar at each enemy with what is left. Or only once Analyze has told its HP.
+es: Una barra con los HP de cada enemigo. O solo tras usar Analyze.
+
+room 38 x 2
+en: The same bar at each of your own.
+es: La misma barra para cada uno del grupo.
+
+room 38 x 2
+en: The element that hits an enemy double. Or only once Analyze has told it.
+es: El elemento que daña el doble a un enemigo. O solo tras usar Analyze.
+
+room 38 x 2
+en: In a battle, those who stand and wait keep moving while a menu is open.
+es: En las luchas, los que esperan se mueven aunque haya un menú abierto.
+
+# the picture of a button stands in the place of the #
+room 38 x 2
+en: In a menu, # changes the order of items, skills and gear. The save keeps its own.
+es: En un menú, # ordena artículos, artes y equipo. La partida no cambia.
+
+room 38 x 2
+en: How often monsters attack on the way. Battles of the story always come.
+es: Con qué frecuencia atacan monstruos. Las luchas de la historia siguen.
+
+room 38 x 2
+en: How much Exp you get from a battle. The message after it counts it in.
+es: Cuánta EXP da una lucha. El mensaje final ya la incluye.
+
+room 38 x 2
+en: How much money you get from a battle. The message after it counts it in.
+es: Cuánto dinero da una lucha. El mensaje final ya lo incluye.
+
+room 38 x 2
+en: On: swapping items in a battle no longer turns one item into 255.
+es: Sí: cambiar objetos en una lucha ya no convierte uno en 255.
+
+room 38 x 2
+en: With R3 the game goes faster, but not battles. The music keeps its pace.
+es: Con R3 el juego va más rápido, pero no las luchas ni la música.
+
+room 38 x 2
+en: Toggle: R3 switches it on and off. Hold: it is on only while R3 is down.
+es: Alternar: R3 lo activa y desactiva. Mantener: solo con R3 pulsado.
+
+room 38 x 2
+en: Logos, film and title, or straight to your saves. From the next start.
+es: Logos, vídeo y título, o directo a tus partidas. Desde el próximo inicio.
+
+room 38 x 2
+en: The game's texts from a European disc of yours. From the next text on.
+es: Los textos del juego de un disco europeo tuyo. Desde el próximo texto.
+
+room 38 x 2
+en: The language of your disc. Another one needs another disc of the game.
+es: El idioma de tu disco. Para otro hace falta otro disco del juego.
+
+room 38 x 2
+en: The original's: moves the picture and the small windows of the field.
+es: Del original: mueve la imagen y las ventanas pequeñas del campo.
+
+room 38 x 2
+en: The original's: how the game mixes its sound.
+es: Del original: cómo mezcla el juego su sonido.
+
+room 38 x 2
+en: The original's: what the buttons do, those of fast forward too.
+es: Del original: qué hace cada botón, también el avance rápido.
+
+room 38 x 2
+en: Every option as it was at first. Mods and achievements are off then.
+es: Todo como al principio. Los mods y los logros quedan desactivados.
+
+room 38 x 2
+en: Ends the program. What you have not saved is lost.
+es: Cierra el programa. Lo que no hayas guardado se pierde.
+
+room 38 x 2
+en: On with the game. What you changed is kept.
+es: Volver al juego. Los cambios se conservan.
+
+room 38 x 2
+en: Load a moment that you have saved, or save this one.
+es: Cargar un momento guardado o guardar este.
+
+room 38 x 2
+en: What there is to earn, and what you have earned.
+es: Lo que se puede conseguir y lo que ya tienes.
+
+room 38 x 2
+en: Achievements, on the internet: on or off, and your name there.
+es: Logros en internet: activados o no, y tu nombre allí.
+
+room 38 x 2
+en: Changes of the game that others have made, from the folder "mods".
+es: Cambios del juego hechos por otros, de la carpeta "mods".
+
+# on a phone
+room 38 x 2
+en: Your saves out of this app or into it, the disc image, and the log.
+es: Sacar o meter partidas en la app, la imagen del disco y el registro.
+
+room 38 x 2
+en: What is on the lower screen, and which menus.
+es: Qué hay en la pantalla inferior y qué menús.
+
+room 38 x 2
+en: The picture: its size, its shape and how sharp it is.
+es: La imagen: su tamaño, su formato y su nitidez.
+
+room 38 x 2
+en: How loud it is.
+es: El volumen del sonido.
+
+room 38 x 2
+en: The button symbols, the keyboard and the buttons on the upper screen.
+es: Los símbolos, el teclado y los botones de la pantalla superior.
+
+room 38 x 2
+en: The small and the large map, and what is marked on them.
+es: El mapa pequeño y el grande, y lo que se marca en ellos.
+
+room 38 x 2
+en: Battles, HP bars, fast forward and the start.
+es: Luchas, barras de HP, avance rápido e inicio.
+
+# somebody has started the program with an option for it
+room 38 x 2
+en: The command line sets this. A change here lasts until the next start.
+es: Lo fija la línea de comandos. Un cambio aquí solo vale por ahora.
+
+# the reason stands on the line below
+room 38
+en: These settings cannot be saved:
+es: No se pueden guardar los ajustes:
+
+== Save states: rows and what stands beside the picture
+
+# one that the player has made on the page
+room 15
+en: Saved by you
+es: Tus guardados
+
+room 17
+en: State %d
+es: Estado %d
+
+room 18
+en: Save new state
+es: Guardar otro
+
+# the same, where the button's symbol stands beside it
+room 13
+en: No quick save (list)
+es: Sin guardado
+
+# there is none yet
+room 18
+en: No quick save
+es: Sin guard. rápido
+
+# how many of the places are taken
+room 9
+en: %d of %d
+es: %d de %d
+
+# how long the game has been played, hours and minutes
+room 18
+en: Played %d:%02d
+es: Jugado %d:%02d
+
+# the same with the day and the hour behind it
+room 34
+en: Played %d:%02d, %s
+es: Jugado %d:%02d, %s
+
+# the money
+room 17
+en: %d Gella
+es: %d Gella
+
+room 17
+en: In a battle
+es: En una lucha
+
+# behind the levels of the party
+room 17
+en: in a battle
+es: en una lucha
+
+# the level of a member; the number follows
+room 4
+en: LV
+es: LV
+
+room 5
+en: LV%2d
+es: LV%2d
+
+== Save states: help below the names (four lines, and on the second screen)
+
+# three lines of their own, behind the picture of the button that does it: "Load it, / overwrite it / or delete it."
+room 8
+en: Load it,
+es: Cargar,
+
+# the same where the picture is small
+room 14
+en: Load this one,
+es: Cargar,
+
+room 16
+en: overwrite it
+es: sobrescribir
+
+room 16
+en: or delete it.
+es: o borrar.
+
+room 18 x 4
+en: Load it, overwrite it or delete it.
+es: Cargar, sobrescribir o borrar.
+
+room 18 x 4
+en: The game goes on from there. What you have not saved is lost.
+es: El juego sigue desde ahí. Lo no guardado se pierde.
+
+room 18 x 4
+en: The game as it is now takes the place of this state.
+es: El juego actual sustituye a este estado.
+
+room 18 x 4
+en: This state is gone then.
+es: Este estado se perderá.
+
+room 18 x 4
+en: Back to the list.
+es: Volver a la lista.
+
+room 18 x 4
+en: None yet. Its button makes one while you play.
+es: Aún no hay. Su botón hace uno mientras juegas.
+
+room 18 x 4
+en: Only its button makes a new one, in its place.
+es: Solo su botón hace otro en su lugar.
+
+room 18 x 4
+en: Its button makes one while you play.
+es: Su botón hace uno mientras juegas.
+
+room 18 x 4
+en: You can delete it.
+es: Se puede borrar.
+
+room 18 x 4
+en: Saves the game as it is now. You can load it at any time.
+es: Guarda el juego tal como está. Se carga cuando quieras.
+
+room 18 x 4
+en: There is no room for another. Overwrite one, or delete one.
+es: No queda sitio. Sobrescribe o borra uno.
+
+# the state was made with other mods than are on now
+room 18 x 4
+en: Other mods were on then. Some of the game stays as it was with those.
+es: Hecho con otros mods: parte del juego sigue como con ellos.
+
+room 18 x 4
+en: Saved. The memory card is as it was.
+es: Guardado. La tarjeta de memoria sigue igual.
+
+# a reason follows, from the next part
+en: There can be no state now:
+es: Ahora no se puede.
+
+en: It cannot be saved:
+es: No se puede guardar:
+
+en: It cannot be loaded:
+es: No cargado:
+
+en: It cannot be deleted:
+es: No se puede borrar:
+
+== Save states: the reasons, behind one of those above, or alone
+
+room 38
+en: no game has begun
+es: no hay partida en curso
+
+room 38
+en: a memory card is in use
+es: tarjeta de memoria en uso
+
+room 38
+en: a memory card is being written
+es: se escribe en la tarjeta
+
+room 38
+en: the game is in the middle of something
+es: el juego está ocupado
+
+# the game draws into two pictures by turns, and only the first can be kept; seen for a moment at most
+room 38
+en: the other picture
+es: la otra imagen
+
+room 38
+en: There is no folder for them.
+es: No hay carpeta para ellos.
+
+room 18 x 3
+en: This state is damaged.
+es: Este estado está dañado.
+
+room 18 x 3
+en: This file is damaged.
+es: Este archivo está dañado.
+
+room 18 x 3
+en: This file is not a save state.
+es: Este archivo no es un estado.
+
+room 18 x 3
+en: It is from a newer port than this.
+es: Es de una versión más nueva.
+
+room 18 x 3
+en: It is from an older port than this can read.
+es: Es de una versión demasiado antigua.
+
+room 18 x 3
+en: It belongs to the American disc.
+es: Es del disco americano.
+
+room 18 x 3
+en: It belongs to another disc.
+es: Es de otro disco.
+
+# filled in with "European" or a language, and with the number that is printed on the disc
+room 18 x 3
+en: It belongs to the %s disc %s.
+es: Disco necesario: %s, %s.
+
+room 10
+en: European
+es: Europa
+
+room 18 x 3
+en: Its mods had the files elsewhere.
+es: Sus mods tenían los archivos en otro sitio.
+
+room 18 x 3
+en: An older or newer port had the files elsewhere.
+es: Otra versión, con los archivos en otro sitio.
+
+== Small pop-ups over the game
+
+room 30
+en: Quick saved
+es: Guardado rápido hecho
+
+room 30
+en: Quick loaded
+es: Guardado rápido cargado
+
+# a reason follows on the next line
+room 30
+en: Not saved:
+es: No guardado:
+
+room 30
+en: Not now
+es: Ahora no
+
+# "Save states" stands on the next line: what is wrong is told there
+room 30
+en: Look at the page
+es: Mira la página
+
+# after the program had been closed, or the phone had put it away
+room 30
+en: Back where you were
+es: De vuelta donde estabas
+
+room 30
+en: Not back where you were
+es: Se perdió el punto anterior
+
+room 30
+en: Encounters on
+es: Luchas activadas
+
+room 30
+en: Encounters off
+es: Luchas desactivadas
+
+== Page of the controller, in the game's own small window and on the second screen
+
+# names of rows
+room 12
+en: Speed
+es: Velocidad
+
+# the attacks of monsters on the way: on or off. A button of the second screen's bar too
+room 12
+en: Encounters
+es: Luchas
+
+room 13
+en: Quick save
+es: Guard. rápido
+
+room 13
+en: Quick load
+es: Carga rápida
+
+# in the place of a button that is waited for
+room 7
+en: Press..
+es: Pulsa..
+
+room 34
+en: Press the button for %s
+es: ¿Botón para %s?
+
+room 38 x 2
+en: Press the button for %s on the controller now.
+es: Pulsa ahora en el mando el botón para %s.
+
+room 30
+en: Not for the game's actions
+es: No para acciones del juego
+
+room 34
+en: %s has no other button
+es: %s: no hay otro botón
+
+room 38 x 2
+en: Tap a place, then press the button for it. "Clear" makes it empty.
+es: Toca un hueco y pulsa el botón. "Vaciar" lo deja libre.
+
+room 38 x 2
+en: Tap the place that is to have another button.
+es: Toca el hueco que debe tener otro botón.
+
+room 38 x 2
+en: All buttons as they were at first.
+es: Todos los botones como al principio.
+
+# the last line of the page: what the buttons do there
+room 8
+en: Change
+es: Cambiar
+
+room 8
+en: Choose
+es: Elegir
+
+room 8
+en: Clear
+es: Vaciar
+
+== Names of a controller's buttons without a name of their own
+
+room 9
+en: triangle
+es: triángulo
+
+room 9
+en: circle
+es: círculo
+
+room 9
+en: cross
+es: cruz
+
+room 9
+en: square
+es: cuadrado
+
+== Order of a list
+
+# that of the game itself
+room 10
+en: Game order
+es: Del juego
+
+room 9
+en: A to Z
+es: De A a Z
+
+# those that came last are first
+room 9
+en: Newest
+es: Nuevos
+
+# those that there are most of are first
+room 9
+en: Amount
+es: Cantidad
+
+room 9
+en: By kind
+es: Por tipo
+
+room 9
+en: MP cost
+es: Coste MP
+
+room 9
+en: Bullets
+es: Balas
+
+room 9
+en: Power
+es: Potencia
+
+== The bar of buttons on the second screen: the longest words of all five together, "Encounters" too, have 31 letters
+
+room 7
+en: Speed (bar)
+es: Veloc.
+
+# save states
+room 9
+en: States
+es: Estados
+
+# two lines
+room 9
+en: Quick\nsave
+es: Guard.\nrápido
+
+room 9
+en: Quick\nload
+es: Cargar\nrápido
+
+# the encounters
+room 6
+en: off
+es: no
+
+room 6
+en: on
+es: sí
+
+== Second screen: battle
+
+# "%s": an enemy or somebody of the party
+room 34
+en: For %s
+es: Para %s
+
+room 40
+en: For the whole party
+es: Para todo el grupo
+
+room 34
+en: Hits %s
+es: Alcanza a %s
+
+room 40
+en: Hits all enemies
+es: Alcanza a todos los enemigos
+
+# how many, and which enemy
+room 40
+en: Hits the group: %d x %s
+es: Alcanza al grupo: %d x %s
+
+room 40
+en: Hits the group: %s
+es: Alcanza al grupo: %s
+
+room 16
+en: All enemies
+es: Los enemigos
+
+room 16
+en: The whole party
+es: Todo el grupo
+
+== Second screen: menus and lists
+
+# whom a menu is about
+room 38
+en: Whose skills?
+es: ¿Las artes de quién?
+
+room 38
+en: Whose equipment?
+es: ¿El equipo de quién?
+
+# the plan of the Auto Battle
+room 38
+en: Whose plan?
+es: ¿El plan de quién?
+
+room 38
+en: Whose status?
+es: ¿El estado de quién?
+
+room 38
+en: Who?
+es: ¿Quién?
+
+# behind the name of an item or a spell: "Heal Berry: for whom?"
+room 18
+en: for whom?
+es: ¿para quién?
+
+room 18
+en: for everybody
+es: para todos
+
+room 38
+en: %d left
+es: Quedan %d
+
+room 38
+en: It costs %d MP
+es: Cuesta %d MP
+
+# where a member of the party goes in the new order
+room 38
+en: Who comes first?
+es: ¿Quién va primero?
+
+room 38
+en: Who comes second?
+es: ¿Quién va segundo?
+
+room 38
+en: Who comes third?
+es: ¿Quién va tercero?
+
+# the spell Teleport: to which town
+room 38
+en: Where to?
+es: ¿Adónde?
+
+room 24
+en: How a battle is seen.
+es: La vista de las luchas.
+
+# where the cursor keeps its place
+room 24
+en: In the menus.
+es: En los menús.
+
+room 12
+en: Nothing
+es: Nada
+
+room 12
+en: Options
+es: Opciones
+
+# what the game's own menu calls them; on the maps the shop that has them
+room 12
+en: Items
+es: Artículos
+
+# a spell, and has that name on every disc
+room 12
+en: Teleport
+es: Teleport
+
+room 12
+en: Auto Battle
+es: Batalla Auto
+
+# of the member that walks in front
+room 6
+en: Leader
+es: Líder
+
+# one of the things that the leader can use: bombs, skates
+room 8
+en: Tool
+es: Útil
+
+room 38
+en: Who leads, and with which tool?
+es: ¿Quién va delante, y con qué útil?
+
+room 6
+en: Exp.
+es: EXP
+
+# English "Next": how much Exp is missing for the next level
+room 6
+en: Next (level)
+es: Sig.
+
+# opens the choice of an order for a list
+room 7
+en: Order
+es: Orden
+
+room 14
+en: Last used
+es: Último usado
+
+room 38 x 2
+en: Tap the first one to move.
+es: Toca el primero que quieras mover.
+
+room 38 x 2
+en: Which one does it change places with?
+es: ¿Con cuál cambia de sitio?
+
+room 38 x 2
+en: Things change places only in the game's order.
+es: Solo se puede mover en el orden del juego.
+
+# the title above the list of the page of buttons
+room 44
+en: For the page above
+es: Para la página de arriba
+
+room 8
+en: Page -
+es: Página -
+
+room 8
+en: Page +
+es: Página +
+
+# the title of the choices of one setting
+room 38
+en: %s: which one is it to be?
+es: %s: ¿cuál eliges?
+
+room 20
+en: Start
+es: Empezar
+
+room 6
+en: Menu
+es: Menú
+
+# bombs, skates and so on
+room 6
+en: Tools
+es: Útiles
+
+# puts two things of a list in each other's place
+room 7
+en: Trade
+es: Cambiar
+
+== Second screen: shops and the memory card
+
+room 7
+en: Buy
+es: Comprar
+
+room 7
+en: Sell
+es: Vender
+
+room 38
+en: Upgrade an ARM
+es: Mejorar un ARM
+
+# where the ARMs get bullets
+room 14
+en: Reload
+es: Recarga
+
+room 14
+en: Magic Guild
+es: Gremio Mágico
+
+# of a member: this weapon is what he has on
+room 9
+en: Wears it
+es: Lo lleva
+
+# a member can wear it
+room 9
+en: Can wear
+es: Puede
+
+# a member cannot wear it
+room 9
+en: Cannot
+es: No puede
+
+room 24
+en: You have %d
+es: Tienes %d
+
+room 10
+en: Slot 1
+es: Ranura 1
+
+room 10
+en: Slot 2
+es: Ranura 2
+
+# of a place of the memory card: nothing there
+room 10
+en: No data
+es: Vacío
+
+# of a place of the memory card: of another game
+room 10
+en: Other
+es: Otro juego
+
+room 24
+en: Other data
+es: Otros datos
+
+room 20
+en: New game
+es: Nueva partida
+
+room 20
+en: Memory card
+es: Tarjeta de memoria
+
+== Maps: the legend and what stands beside it
+
+room 14
+en: Legend
+es: Leyenda
+
+room 16
+en: Party
+es: Grupo
+
+# the room or the place that the cursor is on
+room 16
+en: Chosen
+es: Elegida
+
+room 16
+en: Party's room
+es: Sala del grupo
+
+# exits, and stairs to another part
+room 16
+en: Ways
+es: Pasos
+
+room 16
+en: Door
+es: Puerta
+
+# a town that the party has been to
+room 16
+en: Known
+es: Conocido
+
+room 16
+en: Unknown
+es: Desconocido
+
+room 16
+en: Chest
+es: Cofre
+
+# a chest that is empty
+room 16
+en: Opened
+es: Abierto
+
+room 16
+en: Hidden item
+es: Objeto oculto
+
+# Jack's sword moves: a place where he learns one
+room 16
+en: Fast Draw
+es: Saque Rápido
+
+# an item that lies on the ground
+room 16
+en: In the open
+es: A la vista
+
+# a place where nothing is left
+room 16
+en: All found
+es: Todo hallado
+
+room 16
+en: Person
+es: Persona
+
+# the last steps
+room 16
+en: Trail
+es: Rastro
+
+room 16
+en: Not seen yet
+es: Aún sin ver
+
+# the map goes on that way
+room 16
+en: More map
+es: Más mapa
+
+room 10
+en: Room
+es: Sala
+
+room 10
+en: Zoom
+es: Zoom
+
+room 14
+en: All rooms
+es: Las salas
+
+room 10
+en: Close
+es: Cerrar
+
+room 16
+en: Inn
+es: Posada
+
+room 16
+en: Weapons
+es: Armas
+
+# who improves the ARMs
+room 16
+en: ARM smith
+es: Taller de ARM
+
+room 16
+en: Healer
+es: Curandero
+
+== RetroAchievements: pages
+
+room 17
+en: Log in
+es: Iniciar sesión
+
+# the key under the letters, after the password
+room 9
+en: Log in (key)
+es: Entrar
+
+room 17
+en: Log out
+es: Cerrar sesión
+
+room 37
+en: Logged in as %.20s
+es: Sesión de %.20s
+
+room 37
+en: Nobody is logged in.
+es: No hay ninguna sesión iniciada.
+
+room 37 x 2
+en: RetroAchievements are switched off.
+es: RetroAchievements está desactivado.
+
+room 37 x 3
+en: You switch them on and log in at "RetroAchievements", in the settings (Options, Settings).
+es: Se activan y se inicia sesión en "RetroAchievements", en los ajustes (Opciones, Ajustes).
+
+room 37 x 2
+en: The server is asked.
+es: Consultando el servidor.
+
+room 37 x 2
+en: The server cannot be reached now. It is asked again by itself.
+es: No se llega al servidor. Se vuelve a intentar solo.
+
+room 37 x 2
+en: The server does not know this disc.
+es: El servidor no conoce este disco.
+
+room 37 x 2
+en: The name or the password is not right.
+es: Nombre o contraseña incorrectos.
+
+room 37 x 2
+en: The server wants you to log in again.
+es: El servidor pide iniciar sesión otra vez.
+
+room 37 x 2
+en: The server's answer makes no sense.
+es: La respuesta del servidor no tiene sentido.
+
+room 37
+en: Not everything has been sent yet.
+es: Aún no se ha enviado todo.
+
+room 30
+en: %d of %d earned
+es: %d de %d conseguidos
+
+room 37 x 2
+en: %d of %d earned, %d of %d points
+es: %d de %d conseguidos, %d puntos de %d
+
+# of one achievement; the day stands behind it
+room 12
+en: Earned
+es: Conseguido
+
+room 19
+en: Not possible here
+es: Aquí no es posible
+
+room 38 x 2
+en: What you achieve counts for your account at retroachievements.org.
+es: Tus logros cuentan para tu cuenta en retroachievements.org.
+
+room 38 x 2
+en: With the name and the password that you have there.
+es: Con el nombre y la contraseña que tienes allí.
+
+room 38 x 2
+en: This computer forgets your name. What has not been sent is lost.
+es: Este equipo olvida tu nombre. Lo que no se ha enviado se pierde.
+
+room 38 x 2
+en: Back to where you came from.
+es: Volver a la página anterior.
+
+== RetroAchievements: typing the name and the password
+
+room 37
+en: Your name at RetroAchievements
+es: Tu nombre en RetroAchievements
+
+room 37
+en: The password. It is not kept.
+es: La contraseña. No se guarda.
+
+room 38 x 2
+en: Pick the letters, or type them on a keyboard. START goes on.
+es: Elige las letras o escríbelas en un teclado. START para seguir.
+
+room 38 x 2
+en: Pick the letters, or type them on a keyboard.
+es: Elige las letras o escríbelas en un teclado.
+
+room 38 x 3
+en: Type it on the keyboard. Without one: "Other keys", above.
+es: Escríbelo en el teclado. Si no hay: "Otras teclas", arriba.
+
+room 15
+en: Other keys
+es: Otras teclas
+
+# two wide keys of the keyboard on the screen: a blank, and take the last letter away
+room 9
+en: Space
+es: Espacio
+
+room 9
+en: Erase
+es: Borrar
+
+== RetroAchievements: pop-ups, a heading and up to three lines
+
+# %u: its points
+room 27
+en: Achievement (%u)
+es: Logro (%u)
+
+room 27 x 3
+en: You have earned all of them.
+es: Has conseguido todos los logros.
+
+room 27
+en: No connection
+es: Sin conexión
+
+room 27 x 3
+en: What you earned is sent later.
+es: Tus logros se enviarán más tarde.
+
+room 27
+en: Connected again
+es: Conexión restablecida
+
+room 27 x 3
+en: What you earned has been sent.
+es: Tus logros se han enviado.
+
+room 27
+en: RetroAchievements says no
+es: RetroAchievements lo niega
+
+room 27 x 3
+en: An achievement was not accepted.
+es: Un logro no se ha aceptado.
+
+# at the start
+room 27 x 3
+en: %u of %u earned
+es: %u de %u conseguidos
+
+== Mods: pop-ups at the start, a heading and up to three lines with the mod's name (27 letters) before them
+
+room 27
+en: A new mod is on
+es: Nuevo mod activado
+
+room 27
+en: A new mod is off
+es: Nuevo mod desactivado
+
+room 27
+en: %d new mods are on
+es: %d mods nuevos activados
+
+room 27
+en: A mod cannot be used
+es: Un mod no se puede usar
+
+room 53
+en: Settings, page Mods.
+es: Ajustes, página Mods.
+
+room 27 x 3
+en: What you can choose is in the settings, page Mods.
+es: Lo que puedes elegir está en Ajustes, página Mods.
+
+room 52
+en: page Mods of the settings says why.
+es: motivo: Ajustes, página Mods.
+
+room 52
+en: it needs a disc of yours, see page Mods.
+es: necesita un disco tuyo, ver página Mods.
+
+room 52
+en: It brings a whole disc, and is off until you want it
+es: trae un disco entero: actívalo si lo quieres
+
+room 52
+en: With it there are no achievements, so it is off
+es: con él no hay logros, así que está desactivado
+
+# %.30s: another mod
+room 52
+en: It changes the same as %.30s, so it is off
+es: cambia lo mismo que %.30s: desactivado
+
+== Mods: the page with the list
+
+room 38 x 2
+en: Back to the other settings.
+es: Volver a los otros ajustes.
+
+room 38 x 2
+en: Your choice works when the game begins anew, or at the next start.
+es: La elección vale al empezar de nuevo el juego o en el próximo inicio.
+
+room 38 x 2
+en: It goes to the choice of a save. What you have not saved is lost.
+es: Lleva a la elección de partida. Lo que no hayas guardado se pierde.
+
+room 30
+en: Begin anew with this choice
+es: Empezar con esta elección
+
+room 38 x 2
+en: It is being looked at.
+es: Se está comprobando.
+
+room 38 x 2
+en: It cannot be used. Open it to read why.
+es: No se puede usar. Ábrelo para ver el motivo.
+
+room 37 x 4
+en: It cannot be used.
+es: No se puede usar.
+
+# the name of a game; "mods" is the name of a folder and stays
+room 38 x 2
+en: It needs your own disc image of %.34s in the folder "mods".
+es: Necesita tu imagen del disco de %.34s en la carpeta "mods".
+
+room 38 x 2
+en: The command line sets these. A change here lasts until the next start.
+es: Los fija la línea de comandos. Un cambio aquí solo vale por ahora.
+
+# behind what kind of mod it is: "Folder. Open it for what you can choose."
+room 38 x 2
+en: . Open it for what you can choose.
+es: . Ábrelo para ver qué elegir.
+
+room 38 x 2
+en: . Open it for its place in the order.
+es: . Ábrelo para cambiar su orden.
+
+room 37 x 4
+en: There are none yet. A mod is a change of the game that somebody has made, such as a translation. Its file goes here:
+es: Aún no hay. Un mod es un cambio del juego que alguien ha hecho, como una traducción. Su archivo va aquí:
+
+room 37 x 4
+en: There is no folder for mods in this run.
+es: Esta vez no hay carpeta para mods.
+
+# at the right of the title
+room 14
+en: %d of %d on
+es: %d/%d activos
+
+room 38 x 2
+en: This cannot be kept for the next time: %s
+es: No se puede guardar para la próxima vez: %s
+
+== Mods: what one is (the kinds stand alone, or before "bytes changed")
+
+room 16
+en: File
+es: Archivo
+
+room 16
+en: Folder
+es: Carpeta
+
+room 16
+en: Zip
+es: Zip
+
+room 16
+en: Music
+es: Música
+
+room 16
+en: Texts
+es: Textos
+
+room 16
+en: Music and texts
+es: Música y textos
+
+room 16
+en: Nothing chosen
+es: Nada elegido
+
+room 38
+en: %s, %u bytes changed
+es: %s, %u bytes cambiados
+
+room 38
+en: %s, %u bytes, music: %d
+es: %s, %u bytes, música: %d
+
+room 25
+en: %d word of the texts
+es: %d palabra de los textos
+
+room 25
+en: %d words of the texts
+es: %d palabras de los textos
+
+# behind the line before
+room 14
+en: , music: %d
+es: , música: %d
+
+room 38
+en: Music for %d piece of the game
+es: Música para %d pieza del juego
+
+room 38
+en: Music for %d pieces of the game
+es: Música para %d piezas del juego
+
+room 38
+en: With what is chosen it changes nothing
+es: Con lo elegido no cambia nada
+
+# the maker's name
+en: by %.60s
+es: de %.60s
+
+en: version %.20s
+es: versión %.20s
+
+en: by %.60s, version %.20s
+es: de %.60s, versión %.20s
+
+== Mods: the page of one
+
+room 20
+en: About this mod
+es: Sobre este mod
+
+room 30
+en: Switch on
+es: Activar
+
+room 30
+en: Switch off
+es: Desactivar
+
+room 30
+en: Move up
+es: Subir
+
+room 30
+en: Move down
+es: Bajar
+
+room 30
+en: Back to the list
+es: Volver a la lista
+
+room 38 x 2
+en: What its maker says of it, and what it changes.
+es: Lo que dice su autor y lo que cambia.
+
+room 38 x 2
+en: Where two mods change the same, the one further down in the list wins.
+es: Si dos mods cambian lo mismo, gana el que está más abajo.
+
+# the heading above the switch
+room 30
+en: The mod
+es: El mod
+
+room 30
+en: This mod
+es: Este mod
+
+room 30
+en: About it
+es: Información
+
+room 30
+en: Move up in the list
+es: Subir en la lista
+
+room 30
+en: Move down in the list
+es: Bajar en la lista
+
+room 38 x 2
+en: To the other mods. What you changed is kept.
+es: A los otros mods. Los cambios se conservan.
+
+room 38 x 2
+en: Off: the game is as it is without it. What you chose here stays.
+es: No: el juego queda sin él. Lo que elegiste aquí se conserva.
+
+room 38 x 2
+en: It is off, and changes nothing. You can choose all the same.
+es: Está desactivado y no cambia nada. Puedes elegir igualmente.
+
+room 38 x 2
+en: It changes the same as another one that is on. See "About it".
+es: Cambia lo mismo que otro mod activado. Ver "Información".
+
+room 38 x 2
+en: It needs your own disc image of %.40s. See "About it".
+es: Necesita tu imagen del disco de %.40s. Ver "Información".
+
+# title and number of a game
+room 38 x 2
+en: Put your image of %.30s (%.12s) into the folder "mods".
+es: Pon la imagen de %.30s (%.12s) en la carpeta "mods".
+
+en: It cannot be used: %s
+es: No se puede usar: %s
+
+en: With this choice it cannot be used: %s
+es: Con esta elección no se puede usar: %s
+
+room 38
+en: It works when the game begins anew.
+es: Vale cuando el juego empiece de nuevo.
+
+room 38
+en: You hear it at once.
+es: Se oye al momento.
+
+room 38
+en: It counts from the next text on.
+es: Vale desde el próximo texto.
+
+room 38 x 2
+en: This one is the game's own, which you hear in the game.
+es: Esta es la del juego, la que oyes al jugar.
+
+# listening to a piece of music; at the right of the title, with a button's picture, and on a button
+room 10
+en: listen
+es: escuchar
+
+room 10
+en: stop
+es: parar
+
+room 10
+en: Listen
+es: Escuchar
+
+room 10
+en: Stop
+es: Parar
+
+room 19
+en: It cannot be played
+es: No se puede oír
+
+room 19
+en: One moment
+es: Un momento
+
+room 30
+en: Unpacking the image: %d%%
+es: Extrayendo la imagen: %d%%
+
+room 30
+en: Making music: %d to go
+es: Creando música: quedan %d
+
+== Mods: why one cannot be used, or only in part (as many lines as it takes)
+
+en: It changes the same as "%s". The one further down in the list wins.
+es: Cambia lo mismo que "%s". Gana el que está más abajo en la lista.
+
+en: It brings a whole disc of its own, so it only works alone.
+es: Trae un disco entero y por eso solo funciona sin otros.
+
+en: It brings a whole disc of its own, so it only works alone. Switch the others off first.
+es: Trae un disco entero y solo funciona sin otros. Desactiva antes los demás.
+
+en: Another one that is on brings a whole disc of its own, and only works alone. Switch that off first.
+es: Otro mod activado trae un disco entero y solo funciona sin otros. Desactívalo antes.
+
+en: Another one that is on is a patch for this disc too, and only one of them works.
+es: Otro mod activado también es un parche para este disco, y solo funciona uno.
+
+en: It cannot be used together with the ones before it.
+es: No funciona junto con los anteriores.
+
+en: All of them together change too much: there is no room for that in memory.
+es: Entre todos cambian demasiado: no cabe en la memoria.
+
+en: It changes too much: there is no room for all of it in memory.
+es: Cambia demasiado: no cabe en la memoria.
+
+en: It changes nothing of this disc.
+es: No cambia nada de este disco.
+
+en: A few of its changes (%u bytes) do nothing: the port has those texts or numbers in itself.
+es: Algunos cambios (%u bytes) no hacen nada: esos textos o números los lleva el propio port.
+
+# %s: the name of a file
+en: What it changes in %s this port has in itself and does not read from the disc. So nothing would happen.
+es: Lo que cambia en %s lo lleva el propio port y no lo lee del disco. No pasaría nada.
+
+en: A part of it is machine code (in %s). This port has its own and never runs the disc's, so only half of the mod would work.
+es: Una parte es código máquina (en %s). El port tiene el suyo y nunca ejecuta el del disco, así que solo funcionaría medio mod.
+
+en: It changes machine code (in %s). This port has its own and never runs the disc's, so nothing would happen.
+es: Cambia código máquina (en %s). El port tiene el suyo y nunca ejecuta el del disco, así que no pasaría nada.
+
+en: It leaves out a part of %s that the game needs.
+es: Quita una parte de %s que el juego necesita.
+
+en: With it %s would be gone from the disc. It may be for another disc.
+es: Con él, %s desaparecería del disco. Quizá sea para otro disco.
+
+en: With it the list of the files on the disc would make no sense. It may be for another disc.
+es: Con él, la lista de archivos del disco no tendría sentido. Quizá sea para otro disco.
+
+en: The disc cannot be read.
+es: No se puede leer el disco.
+
+en: It was made for another disc: with what this one has, its check sums come out wrong.
+es: Se hizo para otro disco: con este no cuadran sus sumas de control.
+
+en: It was made for another kind of disc image, or for another disc: nothing would be in its place.
+es: Se hizo para otro tipo de imagen u otro disco: nada estaría en su sitio.
+
+en: It was made for another disc: another release of the game, or another region.
+es: Se hizo para otro disco: otra versión del juego u otra región.
+
+en: It was made for another disc: it goes on behind the end of the file.
+es: Se hizo para otro disco: sigue más allá del final del archivo.
+
+en: It was made for another disc: it goes on behind the end of this one.
+es: Se hizo para otro disco: sigue más allá del final de este.
+
+en: It was made for another disc: what it wants to change is not what is there.
+es: Se hizo para otro disco: lo que quiere cambiar no es lo que hay.
+
+en: It was made for another kind of image (.gi), where everything has another place.
+es: Se hizo para otro tipo de imagen (.gi), donde todo está en otro sitio.
+
+en: It was made for another file than the one on this disc.
+es: Se hizo para un archivo distinto al de este disco.
+
+en: It was made for another file: that one was larger.
+es: Se hizo para otro archivo, más grande.
+
+en: It was made for something else: it goes on behind the end of the disc.
+es: Se hizo para otra cosa: sigue más allá del final del disco.
+
+en: It was made for something else: it goes on behind the end of the file.
+es: Se hizo para otra cosa: sigue más allá del final del archivo.
+
+en: The file is damaged, or not complete.
+es: El archivo está dañado o incompleto.
+
+en: The file is damaged: it ends in the middle of something.
+es: El archivo está dañado: se corta a la mitad.
+
+en: The file is damaged: the size it gives makes no sense.
+es: El archivo está dañado: el tamaño que indica no tiene sentido.
+
+en: The file is damaged: it does not agree with itself about its version.
+es: El archivo está dañado: sus datos de versión se contradicen.
+
+en: The file is damaged: its beginning makes no sense.
+es: El archivo está dañado: su comienzo no tiene sentido.
+
+en: This is no IPS file.
+es: Esto no es un archivo IPS.
+
+en: This is no PPF file, or of a version that is not known here.
+es: Esto no es un archivo PPF, o su versión es desconocida.
+
+en: This is no xdelta file, or of a version that is not known here.
+es: Esto no es un archivo xdelta, o su versión es desconocida.
+
+# "xdelta3 -S none" is what one types
+en: It is packed in a way that is not known here. Its maker can write it with xdelta3 -S none.
+es: Está comprimido de una forma desconocida. Su autor puede crearlo con xdelta3 -S none.
+
+en: It uses a table of its own, which this port cannot read.
+es: Usa una tabla propia que este port no puede leer.
+
+en: It makes something much larger than it was made from.
+es: Crea algo mucho más grande que el original.
+
+en: It makes one of the disc's files too long for the port.
+es: Hace que un archivo del disco sea demasiado largo para el port.
+
+en: It makes the disc longer. Of a European disc the port cannot use that.
+es: Alarga el disco. Con un disco europeo el port no puede usarlo.
+
+en: Nothing in it says for which disc it was made, and those for the American one would do harm to this one.
+es: Nada indica para qué disco se hizo, y los del disco americano dañarían este.
+
+# %s: a file of the disc
+en: Its %s is that of the European disc. The port can use such a change only as a patch for the whole disc.
+es: Su %s es el del disco europeo. El port solo admite un cambio así como parche para el disco entero.
+
+en: %s has sound or film in it: that has to be a copy with 2352 or 2336 bytes a sector.
+es: %s contiene sonido o vídeo: tiene que ser una copia con 2352 o 2336 bytes por sector.
+
+en: %s is empty.
+es: %s está vacío.
+
+en: It cannot be read: %s
+es: No se puede leer: %s
+
+en: the file ends too early
+es: el archivo termina antes de tiempo
+
+en: It is packed in a way that cannot be read here. Unpack it, or pack it as a .zip.
+es: Está comprimido en un formato que aquí no se lee. Descomprímelo o haz un .zip.
+
+en: Nothing in it is different from the disc. Files go by their names on it, as CDSTG.BIN.
+es: Nada es distinto del disco. Los archivos llevan su nombre en él, como CDSTG.BIN.
+
+en: There are %d patches for the whole disc in it, and nothing says which one is meant. Unpack them here: then each is a mod of its own.
+es: Contiene %d parches para el disco entero y nada dice cuál usar. Descomprímelos aquí: cada uno será un mod aparte.
+
+en: This kind of patch cannot be read here. PPF, IPS and xdelta (version 3) can.
+es: Este tipo de parche no se puede leer aquí. PPF, IPS y xdelta (versión 3), sí.
+
+en: There is nothing in it.
+es: No contiene nada.
+
+# the title and the number of another game
+en: It needs your own disc of another game: %.60s (%.20s). Put its image beside it, into the folder of the mods. Until then the game's own music plays.
+es: Necesita tu disco de otro juego: %.60s (%.20s). Pon su imagen al lado, en la carpeta de los mods. Hasta entonces suena la música del juego.
+
+en: %d of its sound files are for no piece: neither their names nor music.txt say for which.
+es: %d de sus archivos de sonido no son de ninguna pieza: ni su nombre ni music.txt dicen cuál.
+
+# a reason follows
+en: %d of its sound files or lines cannot be used, and there the game's own music plays. %s
+es: %d de sus archivos de sonido o líneas no se pueden usar; ahí suena la música del juego. %s
+
+en: %.40s cannot be read from the disc image: is it whole?
+es: %.40s no se puede leer en la imagen del disco: ¿está completa?
+
+en: %.60s cannot be written: %s
+es: %.60s no se puede escribir: %s
+
+en: there is no memory
+es: no hay memoria suficiente
+
+# a sound file; one of the reasons below follows
+en: %.40s cannot be played: %s
+es: %.40s no se puede reproducir: %s
+
+en: it cannot be kept in the folder beside that of the mods: %s
+es: no se puede guardar en la carpeta junto a la de los mods: %s
+
+en: it is broken
+es: está dañado
+
+en: it ends too early
+es: termina antes de tiempo
+
+en: it is too long
+es: es demasiado largo
+
+en: there is nothing in it
+es: está vacío
+
+en: there is hardly anything in it
+es: no contiene casi nada
+
+en: it is neither Ogg Vorbis nor WAV
+es: no es ni Ogg Vorbis ni WAV
+
+en: it is Opus, and only Vorbis can be played
+es: es Opus, y solo se puede reproducir Vorbis
+
+en: it is an Ogg file, but not of Vorbis
+es: es un archivo Ogg, pero no Vorbis
+
+en: it is of a very old kind
+es: es de un tipo muy antiguo
+
+en: it is packed in a way that cannot be read here
+es: su compresión no se puede leer aquí
+
+# channels: one is mono, two are stereo
+en: it has %d sides, and only one or two can be played
+es: tiene %d canales, y solo se pueden reproducir uno o dos
+
+en: it has more than two sides
+es: tiene más de dos canales
+
+en: it says it has %d samples a second
+es: indica %d muestras por segundo
+
+en: it wants more memory than any ordinary file
+es: pide más memoria que un archivo normal
+
+en: It cannot be opened: %s
+es: No se puede abrir: %s
+
+en: This zip cannot be read.
+es: Este zip no se puede leer.
+
+en: This is no whole zip: its end is missing.
+es: Este zip está incompleto: falta el final.
+
+en: This zip is damaged: its list ends too early.
+es: Este zip está dañado: su lista termina antes de tiempo.
+
+en: This zip is damaged: its list is not where it should be.
+es: Este zip está dañado: su lista no está en su sitio.
+
+en: This zip is damaged: %s is not where it should be.
+es: Este zip está dañado: %s no está en su sitio.
+
+en: This zip has a file with a name that no file may have: %s
+es: Este zip contiene un archivo con un nombre no permitido: %s
+
+en: This zip has a password. Pack it without one.
+es: Este zip tiene contraseña. Créalo sin ella.
+
+en: This zip has more than %d files, and that is too much.
+es: Este zip tiene más de %d archivos, y es demasiado.
+
+en: This zip has more than 2 GB, and that is too much.
+es: Este zip supera los 2 GB, y es demasiado.
+
+en: This zip has two files of the same name: %s
+es: Este zip tiene dos archivos con el mismo nombre: %s
+
+en: This zip is in several parts. Make one file of it.
+es: Este zip está en varias partes. Únelo en un solo archivo.
+
+en: This zip is of the kind for very large ones (zip64), which cannot be read here.
+es: Este zip es del tipo para archivos muy grandes (zip64), que aquí no se lee.
+
+en: %s is packed in a way that cannot be read here. Pack it as an ordinary zip.
+es: %s está comprimido de una forma que aquí no se lee. Haz un zip normal.
+
+== Windows of the system, when something is wrong (any length; the disc may not be known yet, then they are in the system's language)
+
+# the name of a folder or a file is on the next line
+en: The disc image is not where it was when the game was set up:\n%s
+es: La imagen del disco ya no está donde estaba al instalar el juego:\n%s
+
+en: If that is on a drive or a memory card, connect it and start the game again. If the image has been moved, run Holmcross Setup once more and choose it there, or copy the .bin file to:\n%s
+es: Si está en una unidad o una tarjeta de memoria, conéctala y vuelve a iniciar el juego. Si la imagen se ha movido, abre otra vez Holmcross Setup y elígela allí, o copia el archivo .bin en:\n%s
+
+en: No disc image found. Copy the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one, to:\n%s
+es: No se ha encontrado ninguna imagen del disco. Copia el archivo .bin de tu propio disco de Wild Arms, versión americana (637163856 bytes) o europea, en:\n%s
+
+# "Disc image" is a button of the app
+en: No disc image found. Choose "Disc image" below: the game needs the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one.
+es: No se ha encontrado ninguna imagen del disco. Elige "Disc image" abajo: el juego necesita el archivo .bin de tu propio disco de Wild Arms, versión americana (637163856 bytes) o europea.
+
+# on a Mac
+en: No disc image found. Copy the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one, to the folder in which "Holmcross" itself is, or to this one:\n%s
+es: No se ha encontrado ninguna imagen del disco. Copia el archivo .bin de tu propio disco de Wild Arms, versión americana (637163856 bytes) o europea, en la carpeta donde está "Holmcross" o en esta:\n%s
+
+# on a Mac: the names of its menus
+en: (In the Finder: Go, Go to Folder.)
+es: (En el Finder: Ir, Ir a la carpeta.)
+
+en: "%.200s" is not complete: it has %lld of %lld bytes.
+es: "%.200s" está incompleto: tiene %lld de %lld bytes.
+
+en: "%.200s" has %lld bytes: another disc, or not a whole one.
+es: "%.200s" tiene %lld bytes: es otro disco o no está entero.
+
+en: "%.200s" has to be unpacked or converted to BIN/CUE first.
+es: "%.200s" primero hay que descomprimirlo o convertirlo a BIN/CUE.
+
+en: The disc image cannot be read any more:
+es: Ya no se puede leer la imagen del disco:
+
+en: The disc image or a mod cannot be read any more:
+es: Ya no se puede leer la imagen del disco o un mod:
+
+en: The disc image cannot be read: %s
+es: No se puede leer la imagen del disco: %s
+
+en: The disc image cannot be read: %s\n%s
+es: No se puede leer la imagen del disco: %s\n%s
+
+en: it is too short
+es: es demasiado corta
+
+en: The disc image is not complete: %lld of %lld bytes. Is it still being copied?\n%s
+es: La imagen del disco está incompleta: %lld de %lld bytes. ¿Aún se está copiando?\n%s
+
+en: This is no disc of Wild Arms that the port knows, neither the American one (SCUS-94608) nor a European one:\n%s
+es: No es un disco de Wild Arms que el port conozca, ni el americano (SCUS-94608) ni uno europeo:\n%s
+
+en: This is no raw disc image (the .bin of a BIN/CUE, 2352 bytes a sector):\n%s
+es: No es una imagen en bruto del disco (el .bin de un BIN/CUE, 2352 bytes por sector):\n%s
+
+# a language, the number that is printed on the disc, a reason, a file
+en: This disc is the %s release (%s), but it cannot be used: %s\n%s
+es: El disco se reconoce (%s, %s), pero no se puede usar: %s\n%s
+
+en: English
+es: Inglés
+
+en: %s of this disc is no program that the port knows.
+es: %s de este disco no es un programa que el port conozca.
+
+en: %s of this disc has a map that the port does not know.
+es: %s de este disco tiene un mapa que el port no conoce.
+
+en: %s of this disc is too short.
+es: %s de este disco es demasiado corto.
+
+en: This disc has no %s.
+es: A este disco le falta %s.
+
+en: This disc has no letters in %s.
+es: Este disco no tiene letras en %s.
+
+en: There is too little memory to read this disc.
+es: No hay memoria suficiente para leer este disco.
+
+# a number, a file, a reason
+en: Memory card %d cannot be made: %s: %s.
+es: No se puede crear la tarjeta de memoria %d: %s: %s.
+
+en: The game can be played, but not saved.
+es: Se puede jugar, pero no guardar.
+
+en: Memory card %d cannot be used: %s is no card image of %d bytes, or cannot be read.
+es: La tarjeta de memoria %d no se puede usar: %s no es una imagen de %d bytes o no se puede leer.
+
+en: The file is left as it is, and the game finds the slot empty. Move the file away for a new card, or put a good one in its place.
+es: El archivo se queda como está y el juego encuentra la ranura vacía. Mueve el archivo para tener una tarjeta nueva o pon uno bueno en su lugar.
+
+# %s: a reason in the system's words, or one of ours
+en: No window can be opened: %s.
+es: No se puede abrir una ventana: %s.
+
+en: no screen was found
+es: no se ha encontrado ninguna pantalla
+
+# %s: "32-bit " or nothing
+en: Without a screen, or without the system's %slibraries for X11, which Steam needs as well, the game cannot run.
+es: Sin una pantalla o sin las bibliotecas del sistema (%sX11), que también necesita Steam, el juego no funciona.
+
+en: The window needs the %sSDL2 library: %s
+es: La ventana necesita la biblioteca %sSDL2: %s
+
+en: The game goes on without these mods:
+es: El juego sigue sin estos mods:
+
+en: The page "Mods" of the settings menu (F1) says more, and switches them off.
+es: La página "Mods" de los ajustes (F1) dice más y permite desactivarlos.
+
+en: These mods were on: %s\nOne of them may be the reason. To start without them take them out of this folder: %s
+es: Estos mods estaban activados: %s\nUno de ellos puede ser la causa. Para empezar sin ellos, sácalos de esta carpeta: %s
+
+en: The program has stopped because of a fault in it.
+es: El programa se ha detenido por un error interno.
+
+en: The log: %s
+es: El registro: %s
+
+# Windows' own folder
+en: Windows does not say where the folder "Saved Games" is.
+es: Windows no indica dónde está la carpeta "Juegos guardados".
+
+en: the path of %s is too long
+es: la ruta de %s es demasiado larga
+
+== Reasons in the words of the system, behind one of the texts above
+
+room 38
+en: No such file or directory
+es: el archivo o la carpeta no existe
+
+room 38
+en: Permission denied
+es: acceso denegado
+
+room 38
+en: No space left on device
+es: no queda espacio en el disco
+
+room 38
+en: Read-only file system
+es: disco de solo lectura
+
+room 38
+en: Input/output error
+es: error de lectura o escritura
+
+room 38
+en: Is a directory
+es: es una carpeta

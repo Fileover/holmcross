@@ -27,6 +27,7 @@ void HOST( Host_PrintGame )( void );                                    // the s
 void HOST( Host_HoldSignals )( void );                                  // SIGTERM and its like, in this thread and all that it starts from now on
 void HOST( Host_WaitForSignal )( char *name, int size );                // for one of those
 void HOST( Host_Say )( const char *text, int goesOn );                  // in a box; goesOn: a warning, no end
+void HOST( Host_Language )( char *to, int size );                    // what the system speaks, "de"; nothing: SDL2 does not say
 void HOST( Host_ShowFiles )( void );                                    // the app's page for them, on Android
 void HOST( Host_SecondSize )( int wanted, int *w, int *h );             // of the display below the game, on Android; 0: there is none. wanted: show there what comes with:
 void HOST( Host_ShowSecond )( const unsigned *dots, int w, int h, const int part[4] );      // a picture of 0xRRGGBB for it, and x, y, w, h of what is new on it

@@ -11,6 +11,7 @@
 #include "disc.h"
 #include "modcompare.h"
 #include "mods.h"
+#include "../include/portwords.h"
 
 // Both in one: "above" wins. The stores stay theirs.
 static int Stack( const layer_t *below, const layer_t *above, layer_t *to )
@@ -51,7 +52,7 @@ static int IsForThis( content_t *of )
     int             done;
 
     if ( in->count && in->list[in->count - 1].at + in->list[in->count - 1].size > Disc_RawImageSize() ) {
-        return Content_Refuse( of, "It makes the disc longer. Of a European disc the port cannot use that." );
+        return Content_Refuse( of, PORT_WORD( "It makes the disc longer. Of a European disc the port cannot use that." ) );
     }
     if ( Compare_Bytes( &c ) > MOST_COMPARED ) {
         return Content_NoRoom( of );
@@ -59,7 +60,7 @@ static int IsForThis( content_t *of )
     done = Compare_All( &c ) ? Compare_IsForThis( of, &c ) : c.noMemory ? Content_NoRoom( of ) : Content_NoRead( of );
     Pieces_Free( &c.kept );
     if ( done && !of->givenIsRight && !c.goodSums ) {
-        return Content_Refuse( of, "Nothing in it says for which disc it was made, and those for the American one would do harm to this one." );
+        return Content_Refuse( of, PORT_WORD( "Nothing in it says for which disc it was made, and those for the American one would do harm to this one." ) );
     }
     return done;
 }
@@ -81,7 +82,7 @@ int Given_LayOut( content_t *of, layer_t *to )
     }
     if ( sectors > had ) {
         Layer_Free( &laid );
-        return Content_Refuse( of, "It makes one of the disc's files too long for the port." );
+        return Content_Refuse( of, PORT_WORD( "It makes one of the disc's files too long for the port." ) );
     }
     done = Stack( &of->given, &laid, &both );
     Pieces_Overlay( &where, &both.pieces );

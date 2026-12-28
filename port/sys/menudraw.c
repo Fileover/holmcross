@@ -8,6 +8,7 @@
 #include <string.h>
 #include "port.h"
 #include "../include/controller.h"
+#include "../include/portwords.h"
 #include "menudraw.h"
 #include "setmenu.h"
 #include "translation.h"
@@ -273,13 +274,8 @@ int SetMenu_DrawLines( int x, int y, int lines, int letters, const char *text )
     int     used = 0;
 
     for ( ; used < lines && *text; used++, y += 13 ) {
-        int all = strlen( text ), length = all;
+        int all = strlen( text ), length = PortWords_LineOf( text, letters );
 
-        if ( all > letters ) {
-            for ( length = letters; length > 0 && text[length] != ' '; length-- ) {
-            }
-            length = length ? length : letters;
-        }
         memcpy( part, text, length );
         part[length] = 0;
         if ( used == lines - 1 && length < all ) {

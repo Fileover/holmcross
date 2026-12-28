@@ -32,6 +32,7 @@
 #include "port.h"
 #include "../include/controller.h"
 #include "../include/option.h"
+#include "../include/portwords.h"
 #include "lowerbar.h"
 #include "lowertouch.h"
 #include "setmenu.h"
@@ -415,15 +416,15 @@ static const char *NameOf( lowerOn_t what )
 {
     switch ( what ) {
     case ON_BACK:
-        return "Back";
+        return PORT_WORD( "Back" );
     case ON_YES:
         return "OK";
     case ON_TRADE:
-        return "Trade";
+        return PORT_WORD( "Trade" );
     case ON_MENU:
-        return "Menu";
+        return PORT_WORD( "Menu" );
     case ON_PARTY:
-        return "Tools";
+        return PORT_WORD( "Tools" );
     default:                                    // an arrow
         return "";
     }
@@ -439,7 +440,7 @@ unsigned LowerTouch_Key( void )
 
 void LowerTouch_DrawButton( const lowerSheet_t *to, const lowerButton_t *button )
 {
-    const char  *name = button->name ? button->name : NameOf( button->what );
+    const char  *name = PortWord( button->name ? button->name : NameOf( button->what ) );
     int         by = to->by, y = button->y + ( button->h - MENU_LETTER_H * by ) / 2;
 
     SetMenu_WriteWindow( to->dots, to->w, to->h, button->x, button->y, by, button->w / by, button->h / by );

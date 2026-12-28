@@ -20,6 +20,7 @@
 #include <memory.h>
 #include <strings.h>
 #include "main/main.h"
+#include "../include/portwords.h"
 #include "../sys/modwords.h"
 #include "../sys/translation.h"
 #include "mapview.h"
@@ -558,11 +559,33 @@ static int ChangeToOther( const u8 *str )
     return Words_ChangeOther( other, NULL, size, 0, 1, NULL, NULL, &line );
 }
 
+// The port's own lines of help lie where the console's BIOS was (option.c, mainmenu.c), in English, so that a save state has nothing of another language.
+static int IsPortsHelp( const u8 *str )
+{
+    return (u32)str >= 0x8000F000 && (u32)str < 0x8000F400;
+}
+
+static int ChangeToPorts( const u8 *str )
+{
+    const char *is = PortWord( (const char *)str );
+
+    if ( is == (const char *)str ) {
+        return 0;
+    }
+    line.length = strlen( is );
+    memcpy( line.text, is, line.length + 1 );
+    line.isOther = 1;
+    return 1;
+}
+
 // The changed text, or NULL. withOther: it may be the other disc's.
 static u8 *Changed( const u8 *str, int withOther )
 {
     if ( (u32)str < 0x10000 || IsOurs( str ) ) {
         return NULL;
+    }
+    if ( IsPortsHelp( str ) ) {
+        return withOther && ChangeToPorts( str ) ? line.text : NULL;
     }
     if ( translationOn == 1 && withOther && ChangeToOther( str ) ) {
         return line.text;
@@ -791,6 +814,9 @@ static int IsOther( const u8 *at )
     if ( isInOther && *at < 0x80 ) {
         return 1;
     }
+    if ( at >= line.text && at < line.text + sizeof( line.text ) && line.isOther ) {
+        return 1;
+    }
     if ( translationOn == TRANSLATION_OWN ) {
         return (u32)at >= 0x80010000 && (u32)at < 0x80200000;           // not the few that the program has of its own
     }
@@ -882,6 +908,8 @@ static int HasRoom( s32 letters )
 
 #define SLOTS           24                      // arguments of one Menu_Printf, 4 bytes each
 
+static int      isPorts;                        // it prints a text of the port's own
+STATE_OUT( "used within one call", isPorts );
 static char     printed[PRINT_ROOM];            // what the game itself would have there
 static char     *printedAt;                     // NULL: that is what it has
 static s16      spacing;                        // the game's own textSpacing.advance while the other way round is there, or 0
@@ -1034,6 +1062,12 @@ char *Words_VSprintf( char *dst, char *fmt, va_list args )
     if ( translationOn == TRANSLATION_OWN && dst == (char *)printfText && HasHighLetters( dst ) ) {
         PutLetters();
         TurnSpacing( dst );
+    } else if ( isPorts && translationOn == 1 && dst == (char *)printfText ) {
+        if ( HasHighLetters( dst ) && PutLetters() ) {
+            printed[0] = 0;
+            printedAt = dst;
+            TurnSpacing( dst );
+        }
     } else if ( translationOn == 1 && dst == (char *)printfText && strlen( dst ) < PRINT_ROOM ) {
         va_list third;
 
@@ -1061,4 +1095,11 @@ char *Words_VSprintf( char *dst, char *fmt, va_list args )
     }
     va_end( again );
     return done;
+}
+
+void Words_Print( s32 x, s32 y, s32 colour, const char *format, const char *name )
+{
+    isPorts = 1;
+    Menu_Printf( x, y, colour, 0, (char *)format, name );
+    isPorts = 0;
 }

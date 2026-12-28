@@ -8,6 +8,7 @@
 #include "largemap.h"
 #include "maplabels.h"
 #include "maplegend.h"
+#include "../include/portwords.h"
 
 #define MARGIN          16                      // of the console's dots, on every side
 #define TILE_MOST       8                       // for a small room; a larger one gets fewer, but no less than
@@ -108,7 +109,7 @@ static void WriteLine( mapPage_t *page, int isPartys, int hasMore )
     MapPage_Line( page );
     if ( hasMore ) {
         x = MapPage_Button( page, x, y, isPartys ? SYMBOL_TRIANGLE : SYMBOL_CIRCLE );
-        x = MapPage_Write( page, x, y, "All rooms" ) + 10 * by;
+        x = MapPage_Write( page, x, y, PortWord( "All rooms" ) ) + 10 * by;
     }
     x = MapLegend_Button( page, x, y ) + 10 * by;
     MapPage_CloseButton( page, x, y );

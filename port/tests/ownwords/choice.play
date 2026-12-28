@@ -1,0 +1,20 @@
+# choice.play -- the setting "Language" with two discs, there and back twice: NAME-1.png to 4. down: how far it is to that row. ownwords.py
+include port/tests/load.play
+wait 60
+press l3+r3
+wait 10
+loop down
+    press down
+end
+wait 40
+shot $name-1.png
+press right
+wait 40
+shot $name-2.png
+press left
+wait 40
+shot $name-3.png
+press right
+wait 40
+shot $name-4.png
+stop

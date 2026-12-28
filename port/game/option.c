@@ -12,7 +12,9 @@
 #include "main/main.h"
 #include "lower.h"
 #include "option.h"
+#include "../include/portwords.h"
 #include "state.h"
+#include "words.h"
 
 #define LINE_H          14                      // 16 in the original
 #define WINDOW_Y        11                      // 40: the last line stays clear of the line of help
@@ -31,17 +33,17 @@ static const struct {
     const entry_t   *own;                       // not in the original's lists
     char            *help;                      // another line of help: 30 letters at most
 } lines[LINES] = {
-    { OPTION_CONTROLLER, PAGE_CONTROLLER, NULL, "Buttons and fast forward." },
+    { OPTION_CONTROLLER, PAGE_CONTROLLER, NULL, PORT_WORD( "Buttons and fast forward." ) },
     { OPTION_MVS },
-    { OPTION_SOUND, PAGE_SOUND, NULL, "Volume, stereo or mono." },
+    { OPTION_SOUND, PAGE_SOUND, NULL, PORT_WORD( "Volume, stereo or mono." ) },
     { OPTION_SAVER },
     { OPTION_CURSOR },
-    { OPTION_SCREEN, PAGE_SCREEN, NULL, "Shape, resolution, position." },
-    { ENTRY_MAP, PAGE_MAP, &(const entry_t) { 0, 1, 4, "Map" }, "Maps of rooms and the world." },
+    { OPTION_SCREEN, PAGE_SCREEN, NULL, PORT_WORD( "Shape, resolution, position." ) },
+    { ENTRY_MAP, PAGE_MAP, &(const entry_t) { 0, 1, 4, PORT_WORD( "Map" ) }, PORT_WORD( "Maps of rooms and the world." ) },
     { OPTION_ICON },
     { OPTION_WINDOW },
     { OPTION_LOAD },
-    { ENTRY_SETTINGS, PAGE_SETTINGS, &(const entry_t) { 3, 13, 1, "Settings" }, "Fast forward, battles, mods." },
+    { ENTRY_SETTINGS, PAGE_SETTINGS, &(const entry_t) { 3, 13, 1, PORT_WORD( "Settings" ) }, PORT_WORD( "Fast forward, battles, mods." ) },
 };
 
 static s32  handedOn = 0;                       // the cursor's line + 1 while the cursor is an entry
@@ -180,7 +182,11 @@ void __wrap_Menu_OptionsWinDraw( menuWindow_t *win, u_long *ot )
     textSpacing.advance = -7;
     for ( i = 0; i < LINES; i++ ) {
         entry = lines[i].own != NULL ? lines[i].own : (entry_t *)optionEntries[lines[i].entry];
-        Menu_Printf( 22, i * LINE_H + 11, lines[i].entry == OPTION_LOAD && noLoad ? 6 : textColour, 0, entry->text );
+        if ( lines[i].own != NULL ) {
+            Words_Print( 22, i * LINE_H + 11, textColour, lines[i].entry == ENTRY_SETTINGS ? PortWord_As( entry->text, PORT_WORD( "Settings (entry)" ) ) : PortWord( entry->text ), NULL );
+        } else {
+            Menu_Printf( 22, i * LINE_H + 11, lines[i].entry == OPTION_LOAD && noLoad ? 6 : textColour, 0, entry->text );
+        }
     }
     Menu_SetTPage( 0x3C0, 0x100 );
     Menu_DrawCursor( 8, win->cursor[0] * LINE_H + 10, 96, 13, win->flags & WINF_FOCUS ? 2 : 1 );
@@ -201,8 +207,8 @@ int Option_ReadLine( int line, lowerSprite_t *icon, const char **name, const cha
     icon->w = icon->h = 12;
     icon->coloursX = entry->palette * 16;
     icon->coloursY = 499;
-    *name = entry->text;
-    *help = lines[line].help != NULL ? lines[line].help : optionHelp[lines[line].entry];
+    *name = lines[line].own != NULL ? PortWord( entry->text ) : entry->text;
+    *help = lines[line].help != NULL ? PortWord( lines[line].help ) : optionHelp[lines[line].entry];
     *isGrey = lines[line].entry == OPTION_LOAD && Game_TestFlag( 0x1FC ) != 0;
     return 1;
 }

@@ -9,6 +9,7 @@
 #include "main/main.h"
 #include "main/menu_screen.h"
 #include "../include/lower.h"
+#include "../include/portwords.h"
 #include "cardplaces.h"
 #include "lowerask.h"
 #include "owntext.h"
@@ -139,9 +140,9 @@ static void PutYesNo( lowerAsk_t *to )
     char        name[LOWER_HELP];
 
     LowerAsk_CopyText( name, sizeof( name ), yes && no ? yes : NULL, 1 );
-    PutWords( to, name[0] ? name : "Yes", -1 );
+    PutWords( to, name[0] ? name : PortWord( "Yes" ), -1 );
     LowerAsk_CopyText( name, sizeof( name ), yes && no ? no : NULL, 1 );
-    PutWords( to, name[0] ? name : "No", -1 );
+    PutWords( to, name[0] ? name : PortWord( "No" ), -1 );
 }
 
 static void PutCharacters( lowerAsk_t *to )
@@ -216,7 +217,7 @@ void Saves_Put( lowerAsk_t *to )
 {
     s32 isSave = saveScreenMode == SAVEMODE_SAVE;
 
-    strncpy( to->title, isSave ? "Save" : "Load", LOWER_HELP - 1 );
+    strncpy( to->title, isSave ? PortWord( "Save" ) : PortWord( "Load" ), LOWER_HELP - 1 );
     switch ( cardScreenState ) {
     case CARDSTATE_READ:
         if ( IsFormat() ) {
@@ -227,11 +228,11 @@ void Saves_Put( lowerAsk_t *to )
         break;
     case CARDSTATE_MENU:
         to->title[0] = 0;
-        PutWords( to, isSave ? "Save" : "Load", -1 );
+        PutWords( to, isSave ? PortWord( "Save" ) : PortWord( "Load" ), -1 );
         if ( saveScreenMode == SAVEMODE_START ) {
-            PutWords( to, "New game", -1 );
+            PutWords( to, PortWord( "New game" ), -1 );
         }
-        PutWords( to, "Memory card", -1 );
+        PutWords( to, PortWord( "Memory card" ), -1 );
         break;
     case CARDSTATE_PICK:
         PutSlots( to );

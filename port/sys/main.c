@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <pthread.h>
+#include "portwords.h"
 #include "port.h"
 #include "disc.h"
 #include "mods.h"
@@ -259,6 +260,8 @@ static void Usage( void )
         "  --weakness-asks  with --enemy-weakness=analyzed: a \"?\" at an enemy whose weakness Analyze has not told yet\n"
         "  --second=WxH     there is a second screen of so many dots; with a window it is one more\n"
         "  --battery=N[,charging]  its battery has N per cent: for tests, on Android the system says it\n"
+        "  --own-language=L the port's own words are english, french, german, italian or spanish, whatever the disc has. (They go by\n"
+        "                   the disc in use. The American font has no accents: with that disc they are left out)\n"
         "  --slow=N         drawing takes N times as long, as on a slow machine\n"
         "  --cores=N        N threads draw together, whatever the machine has: 1 to 6\n"
         "  --frames=N       stop after N frames\n"
@@ -378,6 +381,7 @@ int main( int argc, char **argv )
                     && !( !strncmp( a, "--twins=", 8 ) && Twins_Start( a + 8 ) )
                     && !( !strncmp( a, "--film-twins=", 13 ) && FilmTwins_Choose( a + 13 ) )
                     && !( !strncmp( a, "--achievements-server=", 22 ) && Achievements_ChooseServer( a + 22 ) )
+                    && !( !strncmp( a, "--own-language=", 15 ) && PortWords_Force( a + 15 ) )
                     && !( !strncmp( a, "--states=", 9 ) && StateFiles_Choose( a + 9 ) )
                     && !( !strncmp( a, "--mods=", 7 ) && Mods_ChooseFolder( a + 7 ) )
                     && !( !strncmp( a, "--mod=", 6 ) && Mods_ChooseOne( a + 6 ) )

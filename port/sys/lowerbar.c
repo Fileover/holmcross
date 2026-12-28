@@ -22,6 +22,7 @@
 #include "port.h"
 #include "../include/controller.h"
 #include "../include/option.h"
+#include "../include/portwords.h"
 #include "lowerbar.h"
 #include "lowertouch.h"
 #include "setmenu.h"
@@ -56,7 +57,7 @@
 #define BUTTONS         5
 
 static const lowerOn_t  what[BUTTONS] = { ON_SPEED, ON_ENCOUNTERS, ON_STATES, ON_SAVE, ON_LOAD };
-static const int        least[BUTTONS] = { 43, 78, 50, 43, 43 };    // wide: a frame and the longest word. With their gaps they just fit into 310 dots, the narrowest screen there is
+static const char *const    words[BUTTONS] = { PORT_WORD( "Speed (bar)" ), PORT_WORD( "Encounters" ), PORT_WORD( "States" ), PORT_WORD( "Quick\nsave" ), PORT_WORD( "Quick\nload" ) };
 
 static enum { NO_BAR, THIN, WHOLE } kind;
 static int              isDark[BUTTONS];
@@ -147,18 +148,32 @@ static void DrawBattery( const lowerSheet_t *to )
 
 /* ===== The buttons ===== */
 
+// A frame and the longest word. With their gaps the five just fit into 310 dots, the narrowest screen there is, and have to in every language: they have 31 letters.
+static const char *WordOf( int which )
+{
+    return which ? PortWord( words[which] ) : PortWord_As( "Speed", words[which] );
+}
+
+static int LeastOf( int which )
+{
+    const char  *word = WordOf( which );
+    int         first = strcspn( word, "\n" ), second = word[first] ? strlen( &word[first + 1] ) : 0;
+
+    return ( first > second ? first : second ) * MENU_LETTER_STEP + 8;
+}
+
 // Where one begins and how wide it is, in the console's dots. What room there is beyond the least they share.
 static void Place( const lowerSheet_t *whole, int which, int *x, int *w )
 {
     int more = whole->w / whole->by - GAP - BATTERY_W - 2 * GAP, i;
 
     for ( i = 0; i < BUTTONS; i++ ) {
-        more -= least[i] + GAP;
+        more -= LeastOf( i ) + GAP;
     }
     more = more > 0 ? more / BUTTONS : 0;
     for ( i = 0, *x = GAP, *w = 0; i <= which; i++ ) {
         *x += i ? *w + GAP : 0;
-        *w = least[i] + more > PRESS_MOST ? PRESS_MOST : least[i] + more;
+        *w = LeastOf( i ) + more > PRESS_MOST ? PRESS_MOST : LeastOf( i ) + more;
     }
 }
 
@@ -301,30 +316,35 @@ static void WriteMiddle( const lowerSheet_t *to, int x, int y, int w, int letter
 
 static void DrawButton( const lowerSheet_t *to, int i )
 {
-    static const char *const    words[BUTTONS][2] = { { "Speed", NULL }, { "Encounters", NULL }, { "States", NULL }, { "Quick", "save" }, { "Quick", "load" } };
-    static const char *const    again[BUTTONS] = { [3] = "to save", [4] = "to load" };
+    static const char *const    again[BUTTONS] = { [3] = PORT_WORD( "to save" ), [4] = PORT_WORD( "to load" ) };
     int                         by = to->by, w, h = PRESS_H * by, x, y = by, isArmed = armed == what[i], isOff = what[i] == ON_ENCOUNTERS && !encounterRate;
     int                         top, letters = LETTERS_WHITE;
-    char                        speed[8];
-    const char                  *second = isArmed ? again[i] : words[i][1];
+    char                        speed[8], first[32], *below;
+    const char                  *second;
 
+    snprintf( first, sizeof( first ), "%s", WordOf( i ) );
+    below = strchr( first, '\n' );
+    if ( below ) {
+        *below++ = 0;
+    }
+    second = isArmed ? PortWord( again[i] ) : below;
     if ( what[i] == ON_SPEED ) {
         snprintf( speed, sizeof( speed ), "%dx", SpeedNow() );
         letters = SpeedNow() > 1 ? LETTERS_DONE : LETTERS_WHITE;
         second = speed;
     } else if ( what[i] == ON_ENCOUNTERS ) {
         letters = isOff ? LETTERS_RED : LETTERS_WHITE;
-        second = isOff ? "off" : "on";
+        second = isOff ? PortWord( "off" ) : PortWord( "on" );
     }
     Place( to, i, &x, &w );
     if ( isArmed && (int)strlen( second ) * MENU_LETTER_STEP > w - 4 ) {
-        second = words[i][1];                       // "Again", "save"
+        second = below;                             // "Again", "save"
     }
     x *= by;
     w *= by;
     top = y + ( PRESS_H - ( second ? 2 * MENU_LETTER_H + 1 : MENU_LETTER_H ) ) * by / 2;
     SetMenu_WriteWindow( to->dots, to->w, to->h, x, y, by, w / by, h / by );
-    WriteMiddle( to, x, top, w, isArmed ? LETTERS_DONE : LETTERS_WHITE, isArmed ? "Again" : words[i][0] );
+    WriteMiddle( to, x, top, w, isArmed ? LETTERS_DONE : LETTERS_WHITE, isArmed ? PortWord( "Again" ) : first );
     if ( second ) {
         WriteMiddle( to, x, top + ( MENU_LETTER_H + 1 ) * by, w, isArmed ? LETTERS_DONE : letters, second );
     }

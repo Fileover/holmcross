@@ -7,6 +7,7 @@
 #include <limits.h>
 #include "../port.h"
 #include "host.h"
+#include "../../include/portwords.h"
 
 int Port_Main( int argc, char **argv );         // main of port/sys/main.c
 
@@ -21,10 +22,10 @@ void Package_DataPath( const char *name, char *path )
     static char folder[PATH_MAX / 2];
 
     if ( !*folder && !Windows_DataFolder( folder, sizeof( folder ) ) ) {
-        Port_Stop( "Windows does not say where the folder \"Saved Games\" is." );
+        Port_Stop( PORT_WORD( "Windows does not say where the folder \"Saved Games\" is." ) );
     }
     if ( snprintf( path, PATH_MAX, "%s/%s", folder, name ) >= PATH_MAX ) {
-        Port_Stop( "the path of %s is too long", name );
+        Port_Stop( PORT_WORD( "the path of %s is too long" ), name );
     }
 }
 

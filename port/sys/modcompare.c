@@ -7,6 +7,7 @@
 #include "disc.h"
 #include "modcompare.h"
 #include "mods.h"
+#include "../include/portwords.h"
 
 #define MANY_PIECES         ( MOST_PIECES / 2 ) // from then on a sector's bytes are not told apart any more
 #define DATA_END            2072                // of an ordinary sector
@@ -164,10 +165,10 @@ int Compare_All( compare_t *c )
 int Compare_IsForThis( content_t *of, const compare_t *c )
 {
     if ( c->otherHeads ) {
-        return Content_Refuse( of, "It was made for another kind of disc image, or for another disc: nothing would be in its place." );
+        return Content_Refuse( of, PORT_WORD( "It was made for another kind of disc image, or for another disc: nothing would be in its place." ) );
     }
     if ( c->badSums && !c->goodSums ) {
-        return Content_Refuse( of, "It was made for another disc: with what this one has, its check sums come out wrong." );
+        return Content_Refuse( of, PORT_WORD( "It was made for another disc: with what this one has, its check sums come out wrong." ) );
     }
     return 1;
 }

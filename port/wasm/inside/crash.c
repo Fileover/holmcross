@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include "host.h"
 #include "port.h"
+#include "../../include/portwords.h"
 
 void Crash_PrintPlace( unsigned addr )
 {
@@ -26,7 +27,7 @@ void Crash_PrintGame( void )
 // What the outside calls when it has written down a fault, on whichever thread that was.
 __attribute__(( export_name( "Inside_Stopped" ) )) void Inside_Stopped( void )
 {
-    Package_SayStop( "The program has stopped because of a fault in it." );
+    Package_SayStop( PORT_WORD( "The program has stopped because of a fault in it." ) );
 }
 
 void Crash_InitThread( void )

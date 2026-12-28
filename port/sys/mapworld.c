@@ -28,6 +28,7 @@
 #include "mappage.h"
 #include "mapshops.h"
 #include "seen.h"
+#include "../include/portwords.h"
 
 #define TILE            16                      // dots of the game
 #define SIZES           4
@@ -542,9 +543,9 @@ static void WriteLine( mapPage_t *page )
     MapPage_Line( page );
     x = MapPage_Button( page, x, y, SYMBOL_L1 );
     x = MapPage_Button( page, x, y, SYMBOL_R1 );
-    x = MapPage_Write( page, x, y, "Zoom" ) + 6 * by;
+    x = MapPage_Write( page, x, y, PortWord( "Zoom" ) ) + 6 * by;
     x = MapPage_Button( page, x, y, SYMBOL_TRIANGLE );
-    x = MapPage_Write( page, x, y, "Party" ) + 6 * by;
+    x = MapPage_Write( page, x, y, PortWord( "Party" ) ) + 6 * by;
     x = MapLegend_Button( page, x, y ) + 6 * by;
     MapPage_CloseButton( page, x, y );
 }

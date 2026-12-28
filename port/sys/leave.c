@@ -16,6 +16,7 @@
 #include "port.h"
 #include "state.h"
 #include "statefile.h"
+#include "../include/portwords.h"
 
 #define PATIENCE        90                      // vertical blanks that the game goes on unseen at most, for a moment that suits
 #define CARD_PATIENCE   600                     // the same while a save is on its way to a card
@@ -114,9 +115,9 @@ static void Taken( const char *wrong )
     isTaking = 0;
     if ( wrong ) {
         Log_Always( "leave: not back where the game was: %s", wrong );
-        QuickSave_Say( "Not back where you were", "" );
+        QuickSave_Say( PORT_WORD( "Not back where you were" ), "" );
     } else {
-        QuickSave_Say( "Back where you were", "" );
+        QuickSave_Say( PORT_WORD( "Back where you were" ), "" );
     }
 }
 

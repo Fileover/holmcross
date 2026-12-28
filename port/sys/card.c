@@ -20,6 +20,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "port.h"
+#include "../include/portwords.h"
 
 #define CARD_BYTES      ( CARD_SECTORS * CARD_SECTOR_BYTES )
 #define SOON            30              // vertical blanks: longer than the game waits between two steps of a save
@@ -188,16 +189,15 @@ void Card_Open( void )
         if ( !lstat( path, &st ) ) {
             Refresh( slot );
             if ( !cards[slot].present ) {
-                Package_Warn( "Memory card %d cannot be used: %s is no card image of %d bytes, or cannot be read.\n\n"
-                              "The file is left as it is, and the game finds the slot empty. Move the file away for a new "
-                              "card, or put a good one in its place.", slot + 1, path, CARD_BYTES );
+                Package_Warn( PORT_WORD( "Memory card %d cannot be used: %s is no card image of %d bytes, or cannot be read." ) "\n\n"
+                              PORT_WORD( "The file is left as it is, and the game finds the slot empty. Move the file away for a new card, or put a good one in its place." ), slot + 1, path, CARD_BYTES );
             }
             continue;
         }
         Package_MakeFolders( path );
         folder = File_OpenFolder( path, target );
         if ( folder < 0 || faccessat( folder, ".", W_OK, 0 ) ) {
-            Package_Warn( "Memory card %d cannot be made: %s: %s.\n\nThe game can be played, but not saved.", slot + 1,
+            Package_Warn( PORT_WORD( "Memory card %d cannot be made: %s: %s." ) "\n\n" PORT_WORD( "The game can be played, but not saved." ), slot + 1,
                           path, strerror( errno ) );
         }
         if ( folder >= 0 ) {

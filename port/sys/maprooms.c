@@ -13,6 +13,7 @@
 #include "largemap.h"
 #include "maplegend.h"
 #include "roomplan.h"
+#include "../include/portwords.h"
 
 #define TILE            16
 #define MARGIN          16                      // of the console's dots, at the sides and above
@@ -455,11 +456,11 @@ static void WriteLines( mapPage_t *page )
 
     MapPage_Line( page );
     x = MapPage_Button( page, x, y, SYMBOL_TRIANGLE );
-    x = MapPage_Write( page, x, y, "Room" ) + 6 * by;                       // the chosen one
+    x = MapPage_Write( page, x, y, PortWord( "Room" ) ) + 6 * by;                       // the chosen one
     if ( sizeCount > 1 ) {
         x = MapPage_Button( page, x, y, SYMBOL_L1 );
         x = MapPage_Button( page, x, y, SYMBOL_R1 );
-        x = MapPage_Write( page, x, y, "Zoom" ) + 6 * by;
+        x = MapPage_Write( page, x, y, PortWord( "Zoom" ) ) + 6 * by;
     }
     x = MapLegend_Button( page, x, y ) + 6 * by;
     MapPage_CloseButton( page, x, y );

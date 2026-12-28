@@ -135,6 +135,7 @@ the opening film, the title. Options, most of them for tests:
 | `--new-mod=NAME` | makes a mod to begin with in the folder, and ends: `MODDING.md` |
 | `--disc-files=FOLDER` | writes the files of the disc there, but for films and speech, with `places.txt`: where the numbers of items, monsters and chests are, for who makes a patch; and ends |
 | `--language=L` | `original` (the default), `english`, `french`, `german`, `italian` or `spanish`: the game's texts from a European disc of the player's own, see "Another language" |
+| `--own-language=L` | for tests: the port's own words in `english`, `french`, `german`, `italian` or `spanish`, whatever the disc has, see "The port's own words" |
 | `--check-language`, `--check-language=FILE` | says in counts how well the texts of a European disc of the game fit beside the American ones, and ends; no word of either is in it. Without `FILE` it looks for the disc beside the American one, where the port looks for that, and among the mods, see "Another language" |
 | `--mod-music=MOD:FOLDER` | writes all music that a mod takes from the disc of another game as WAV files to the folder, with `list.txt`, and ends: see "Music of Wild Arms 2" |
 | `--sixty` | battles show 60 pictures a second, one between every two of the game's (`--no-sixty`, the default), see "Battles at 60 pictures a second" |
@@ -2307,7 +2308,7 @@ The repeat is the tunes' own. A round begins with the echo of what came before, 
 Who has a European disc needs no other one: `--disc=` with its `.bin`, or that file beside the program, and the whole game is played with it, in its language. It is the same program for everybody, and the American disc is not read.
 It goes on as the American game does: 60 pictures a second, 240 lines, its buttons and its rules.
 
-**Tried with the English disc (SCES-00321) and the Spanish one (SCES-01174).** The French, German and Italian ones (SCES-01171 to SCES-01173) are known by the name of their boot program. They go the same way, but nobody has had them here.
+**Tried with the English disc (SCES-00321) and the Spanish one (SCES-01174).** The French, German and Italian ones (SCES-01171 to SCES-01173) go the same way: nothing is missing or too long when they are laid out, and the port's own pages have been looked at with each. The course of the whole game has not been compared yet.
 
 ### How: the disc is laid out anew
 
@@ -2364,7 +2365,7 @@ With the Spanish disc, looked at in every window of the menus, the shops, the sm
 
 - The labels of the memory card's screens ("Save", "Load", "OK", "Cancel", "Copy", ...) and its questions about files are pictures, and English on the disc too.
 - The letters that a name can be made of have no accents.
-- The port's own menus and lists of settings stay English, among them its entries on the game's two pages of options.
+- On the second screen the pages of the Magic Guild cut that disc's texts where the American ones have their columns (`game/lowerask.c`).
 
 All else fits, for that disc's texts were written for these windows: short forms such as those in the Magic Guild are on the disc like that. The small green labels are pictures, and English on it too. In
 the game's own code are only two short words that a player sees; they stay English.
@@ -2433,6 +2434,25 @@ the words in the game's code and in the programs of the four maps above, and tho
 
 `port/tests/translation.py` tests all this with two discs made from the English one: on one every text has accents and most are longer, on the other the vowels are changed, and the same change as a patch of the American
 disc shows what has to be seen, to the dot.
+
+## The port's own words
+
+What the port itself says is in the language of the disc: French, German, Italian and Spanish, and English for everything else. That is the settings and their helps, its entries in the game's menus, save states, mods, achievements, maps, the second screen, the buttons on the
+screen, messages, and the boxes that say why the game cannot start. With both discs it is what the setting "Language" says, at once. The log, the command line, what a tool prints and the mistakes in the lines of somebody's `mod.txt` are English.
+
+- **The files** are `port/words/french.txt` and three more, plain UTF-8: the English, the translation, the room in letters, and a remark where the meaning is not clear. `port/words/README.md` is for who corrects them; nobody has to know C for that.
+- **The English is the key.** The source says `PortWord( "Speed" )`, and `PORT_WORD( "Speed" )` around what lies in a table. Where one English word means two things, `PortWord_As` names which. A text that the files lack is shown in English (`port/sys/portwords.c`).
+- **Building** makes C of the files (`port/tools/words.c`, within `modtool` and `wasmtool`), in the letters of the European font, which are those of code page 850. It stops at a letter that the font lacks, and where the signs to be filled in (`%d`, `%s`), the pictures of
+  buttons or the colours are not the same ones in the same order. The words lie behind the stacks (`layout.ld`), so the game's variables stay where they are.
+- **Letters** come from the disc's font, as the game's texts do, and `accents.c` makes those that it lacks. The American font has none of them: there a letter loses its accent, which only `--own-language` can show.
+- **The boxes of the system** come before a disc is known, so they go by the system's language, and have all letters.
+- **Room.** A help of two lines is one text in the files, and the port breaks it between words. `ownwords.py files` counts every text against its room.
+- **Asked for by nobody yet:** a setting for a language of the port's words other than the disc's.
+
+**Setup and the app for Android** still speak English. They could use the same files: `source.tar.xz` has them, and Setup's C can take `port/tools/words.c` for its own ones. Setup's window has all letters, so it would keep the UTF-8 instead of the codes. For the app the build can write
+`res/values-fr/strings.xml` and so on from files of the same form, and Android picks the language itself. What Setup and the app say is best kept in files of its own (`port/words/setup-french.txt`), for it needs no room in letters and goes by the system's language, as the boxes do.
+
+`port/tests/ownwords.py` tests all this.
 
 ## Maps for the player
 
@@ -2851,6 +2871,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `words.py` | other words in the texts: the rules with 20 000 texts, the box and the menus in pictures, save states with and without the mod in all four ways, every place where the game says the two words of `translation-fixed`; `windows` and `wasm` for the other two programs |
 | `language.py` | the texts of a European disc beside the American ones: every text of the English one has its partner; discs made of it with longer texts, and texts and commands more and gone; no text in the report; wrong, cut and damaged discs, two thousand of them under the compiler's guards; the 64-bit programs. Needs that disc (`LANGUAGE_DISC=FILE`), else it leaves most out and says so; `language_make.c` makes the maps |
 | `onedisc.py` | a European disc alone: every object beside the American one, 118 maps and 121 battles with the same course, saves and states between the discs, patches made for that disc, the messages of the memory card's screens (`cardscreens.play`) and the helps (`longerhelp.play`) with its texts and with 41% longer ones (`longertexts.play`), the sum for RetroAchievements; four minutes (needs the discs) |
+| `ownwords.py` | the port's own words in four languages: every text of the source is in every file, with the same signs, and fits in its room; the letters in the font of each disc; what is filled in; every row of the settings in pictures, 4:3 and wide; with `BEFORE=FILE` that nothing changes with the American disc. `files` needs neither a disc nor a build. Needs the image `wildarms-test`; ten minutes with JOBS=8 |
 | `translation.py` | the game with a European disc's texts: conversations of the maps on all their pages, the main menu, shops and battles, to the dot; save states and saves in all four ways and in the program from before; the same course of play; a mod's words with it; a disc that disappears; without it, all as before (`BEFORE=FILE`); `wasm` and `windows` for the other two programs, `below` and `look` make pictures for eyes. Needs that disc like `language.py`; some minutes with `JOBS=5` |
 | `modding.py` | `MODDING.md`: every example, line, command and message on the page as it stands there; two minutes |
 | `music.py` | a mod's own music, with sound files made by the test: sample for sample over the seams, fades, tracks, a battle, the game's course the same with it and without, states either way, lists with faults, damaged files by the thousand, the page, the device; `windows` and `wasm` for the other two programs. Needs the image `wildarms-test` |
@@ -2944,6 +2965,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
 - `port/stb/`: stb_vorbis, which reads Ogg Vorbis, not ours and unchanged as well (`PORT.txt`).
 - `port/sys/windows/`: what Windows does differently; see "For Windows". The icon, there and on every other system, is drawn by `port/tools/makeicon.py`: the name cut into sandstone, in the manner of the game's title (user, 2026-12-26). Letters and stone are our own, nothing of the game's picture is in it. Below 48 dots it is the first letter alone.
 - `port/wasm/`, `port/wasm.mk`: the 64-bit program; `inside/` is compiled for wasm like the rest of the port, `outside/` is what stands around the block; see "64 bits".
+- `port/words/`: the port's own words in French, German, Italian and Spanish, for everybody to correct ("The port's own words"; `port/sys/portwords.c`, `port/include/portwords.h`, `port/tools/words.c`).
 - `port/tests/`: what the players do, and the scripts that run them.
 - `port/media/`: the pictures and films that show the port to people ("Pictures and films to show the port").
 - `port/tools/`: `modtool`, which makes the names, the addresses and the function table; `wasmtool`, the same for the 64-bit program (`symbols.c`: how both read `port/names.txt`; `makenames.c` writes that list); `compare.py`, for pictures and

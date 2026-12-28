@@ -102,6 +102,18 @@ u32 w2c_env_Host_LoadSdl( struct w2c_env *unused, u32 wrong, u32 size )
     return !why;
 }
 
+void w2c_env_Host_Language( struct w2c_env *unused, u32 to, u32 size )
+{
+    SDL_Locale *all = !Sdl_Open() && sdl.GetPreferredLocales ? sdl.GetPreferredLocales() : NULL;
+
+    if ( all && all->language ) {
+        snprintf( At( to ), size, "%s", all->language );
+    }
+    if ( all ) {
+        sdl.free( all );
+    }
+}
+
 int Sdl_ShowBox( const char *text )
 {
     return !Sdl_Open() && !sdl.ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, GAME_TITLE, text, NULL );

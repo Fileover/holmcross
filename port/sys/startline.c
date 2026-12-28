@@ -13,6 +13,7 @@
 #include "port.h"
 #include "../include/controller.h"
 #include "../include/option.h"
+#include "../include/portwords.h"
 #include "../include/startscreens.h"
 
 #define LINE_W          240                        // of the console's dots, at 320 a row
@@ -143,7 +144,7 @@ unsigned StartLine_Look( unsigned held )
 // Into one row of a picture for the screen, as Forward_DrawSign. The rows come from the top down.
 void StartLine_Draw( unsigned *dots, int row, int w, int h, int more, int by )
 {
-    static const char *const words[ENTRIES] = { "Settings", "Save states" };
+    static const char *const words[ENTRIES] = { PORT_WORD( "Settings" ), PORT_WORD( "Save states" ) };
     entry_t         entries[ENTRIES];
     static unsigned line[LINE_H * LINE_W];
     static int      width;
@@ -164,8 +165,8 @@ void StartLine_Draw( unsigned *dots, int row, int w, int h, int more, int by )
                 continue;
             }
             x += SetMenu_WriteButton( line, LINE_W, LINE_H, x, 0, 1, entries[i].number ) + 4;
-            SetMenu_Write( line, LINE_W, LINE_H, x, 0, 1, words[i] );
-            x += strlen( words[i] ) * MENU_LETTER_STEP;
+            SetMenu_Write( line, LINE_W, LINE_H, x, 0, 1, PortWord( words[i] ) );
+            x += strlen( PortWord( words[i] ) ) * MENU_LETTER_STEP;
             width = x;
             x += 12;
         }

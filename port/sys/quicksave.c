@@ -25,6 +25,7 @@
 #include "setmenu.h"
 #include "statefile.h"
 #include "../include/controller.h"
+#include "../include/portwords.h"
 
 int             quickSaveButtons[2] = { NUMBER_L3, NUMBER_F5 };
 int             quickLoadButtons[2] = { NUMBER_L3, NUMBER_F9 };
@@ -41,8 +42,8 @@ static int      saidUntil;                              // a vertical blank; 0: 
 
 void QuickSave_Say( const char *line, const char *second )
 {
-    snprintf( said[0], sizeof( said[0] ), "%s", line );
-    snprintf( said[1], sizeof( said[1] ), "%s", second );
+    snprintf( said[0], sizeof( said[0] ), "%s", PortWords_Of( line ) );
+    snprintf( said[1], sizeof( said[1] ), "%s", PortWords_Of( second ) );
     words++;
     isSaying = 1;
     saidUntil = 0;
@@ -143,7 +144,7 @@ static void TellHowItWent( void )
     pthread_mutex_unlock( &lock );
     if ( isNew ) {
         isKnown = 0;
-        QuickSave_Say( *wrongWith ? "Not saved:" : "Quick saved", wrongWith );
+        QuickSave_Say( *wrongWith ? PORT_WORD( "Not saved:" ) : PORT_WORD( "Quick saved" ), wrongWith );
     }
 }
 
@@ -246,7 +247,7 @@ static void Save( void )
 static void NotNow( const char *why )
 {
     Log_Always( "quick: not now: %s", why );
-    QuickSave_Say( "Not now", "" );
+    QuickSave_Say( PORT_WORD( "Not now" ), "" );
 }
 
 static void Taken( const char *wrong )
@@ -254,7 +255,7 @@ static void Taken( const char *wrong )
     if ( wrong ) {
         NotNow( wrong );
     } else {
-        QuickSave_Say( "Quick loaded", "" );
+        QuickSave_Say( PORT_WORD( "Quick loaded" ), "" );
     }
 }
 
@@ -265,13 +266,13 @@ static void Load( void )
 
     StateFile_Look( STATE_QUICK, &file );
     if ( !file.number ) {
-        QuickSave_Say( "No quick save", "" );
+        QuickSave_Say( PORT_WORD( "No quick save" ), "" );
         return;
     }
     wrong = file.wrong ? file.wrong : file.otherMods ? "other mods" : StateFile_Read( STATE_QUICK, &body );
     if ( wrong ) {
         Log_Always( "quick: not loaded: %s", wrong );
-        QuickSave_Say( "Look at the page", "Save states" );
+        QuickSave_Say( PORT_WORD( "Look at the page" ), PORT_WORD( "Save states" ) );
         return;
     }
     State_AskTake( &body, Taken );
@@ -376,9 +377,11 @@ int QuickSave_HasChanged( void )
 
 static void MakeBox( int what )
 {
-    int isBar = what <= BAR_W, x, y, i, letters = isBar ? 10 : strlen( said[0] );
+    int isBar = what <= BAR_W, x, y, i, letters = strlen( isBar ? PortWord( "Quick load" ) : said[0] );
 
-    if ( !isBar && strlen( said[1] ) > letters ) {
+    if ( isBar && letters < 10 ) {
+        letters = 10;
+    } else if ( !isBar && strlen( said[1] ) > letters ) {
         letters = strlen( said[1] );
     }
     boxW = letters * MENU_LETTER_STEP + 2 * EDGE;
@@ -389,13 +392,13 @@ static void MakeBox( int what )
         }
     }
     for ( i = 0; i < ( isBar ? 1 : LINES ); i++ ) {
-        const char *text = isBar ? "Quick load" : said[i];
+        const char *text = isBar ? PortWord( "Quick load" ) : said[i];
 
         SetMenu_Write( box, BOX_W, BOX_H, ( boxW - (int)strlen( text ) * MENU_LETTER_STEP ) / 2, EDGE + i * LINE_STEP, 1, text );
     }
     for ( y = boxH - EDGE - BAR_H; isBar && y < boxH - EDGE; y++ ) {
         for ( x = 0; x < BAR_W; x++ ) {
-            box[y * BOX_W + EDGE + x] = x < what ? BAR_FULL : BAR_EMPTY;
+            box[y * BOX_W + ( boxW - BAR_W ) / 2 + x] = x < what ? BAR_FULL : BAR_EMPTY;
         }
     }
 }

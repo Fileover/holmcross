@@ -4,6 +4,7 @@
 #include "main/main.h"
 #include "../include/moment.h"
 #include "../include/mapview.h"
+#include "../include/portwords.h"
 
 // The screens of UT0.OVR use the memory cards, and the cards are not in a state: what such a screen knows of them would be old.
 static int IsAtCards( void )
@@ -27,7 +28,7 @@ static int IsAtCards( void )
 
 const char *Moment_Objection( void )
 {
-    return startState != 0 ? "no game has begun" : IsAtCards() ? "a memory card is in use" : NULL;
+    return startState != 0 ? PORT_WORD( "no game has begun" ) : IsAtCards() ? PORT_WORD( "a memory card is in use" ) : NULL;
 }
 
 void Moment_Places( momentPlaces_t *to )

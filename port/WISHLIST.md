@@ -356,8 +356,8 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
 
 **Other languages** (user, 2026-12-27; also GitHub #2): French, German, Italian and Spanish. Players need one disc, their own European one (decided by the user, 2026-12-28).
 - Done: the whole game from the Spanish or the English European disc alone; see `README.md`, "A European disc alone". The box in place of three Spanish capitals is repaired by default.
-- Being made: the texts on the screens of the memory card, which are cut off; then the port's own menus, settings and messages in the four languages. After that Setup's and the Android app's own words.
-- Then the French, German and Italian discs, as soon as they are here.
+- Done: the texts on the screens of the memory card, whole; the port's own menus, settings and messages in the four languages (`README.md`, "The port's own words"), for others to read and correct.
+- Then: the French, German and Italian discs checked in full; Setup's and the Android app's own words.
 - Other forms of an image (CHD) are not wanted.
 
 **Settings for the opening film** (GitHub #1, marked by the user, 2026-12-28). To find out first: which films have black bars of their own in the picture (the opening has, it is said), and where exactly the picture begins.

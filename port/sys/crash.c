@@ -14,6 +14,7 @@
 #include <ucontext.h>
 #include "port.h"
 #include "callers.h"
+#include "../include/portwords.h"
 
 static const Elf32_Sym  *symbols;
 static int              symbolCount;
@@ -183,7 +184,7 @@ static void OnSignal( int number, siginfo_t *info, void *context )
     PrintFrames( (const unsigned *)regs[REG_EBP] );
     Cover_Write();
     if ( number != SIGTERM ) {
-        Package_SayStop( "The program has stopped because of a fault in it." );
+        Package_SayStop( PORT_WORD( "The program has stopped because of a fault in it." ) );
     }
     _exit( 3 );
 }

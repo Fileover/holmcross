@@ -13,6 +13,7 @@
 #include <string.h>
 #include "discimage.h"
 #include "layer.h"
+#include "../include/portwords.h"
 
 #define ABOUT_BYTES     50
 #define BLOCK_BYTES     1024
@@ -23,8 +24,8 @@
 #define OLD_LOOKED_AT   20000                   // changes; more of them say no more
 #define PLACE_MOST      0x7FFFFFFF
 
-static const char   otherDisc[] = "It was made for another disc: what it wants to change is not what is there.";
-static const char   damaged[] = "The file is damaged: it ends in the middle of something.";
+static const char   otherDisc[] = PORT_WORD( "It was made for another disc: what it wants to change is not what is there." );
+static const char   damaged[] = PORT_WORD( "The file is damaged: it ends in the middle of something." );
 
 static int Find( const unsigned char *in, int size, const char *mark )
 {
@@ -97,11 +98,11 @@ int Ppf_Read( patch_t *to )
 
     Reader_Start( &from, file );
     if ( !Reader_Bytes( &from, head, 6 ) || memcmp( head, "PPF", 3 ) || head[3] < '1' || head[3] > '3' || head[4] != '0' ) {
-        return Patch_Refuse( to, "This is no PPF file, or of a version that is not known here." );
+        return Patch_Refuse( to, PORT_WORD( "This is no PPF file, or of a version that is not known here." ) );
     }
     version = head[3] - '0';
     if ( head[5] != version - 1 ) {
-        return Patch_Refuse( to, "The file is damaged: it does not agree with itself about its version." );
+        return Patch_Refuse( to, PORT_WORD( "The file is damaged: it does not agree with itself about its version." ) );
     }
     if ( !Reader_Bytes( &from, to->about, ABOUT_BYTES ) ) {
         return Patch_Refuse( to, damaged );
@@ -117,17 +118,17 @@ int Ppf_Read( patch_t *to )
         hasOld = Reader_Byte( &from );
         Reader_Skip( &from, 1 );
         if ( kind != 0 && to->space.sector < 0 ) {
-            return Patch_Refuse( to, "It was made for another kind of image (.gi), where everything has another place." );
+            return Patch_Refuse( to, PORT_WORD( "It was made for another kind of image (.gi), where everything has another place." ) );
         }
         if ( hasBlock > 1 || hasOld > 1 ) {
-            return Patch_Refuse( to, "The file is damaged: its beginning makes no sense." );
+            return Patch_Refuse( to, PORT_WORD( "The file is damaged: its beginning makes no sense." ) );
         }
     }
     if ( hasBlock && to->space.sector >= 0 ) {
         Reader_Skip( &from, BLOCK_BYTES );      // of the image, and this is for one file
     } else if ( hasBlock ) {
         if ( !IsBlockRight( to, &from, &isRead ) ) {
-            return Patch_Refuse( to, "%s", isRead ? "It was made for another disc: another release of the game, or another region." : damaged );
+            return Patch_Refuse( to, "%s", isRead ? PORT_WORD( "It was made for another disc: another release of the game, or another region." ) : damaged );
         }
         to->knowsDisc = 1;
     }
@@ -149,7 +150,8 @@ int Ppf_Read( patch_t *to )
             return Patch_Refuse( to, damaged );
         }
         if ( high || at > to->space.size || size > to->space.size - at ) {
-            return Patch_Refuse( to, "It was made for another disc: it goes on behind the end of %s.", to->space.sector < 0 ? "this one" : "the file" );
+            return Patch_Refuse( to, "%s", to->space.sector < 0 ? PORT_WORD( "It was made for another disc: it goes on behind the end of this one." )
+                                                                        : PORT_WORD( "It was made for another disc: it goes on behind the end of the file." ) );
         }
         if ( hasOld && looked++ < OLD_LOOKED_AT && !IsOldRight( to, at, was, new, size ) ) {
             return Patch_Refuse( to, otherDisc );

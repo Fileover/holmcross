@@ -9,6 +9,9 @@
  * there, addresses of the stack too (port/README.md, "A higher resolution"). So the game takes the same course in every program. What is
  * between the variables and them is never touched. If the variables ever grow past 8 MB the stacks go to 16 MB, and CHECK_LAYOUT stops.
  *
+ * The port's own words in the other languages (port/words/, build/port/portwords.o) lie behind the stacks too: a good 150 KB that are only read, and that would push the
+ * variables past those 8 MB.
+ *
  * The linker makes __start_ and __stop_ of each of these names; low_from and low_to are for CHECK_LAYOUT.
  */
 SECTIONS
@@ -22,5 +25,6 @@ SECTIONS
         *(program_stack)
         low_to = .;
     }
+    port_words : ALIGN( 0x1000 ) { *portwords.o(.rodata .rodata.*) }
 }
 INSERT BEFORE .bss;

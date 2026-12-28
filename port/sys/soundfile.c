@@ -13,6 +13,7 @@
 #include "../stb/stb_vorbis.c"
 #include "modfiles.h"
 #include "soundfile.h"
+#include "../include/portwords.h"
 
 #define VORBIS_BYTES    ( 1 << 20 )             // an ordinary file takes a fifth of it
 #define MOST_IN_MEMORY  ( 64 << 20 )            // of a file that is packed in a .zip. Three of them can be open at a time
@@ -230,18 +231,18 @@ static const char *WrongWith( int error )
 {
     switch ( error ) {
     case VORBIS_outofmem:
-        return "it wants more memory than any ordinary file";
+        return PORT_WORD( "it wants more memory than any ordinary file" );
     case VORBIS_feature_not_supported:
-        return "it is of a very old kind";
+        return PORT_WORD( "it is of a very old kind" );
     case VORBIS_too_many_channels:
-        return "it has more than two sides";
+        return PORT_WORD( "it has more than two sides" );
     case VORBIS_unexpected_eof:
     case VORBIS_cant_find_last_page:
-        return "it ends too early";
+        return PORT_WORD( "it ends too early" );
     case VORBIS_invalid_first_page:
-        return "it is an Ogg file, but not of Vorbis";
+        return PORT_WORD( "it is an Ogg file, but not of Vorbis" );
     }
-    return "it is broken";
+    return PORT_WORD( "it is broken" );
 }
 
 static soundFile_t *OpenVorbis( soundFile_t *of, char *wrong, unsigned size )
@@ -252,12 +253,12 @@ static soundFile_t *OpenVorbis( soundFile_t *of, char *wrong, unsigned size )
     int                 error = 0;
 
     if ( Read( &of->in, head, sizeof( head ) ) >= 36 && !memcmp( head + 28, "OpusHead", 8 ) ) {
-        return Refuse( of, wrong, size, "it is Opus, and only Vorbis can be played" );
+        return Refuse( of, wrong, size, PORT_WORD( "it is Opus, and only Vorbis can be played" ) );
     }
     GoTo( &of->in, 0 );
     of->block = malloc( VORBIS_BYTES );
     if ( !of->block ) {
-        return Refuse( of, wrong, size, "there is no memory" );
+        return Refuse( of, wrong, size, PORT_WORD( "there is no memory" ) );
     }
     if ( of->in.of.bytes ) {
         of->vorbis = stb_vorbis_open_memory( of->in.of.bytes, of->in.of.size, &error, &(stb_vorbis_alloc){ of->block, VORBIS_BYTES } );
@@ -273,10 +274,10 @@ static soundFile_t *OpenVorbis( soundFile_t *of, char *wrong, unsigned size )
     of->info.memory = info.setup_memory_required + info.temp_memory_required;
     frames = stb_vorbis_stream_length_in_samples( of->vorbis );
     if ( info.channels < 1 || info.channels > 2 ) {
-        return Refuse( of, wrong, size, "it has %d sides, and only one or two can be played", info.channels );
+        return Refuse( of, wrong, size, PORT_WORD( "it has %d sides, and only one or two can be played" ), info.channels );
     }
     if ( !frames || frames > MOST_FRAMES ) {
-        return Refuse( of, wrong, size, "%s", frames && frames != 0xFFFFFFFF ? "it is too long" : "it ends too early" );
+        return Refuse( of, wrong, size, "%s", frames && frames != 0xFFFFFFFF ? PORT_WORD( "it is too long" ) : PORT_WORD( "it ends too early" ) );
     }
     of->info.frames = frames;
     ReadTags( of );
@@ -387,17 +388,17 @@ static soundFile_t *OpenWav( soundFile_t *of, char *wrong, unsigned size )
     of->bytes = Number( format + 14, 2 ) / 8;
     of->isFloat = kind == WAVE_FLOAT;
     if ( !of->data || !kind ) {
-        return Refuse( of, wrong, size, "it is broken" );
+        return Refuse( of, wrong, size, PORT_WORD( "it is broken" ) );
     }
     if ( !( kind == WAVE_NUMBERS && of->bytes >= 1 && of->bytes <= 4 ) && !( kind == WAVE_FLOAT && of->bytes == 4 ) ) {
-        return Refuse( of, wrong, size, "it is packed in a way that cannot be read here" );
+        return Refuse( of, wrong, size, PORT_WORD( "it is packed in a way that cannot be read here" ) );
     }
     if ( of->info.sides < 1 || of->info.sides > 2 ) {
-        return Refuse( of, wrong, size, "it has %d sides, and only one or two can be played", of->info.sides );
+        return Refuse( of, wrong, size, PORT_WORD( "it has %d sides, and only one or two can be played" ), of->info.sides );
     }
     dataBytes /= of->bytes * of->info.sides;
     if ( !dataBytes || dataBytes > MOST_FRAMES ) {
-        return Refuse( of, wrong, size, "%s", dataBytes ? "it is too long" : "there is nothing in it" );
+        return Refuse( of, wrong, size, "%s", dataBytes ? PORT_WORD( "it is too long" ) : PORT_WORD( "there is nothing in it" ) );
     }
     of->info.frames = dataBytes;
     if ( to ) {
@@ -442,14 +443,14 @@ soundFile_t *SoundFile_Open( const char *path, char *wrong, unsigned size )
     unsigned char   head[12] = "";
 
     if ( !of ) {
-        return Refuse( of, wrong, size, "there is no memory" );
+        return Refuse( of, wrong, size, PORT_WORD( "there is no memory" ) );
     }
     if ( !ModFile_Open( path, MOST_IN_MEMORY, &of->in.of ) ) {
         return Refuse( of, wrong, size, "%s", of->in.of.why );
     }
     GoTo( &of->in, 0 );
     if ( Read( &of->in, head, sizeof( head ) ) != sizeof( head ) ) {
-        return Refuse( of, wrong, size, "there is nothing in it" );
+        return Refuse( of, wrong, size, PORT_WORD( "there is nothing in it" ) );
     }
     GoTo( &of->in, 0 );
     if ( !memcmp( head, "OggS", 4 ) ) {
@@ -457,10 +458,10 @@ soundFile_t *SoundFile_Open( const char *path, char *wrong, unsigned size )
     } else if ( !memcmp( head, "RIFF", 4 ) && !memcmp( head + 8, "WAVE", 4 ) ) {
         of = OpenWav( of, wrong, size );
     } else {
-        return Refuse( of, wrong, size, "it is neither Ogg Vorbis nor WAV" );
+        return Refuse( of, wrong, size, PORT_WORD( "it is neither Ogg Vorbis nor WAV" ) );
     }
     if ( of && ( of->info.rate < LOWEST_RATE || of->info.rate > HIGHEST_RATE ) ) {
-        return Refuse( of, wrong, size, "it says it has %d samples a second", of->info.rate );
+        return Refuse( of, wrong, size, PORT_WORD( "it says it has %d samples a second" ), of->info.rate );
     }
     return of;
 }

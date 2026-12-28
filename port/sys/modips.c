@@ -7,6 +7,7 @@
 // disc is mostly for one of its files: the patch then has the file's name (mods.c). An IPS file does not say what it was made for.
 #include <string.h>
 #include "layer.h"
+#include "../include/portwords.h"
 
 #define PLACE_EOF       0x454F46
 
@@ -17,7 +18,7 @@ int Ips_Read( patch_t *to )
 
     Reader_Start( &from, &to->layer.stores[to->store] );
     if ( !Reader_Bytes( &from, head, 5 ) || memcmp( head, "PATCH", 5 ) ) {
-        return Patch_Refuse( to, "This is no IPS file." );
+        return Patch_Refuse( to, PORT_WORD( "This is no IPS file." ) );
     }
     for ( ;; ) {
         unsigned at = Reader_Number( &from, 3, 1 ), size, data;
@@ -35,17 +36,18 @@ int Ips_Read( patch_t *to )
             Pieces_Add( &to->layer.pieces, at, size, FROM_BYTE, 0, Reader_Byte( &from ) );
         }
         if ( from.wrong ) {
-            return Patch_Refuse( to, "The file is damaged: it ends in the middle of something." );
+            return Patch_Refuse( to, PORT_WORD( "The file is damaged: it ends in the middle of something." ) );
         }
         if ( at + size > to->space.size ) {
-            return Patch_Refuse( to, "It was made for something else: it goes on behind the end of %s.", to->space.sector < 0 ? "the disc" : "the file" );
+            return Patch_Refuse( to, "%s", to->space.sector < 0 ? PORT_WORD( "It was made for something else: it goes on behind the end of the disc." )
+                                                                        : PORT_WORD( "It was made for something else: it goes on behind the end of the file." ) );
         }
     }
     if ( Reader_Left( &from ) == 3 && to->space.sector >= 0 ) {
         unsigned size = Reader_Number( &from, 3, 1 );
 
         if ( !size || size > to->space.size ) {                 // it can only make it shorter
-            return Patch_Refuse( to, "The file is damaged: the size it gives makes no sense." );
+            return Patch_Refuse( to, PORT_WORD( "The file is damaged: the size it gives makes no sense." ) );
         }
         to->newSize = size;
     }

@@ -14,6 +14,7 @@
 #include <time.h>
 #include "port.h"
 #include "../include/controller.h"
+#include "portwords.h"
 #include "setmenu.h"
 #include "statefile.h"
 
@@ -122,7 +123,7 @@ void StateMenu_Open( void )
 {
     QuickSave_Finish();
     LookAtFiles();
-    cannot = !*StateFiles_Folder() ? "There is no folder for them." : State_CannotKeep();
+    cannot = !*StateFiles_Folder() ? PORT_WORD( "There is no folder for them." ) : State_CannotKeep();
     top = row = NEW;
     isPicked = sure = 0;
     if ( cannot && ( count || quick.number ) ) {            // on the title a player wants to load the last one
@@ -142,8 +143,8 @@ void StateMenu_Open( void )
 
 static void SayWrong( const char *what, const char *why )
 {
-    snprintf( said, sizeof( said ), "%s %s", what, why );
-    Log_Always( "states: %s", said );
+    snprintf( said, sizeof( said ), "%s %s", PortWord( what ), PortWords_Of( why ) );
+    Log_Always( "states: %s %s", what, why );
 }
 
 static void Write( int number )
@@ -156,14 +157,14 @@ static void Write( int number )
     LookAtFiles();
     isPicked = 0;
     if ( wrong ) {
-        SayWrong( "It cannot be saved:", wrong );
+        SayWrong( PORT_WORD( "It cannot be saved:" ), wrong );
         GoTo( row );
         return;
     }
     for ( i = 0; i < count && files[i].number != number; i++ ) {
     }
     GoTo( i < count ? OWN + i : NEW );
-    snprintf( said, sizeof( said ), "Saved. The memory card is as it was." );
+    snprintf( said, sizeof( said ), "%s", PortWord( "Saved. The memory card is as it was." ) );
 }
 
 static void Done( const char *wrong )
@@ -220,7 +221,7 @@ static int PressChoice( int asks )
     if ( what == LOAD && ( sure || !( file->otherMods || asks ) ) ) {
         wrong = StateFile_Read( file->number, &body );
         if ( wrong ) {
-            SayWrong( "It cannot be loaded:", wrong );
+            SayWrong( PORT_WORD( "It cannot be loaded:" ), wrong );
             return STATES_STAY;
         }
         Log_Always( "states: state %d is taken up", file->number );
@@ -240,7 +241,7 @@ static int PressChoice( int asks )
     isPicked = 0;
     GoTo( row >= RowCount() ? RowCount() - 1 : row );
     if ( wrong ) {
-        SayWrong( "It cannot be deleted:", wrong );
+        SayWrong( PORT_WORD( "It cannot be deleted:" ), wrong );
     }
     return STATES_STAY;
 }
@@ -307,12 +308,12 @@ static const char *NameOf( const stateFile_t *file )
     static char name[32];
 
     if ( file->number == STATE_QUICK ) {
-        return "Quick save";
+        return PortWord( "Quick save" );
     }
     if ( file->moment.place[0] ) {
         return file->moment.place;
     }
-    snprintf( name, sizeof( name ), "State %d", file->number );
+    snprintf( name, sizeof( name ), PortWord( "State %d" ), file->number );
     return name;
 }
 
@@ -320,10 +321,10 @@ static const char *NameOf( const stateFile_t *file )
 static void WriteHelp( char *text, int size )
 {
     static const char *const    help[CHOICES] = {
-        [LOAD] = "The game goes on from there. What you have not saved is lost.",
-        [OVERWRITE] = "The game as it is now takes the place of this state.",
-        [DELETE] = "This state is gone then.",
-        [BACK] = "Back to the list."
+        [LOAD] = PORT_WORD( "The game goes on from there. What you have not saved is lost." ),
+        [OVERWRITE] = PORT_WORD( "The game as it is now takes the place of this state." ),
+        [DELETE] = PORT_WORD( "This state is gone then." ),
+        [BACK] = PORT_WORD( "Back to the list." )
     };
     const stateFile_t           *file = FileOn( row );
     const char                  *wrong = file ? file->wrong : NULL;
@@ -332,24 +333,24 @@ static void WriteHelp( char *text, int size )
     if ( *said ) {
         snprintf( text, size, "%s", said );
     } else if ( isPicked && !CanDo( what ) ) {
-        snprintf( text, size, "%s %s", what == LOAD ? "It cannot be loaded:" : "There can be no state now:", what == LOAD ? wrong : cannot );
+        snprintf( text, size, "%s %s", PortWord( what == LOAD ? "It cannot be loaded:" : PORT_WORD( "There can be no state now:" ) ), PortWords_Of( what == LOAD ? wrong : cannot ) );
     } else if ( isPicked && what == LOAD && file->otherMods ) {
-        snprintf( text, size, "Other mods were on then. Some of the game stays as it was with those." );
+        snprintf( text, size, "%s", PortWord( "Other mods were on then. Some of the game stays as it was with those." ) );
     } else if ( isPicked ) {
-        snprintf( text, size, "%s", help[what] );
+        snprintf( text, size, "%s", PortWord( help[what] ) );
     } else if ( wrong ) {
-        snprintf( text, size, "%s%s You can delete it.", wrong, wrong[strlen( wrong ) - 1] == '.' ? "" : "." );
+        snprintf( text, size, "%s%s %s", PortWords_Of( wrong ), wrong[strlen( wrong ) - 1] == '.' ? "" : ".", PortWord( "You can delete it." ) );
     } else if ( row == QUICK ) {
-        snprintf( text, size, "%s", !file ? "None yet. Its button makes one while you play."
-                                          : "Only its button makes a new one, in its place." );
+        snprintf( text, size, "%s", !file ? PortWord( "None yet. Its button makes one while you play." )
+                                          : PortWord( "Only its button makes a new one, in its place." ) );
     } else if ( file ) {
-        snprintf( text, size, "Load it, overwrite it or delete it." );
+        snprintf( text, size, "%s", PortWord( "Load it, overwrite it or delete it." ) );
     } else if ( cannot ) {
-        snprintf( text, size, "There can be no state now: %s", cannot );
+        snprintf( text, size, "%s %s", PortWord( "There can be no state now:" ), PortWords_Of( cannot ) );
     } else if ( count == STATE_FILES ) {
-        snprintf( text, size, "There is no room for another. Overwrite one, or delete one." );
+        snprintf( text, size, "%s", PortWord( "There is no room for another. Overwrite one, or delete one." ) );
     } else {
-        snprintf( text, size, "Saves the game as it is now. You can load it at any time." );
+        snprintf( text, size, "%s", PortWord( "Saves the game as it is now. You can load it at any time." ) );
     }
 }
 
@@ -361,27 +362,28 @@ static void WriteHelp( char *text, int size )
 
 static void ReadPage( viewPage_t *to )
 {
-    static const char *const    names[CHOICES] = { "Load", "Overwrite", "Delete", "Back" }, *const again[CHOICES] = { "to load", "to save", "to delete" };
+    static const char *const    names[CHOICES] = { PORT_WORD( "Load" ), PORT_WORD( "Overwrite" ), PORT_WORD( "Delete" ), PORT_WORD( "Back" ) };
+    static const char *const    again[CHOICES] = { PORT_WORD( "to load" ), PORT_WORD( "to save" ), PORT_WORD( "to delete" ) };
     const stateFile_t           *file = FileOn( row );
     int                         i;
 
     to->which = 1000;
-    snprintf( to->title, sizeof( to->title ), "Save states" );
+    snprintf( to->title, sizeof( to->title ), "%s", PortWord( "Save states" ) );
     to->count = ITEM_OF( RowCount() );
     to->row = ITEM_OF( row );
     to->helpLines = 2;
     WriteHelp( to->help, sizeof( to->help ) );
     if ( row == NEW ) {
         to->deedCount = 1;
-        to->deeds[0].name = "Save";
+        to->deeds[0].name = PortWord( "Save" );
         to->deeds[0].isDark = cannot || count == STATE_FILES;
     }
     for ( i = LOAD; file && i <= DELETE; i++ ) {
         if ( i != OVERWRITE || row != QUICK ) {
             int isIt = isPicked && choices[choice] == i;
 
-            to->deeds[to->deedCount].name = names[i];
-            to->deeds[to->deedCount].again = again[i];
+            to->deeds[to->deedCount].name = PortWord( names[i] );
+            to->deeds[to->deedCount].again = PortWord( again[i] );
             to->deeds[to->deedCount].isDark = !CanDo( i );
             to->deeds[to->deedCount].isChosen = isIt;
             to->deeds[to->deedCount++].isArmed = isIt && sure;
@@ -398,13 +400,14 @@ static void WriteMoment( const stateFile_t *file, char *to, int size )
 
     for ( i = 0; i < 3; i++ ) {
         if ( moment->levels[i] ) {
-            n += snprintf( &levels[n], sizeof( levels ) - n, "%s%d", n ? ", " : "LV ", moment->levels[i] );
+            n += snprintf( &levels[n], sizeof( levels ) - n, "%s %d", n ? "," : PortWord( "LV" ), moment->levels[i] );
         }
     }
-    strftime( at, sizeof( at ), "%d %b %H:%M", localtime( &keptAt ) );
+    PortWords_Date( at, sizeof( at ), keptAt, DATE_AND_TIME );
     n = snprintf( to, size, "%s%s", levels, *levels ? ", " : "" );
-    n += moment->inBattle ? snprintf( to + n, size - n, "in a battle" ) : snprintf( to + n, size - n, "%d Gella", moment->gella );
-    snprintf( to + n, size - n, "\nPlayed %d:%02d, %s", moment->seconds / 3600, moment->seconds / 60 % 60, at );
+    n += moment->inBattle ? snprintf( to + n, size - n, "%s", PortWord( "in a battle" ) ) : snprintf( to + n, size - n, PortWord( "%d Gella" ), moment->gella );
+    n += snprintf( to + n, size - n, "\n" );
+    snprintf( to + n, size - n, PortWord( "Played %d:%02d, %s" ), moment->seconds / 3600, moment->seconds / 60 % 60, at );
 }
 
 static void ReadItem( int item, viewItem_t *to )
@@ -414,28 +417,28 @@ static void ReadItem( int item, viewItem_t *to )
 
     if ( item == 0 || item == 2 ) {
         to->kind = VIEW_HEADING;
-        snprintf( to->name, sizeof( to->name ), item ? "Saved by you" : "Quick save" );
+        snprintf( to->name, sizeof( to->name ), "%s", item ? PortWord( "Saved by you" ) : PortWord( "Quick save" ) );
         to->buttons[0] = item ? 0 : number;
         if ( item ) {
-            snprintf( to->word, sizeof( to->word ), "%d of %d", count, STATE_FILES );
+            snprintf( to->word, sizeof( to->word ), PortWord( "%d of %d" ), count, STATE_FILES );
         }
         return;
     }
     to->kind = VIEW_STATE;
     to->isSpecial = at == QUICK;
     if ( at == NEW ) {
-        snprintf( to->name, sizeof( to->name ), "Save new state" );
+        snprintf( to->name, sizeof( to->name ), "%s", PortWord( "Save new state" ) );
         to->isDark = cannot || count == STATE_FILES;
         file = cannot ? NULL : &ofNow;
     } else if ( !file ) {
-        snprintf( to->name, sizeof( to->name ), "No quick save" );
+        snprintf( to->name, sizeof( to->name ), "%s", PortWord( "No quick save" ) );
         to->isDark = 1;
     } else {
         snprintf( to->name, sizeof( to->name ), "%s", at == QUICK && file->moment.place[0] ? file->moment.place : NameOf( file ) );
         to->isDark = file->wrong != NULL;
     }
     if ( file && file->wrong ) {
-        snprintf( to->text, sizeof( to->text ), "%s", file->wrong );
+        snprintf( to->text, sizeof( to->text ), "%s", PortWords_Of( file->wrong ) );
     } else if ( file ) {
         WriteMoment( file, to->text, sizeof( to->text ) );
         to->picture = file->pictureW && file->pictureH ? file->picture : NULL;
@@ -443,7 +446,7 @@ static void ReadItem( int item, viewItem_t *to )
         to->pictureH = file->pictureH;
         to->stamp = file->keptAt ^ file->number << 24;
     } else {
-        snprintf( to->text, sizeof( to->text ), "%s", at == QUICK ? "Its button makes one while you play." : cannot );
+        snprintf( to->text, sizeof( to->text ), "%s", at == QUICK ? PortWord( "Its button makes one while you play." ) : PortWords_Of( cannot ) );
     }
 }
 
@@ -506,7 +509,7 @@ static int DrawParty( const moment_t *moment, int x, int y )
             SetMenu_DrawFace( x, y, party.members[i].look, MEMBER_H - 1 );
             SetMenu_DrawText( x + FACE_W + 4, y + 4, WHITE, party.members[i].name );
         }
-        snprintf( text, sizeof( text ), "LV%2d", level );
+        snprintf( text, sizeof( text ), PortWord( "LV%2d" ), level );
         SetMenu_DrawText( LOOK_X + LOOK_W - 8 - strlen( text ) * MENU_LETTER_STEP, y + 4, WHITE, text );
         y += MEMBER_H;
     }
@@ -525,11 +528,11 @@ static void DrawFile( const stateFile_t *file )
     }
     SetMenu_DrawPicture( LOOK_X + ( LOOK_W - PICTURE_W ) / 2, y, PICTURE_W, PICTURE_H, file->picture, file->pictureW, file->pictureH );
     y = DrawParty( moment, x, y + PICTURE_H + 3 ) + 2;
-    snprintf( text, sizeof( text ), "Played %d:%02d", moment->seconds / 3600, moment->seconds / 60 % 60 );
+    snprintf( text, sizeof( text ), PortWord( "Played %d:%02d" ), moment->seconds / 3600, moment->seconds / 60 % 60 );
     SetMenu_DrawText( x, y, WHITE, text );
-    snprintf( text, sizeof( text ), "%d Gella", moment->gella );
-    SetMenu_DrawText( x, y + LINE_H, WHITE, moment->inBattle ? "In a battle" : text );
-    strftime( text, sizeof( text ), "%d %b %H:%M", localtime( &keptAt ) );
+    snprintf( text, sizeof( text ), PortWord( "%d Gella" ), moment->gella );
+    SetMenu_DrawText( x, y + LINE_H, WHITE, moment->inBattle ? PortWord( "In a battle" ) : text );
+    PortWords_Date( text, sizeof( text ), keptAt, DATE_AND_TIME );
     SetMenu_DrawText( x, y + 2 * LINE_H, WHITE, text );
 }
 
@@ -541,10 +544,10 @@ static void DrawHelp( void )
     SetMenu_DrawWindow( LIST_X, HELP_Y, NAMES_W, LIST_Y + LOOK_H - HELP_Y );
     if ( !*said && !isPicked && row >= OWN && !FileOn( row )->wrong ) {         // the two symbols stand in a line of their own
         x = LIST_X + 12 + SetMenu_DrawSymbol( LIST_X + 10, HELP_Y + 6, SYMBOL_CROSS );
-        SetMenu_DrawText( x, HELP_Y + 6, WHITE, x > LIST_X + 28 ? "Load it," : "Load this one," );       // a wide one leaves less room
+        SetMenu_DrawText( x, HELP_Y + 6, WHITE, x > LIST_X + 28 ? PortWord( "Load it," ) : PortWord( "Load this one," ) );       // a wide one leaves less room
         x = LIST_X + 28;
-        SetMenu_DrawText( x, HELP_Y + 6 + LINE_H, WHITE, "overwrite it" );
-        SetMenu_DrawText( x, HELP_Y + 6 + 2 * LINE_H, WHITE, "or delete it." );
+        SetMenu_DrawText( x, HELP_Y + 6 + LINE_H, WHITE, PortWord( "overwrite it" ) );
+        SetMenu_DrawText( x, HELP_Y + 6 + 2 * LINE_H, WHITE, PortWord( "or delete it." ) );
         return;
     }
     WriteHelp( text, sizeof( text ) );
@@ -560,7 +563,7 @@ static void DrawQuick( int frame )
     if ( row == QUICK ) {
         SetMenu_DrawCursor( LIST_X + 8, ROW_Y( QUICK ) - 1, NAMES_W - 16, frame );
     }
-    SetMenu_DrawText( LIST_X + 14, ROW_Y( QUICK ), !quick.number || quick.wrong ? GREY : HEADING_COLOUR, quick.number ? "Quick save" : "No quick save" );
+    SetMenu_DrawText( LIST_X + 14, ROW_Y( QUICK ), !quick.number || quick.wrong ? GREY : HEADING_COLOUR, quick.number ? PortWord( "Quick save" ) : PortWord_As( "No quick save", PORT_WORD( "No quick save (list)" ) ) );
     if ( number ) {
         SetMenu_DrawButton( LIST_X + NAMES_W - 10, ROW_Y( QUICK ), number );
     }
@@ -568,14 +571,14 @@ static void DrawQuick( int frame )
 
 static void DrawPicked( int frame )
 {
-    static const char *const    names[CHOICES] = { "Load", "Overwrite", "Delete", "Back" };
+    static const char *const    names[CHOICES] = { PORT_WORD( "Load" ), PORT_WORD( "Overwrite" ), PORT_WORD( "Delete" ), PORT_WORD( "Back" ) };
     int                         y = LIST_Y + 11 + 2 * ROW_H, i;
 
     SetMenu_DrawWindow( LIST_X, LIST_Y, NAMES_W, HELP_Y - 2 - LIST_Y );
     SetMenu_DrawText( LIST_X + 14, LIST_Y + 11, HEADING_COLOUR, NameOf( FileOn( row ) ) );
     SetMenu_DrawCursor( LIST_X + 8, y - 1 + choice * ROW_H, NAMES_W - 16, frame );
     for ( i = 0; i < choiceCount; i++ ) {
-        SetMenu_DrawText( LIST_X + 14, y + i * ROW_H, CanDo( choices[i] ) ? WHITE : GREY, i == choice && sure ? "Press again" : names[choices[i]] );
+        SetMenu_DrawText( LIST_X + 14, y + i * ROW_H, CanDo( choices[i] ) ? WHITE : GREY, i == choice && sure ? PortWord( "Press again" ) : PortWord( names[choices[i]] ) );
     }
 }
 
@@ -584,7 +587,7 @@ static void DrawOwn( int frame )
     int i;
 
     SetMenu_DrawWindow( LIST_X, OWN_Y, NAMES_W, OWN_H );
-    SetMenu_DrawText( LIST_X + 14, OWN_Y + 8, HEADING_COLOUR, "Saved by you" );
+    SetMenu_DrawText( LIST_X + 14, OWN_Y + 8, HEADING_COLOUR, PortWord( "Saved by you" ) );
     for ( i = 8; i < NAMES_W - 8; i++ ) {
         SetMenu_Dot( LIST_X + i, OWN_Y + 21, 0x101010, MIX );
         SetMenu_Dot( LIST_X + i, OWN_Y + 22, 0x808080, MIX );
@@ -595,7 +598,7 @@ static void DrawOwn( int frame )
     for ( i = top; i < RowCount() && i < top + VISIBLE; i++ ) {
         int isGood = i >= OWN ? !files[i - OWN].wrong : !cannot && count < STATE_FILES;
 
-        SetMenu_DrawText( LIST_X + 14, ROW_Y( i ), isGood ? WHITE : GREY, i >= OWN ? NameOf( &files[i - OWN] ) : "Save new state" );
+        SetMenu_DrawText( LIST_X + 14, ROW_Y( i ), isGood ? WHITE : GREY, i >= OWN ? NameOf( &files[i - OWN] ) : PortWord( "Save new state" ) );
     }
     if ( top > NEW ) {
         SetMenu_DrawArrow( LIST_X + NAMES_W - 16, OWN_Y + 13, 1 );
@@ -609,7 +612,7 @@ void StateMenu_Draw( int frame )
 {
     char    text[32];
 
-    snprintf( text, sizeof( text ), "%d of %d", count, STATE_FILES );
+    snprintf( text, sizeof( text ), PortWord( "%d of %d" ), count, STATE_FILES );
     SetMenu_DrawText( LIST_X + LIST_W - 14 - strlen( text ) * MENU_LETTER_STEP, 12, WHITE, text );
     SetMenu_DrawWindow( LOOK_X, LIST_Y, LOOK_W, LOOK_H );
     if ( isPicked ) {

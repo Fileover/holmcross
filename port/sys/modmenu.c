@@ -10,6 +10,7 @@
 #include "port.h"
 #include "achieve.h"
 #include "../include/lower.h"
+#include "../include/portwords.h"
 #include "modpage.h"
 #include "mods.h"
 #include "setmenu.h"
@@ -22,7 +23,7 @@
 #define HELP_Y          ( LIST_Y + VISIBLE * ROW_H + 16 + 4 )
 #define WINDOW_H        ( HELP_Y + 40 - LIST_Y )            // of the opened one, down to where the help ends
 #define LINE_H          13
-#define BEGIN_ANEW      "Begin anew with this choice"
+#define BEGIN_ANEW      PORT_WORD( "Begin anew with this choice" )
 
 static int          count;                      // of mods
 static int          row, top;                   // the mods, "Begin anew" when it is there, and "Back"
@@ -117,7 +118,7 @@ static void Keep( void )
     const char *wrong = Mods_Save();
 
     if ( wrong ) {
-        snprintf( said, sizeof( said ), "This cannot be kept for the next time: %s", wrong );
+        snprintf( said, sizeof( said ), PORT_WORD( "This cannot be kept for the next time: %s" ), wrong );
     }
 }
 
@@ -288,18 +289,19 @@ static void WriteKind( const content_t *in, char *text, int size )
     int i;
 
     if ( !Content_ChangesDisc( in ) && in->wordCount ) {
-        i = snprintf( text, size, "%d word%s of the texts", in->wordCount, in->wordCount == 1 ? "" : "s" );
+        i = snprintf( text, size, in->wordCount == 1 ? PortWord( "%d word of the texts" ) : PortWord( "%d words of the texts" ), in->wordCount );
         if ( in->musicCount ) {
-            snprintf( text + i, size - i, ", music: %d", in->musicCount );
+            snprintf( text + i, size - i, PortWord( ", music: %d" ), in->musicCount );
         }
     } else if ( !Content_ChangesDisc( in ) && !in->musicCount ) {
-        snprintf( text, size, "With what is chosen it changes nothing" );
+        snprintf( text, size, PortWord( "With what is chosen it changes nothing" ) );
     } else if ( !in->musicCount ) {
-        snprintf( text, size, "%s, %u bytes changed", in->kind, in->changed );
+        snprintf( text, size, PortWord( "%s, %u bytes changed" ), PortWord( in->kind ), in->changed );
     } else if ( Content_ChangesDisc( in ) ) {
-        snprintf( text, size, "%s, %u bytes, music: %d", in->kind, in->changed, in->musicCount );
+        snprintf( text, size, PortWord( "%s, %u bytes, music: %d" ), PortWord( in->kind ), in->changed, in->musicCount );
     } else {
-        snprintf( text, size, "Music for %d piece%s of the game", in->musicCount, in->musicCount == 1 ? "" : "s" );
+        snprintf( text, size, in->musicCount == 1 ? PortWord( "Music for %d piece of the game" ) : PortWord( "Music for %d pieces of the game" ),
+                  in->musicCount );
     }
 }
 
@@ -315,26 +317,31 @@ static void WriteAbout( about_t what, char *text, int size )
     if ( what == ABOUT_NAME ) {
         NameOf( row, text, LETTERS - 1 );
     } else if ( what == ABOUT_MAKER && of->text && ( *of->text->author || *of->text->version ) ) {
-        snprintf( text, size, "%s%.60s%s%s%.20s", *of->text->author ? "by " : "", of->text->author, *of->text->author && *of->text->version ? ", " : "",
-                  *of->text->version ? "version " : "", of->text->version );
+        if ( !*of->text->version ) {
+            snprintf( text, size, PortWord( "by %.60s" ), of->text->author );
+        } else if ( !*of->text->author ) {
+            snprintf( text, size, PortWord( "version %.20s" ), of->text->version );
+        } else {
+            snprintf( text, size, PortWord( "by %.60s, version %.20s" ), of->text->author, of->text->version );
+        }
         Achieve_Letters( text, LETTERS, text );
     } else if ( what == ABOUT_KIND && !*in->wrong ) {
         WriteKind( in, text, size );
     } else if ( what == ABOUT_SAID ) {
-        snprintf( text, size, "%s", said );
+        snprintf( text, size, "%s", PortWords_Of( said ) );
     } else if ( what == ABOUT_UNUSABLE && !*said && *in->wrong ) {
-        snprintf( text, size, "It cannot be used." );
+        snprintf( text, size, PortWord( "It cannot be used." ) );
     } else if ( what == ABOUT_WRONG && !*said ) {
-        snprintf( text, size, "%s", in->wrong );
+        snprintf( text, size, "%s", PortWords_Of( in->wrong ) );
     } else if ( what == ABOUT_OVERLAP && isGood && overlaps >= 0 ) {
         NameOf( overlaps, name, 20 );
-        snprintf( text, size, "It changes the same as \"%s\". The one further down in the list wins.", name );
+        snprintf( text, size, PortWord( "It changes the same as \"%s\". The one further down in the list wins." ), name );
     } else if ( what == ABOUT_WHOLE && isGood && in->isWhole ) {
-        snprintf( text, size, "It brings a whole disc of its own, so it only works alone." );
+        snprintf( text, size, PortWord( "It brings a whole disc of its own, so it only works alone." ) );
     } else if ( what == ABOUT_NOTE && isGood ) {
-        snprintf( text, size, "%s", in->note );
+        snprintf( text, size, "%s", PortWords_Of( in->note ) );
     } else if ( what == ABOUT_MUSIC && isGood ) {
-        Achieve_Letters( text, size, in->musicNote );
+        Achieve_Letters( text, size, PortWords_Of( in->musicNote ) );
     } else if ( what == ABOUT_ITSELF ) {
         snprintf( text, size, "%s", in->about );
     }
@@ -342,9 +349,10 @@ static void WriteAbout( about_t what, char *text, int size )
 
 static const char *NameOfChoice( int i )
 {
-    static const char *const names[CHOICES] = { [MOVE_UP] = "Move up", [MOVE_DOWN] = "Move down", [CLOSE] = "Back to the list" };
+    static const char *const names[CHOICES] = { [MOVE_UP] = PORT_WORD( "Move up" ), [MOVE_DOWN] = PORT_WORD( "Move down" ), [CLOSE] = PORT_WORD( "Back to the list" ) };
 
-    return choices[i] == SWITCH ? Mods_Get( row )->isOn ? "Switch off" : "Switch on" : isOnPage ? "Back" : names[choices[i]];
+    return PortWord( choices[i] == SWITCH ? Mods_Get( row )->isOn ? PORT_WORD( "Switch off" ) : PORT_WORD( "Switch on" )
+                     : isOnPage ? PORT_WORD( "Back" ) : names[choices[i]] );
 }
 
 static void WriteHelp( char *text, int size )
@@ -353,25 +361,26 @@ static void WriteHelp( char *text, int size )
     const char  *disc = of ? ModText_MissingDisc( of->text ) : NULL;
 
     if ( *said ) {
-        snprintf( text, size, "%s", said );
+        snprintf( text, size, "%s", PortWords_Of( said ) );
     } else if ( !of && !HasAnew() && SetMenu_IsBelow() ) {
         *text = 0;                              // there is none
     } else if ( !of && row == RowCount() - 1 && !SetMenu_IsBelow() ) {
-        snprintf( text, size, HasAnew() ? "Your choice works when the game begins anew, or at the next start." : "Back to the other settings." );
+        snprintf( text, size, HasAnew() ? PortWord( "Your choice works when the game begins anew, or at the next start." ) : PortWord( "Back to the other settings." ) );
     } else if ( !of ) {
-        snprintf( text, size, "It goes to the choice of a save. What you have not saved is lost." );
+        snprintf( text, size, PortWord( "It goes to the choice of a save. What you have not saved is lost." ) );
     } else if ( !of->content ) {
-        snprintf( text, size, "It is being looked at." );
+        snprintf( text, size, PortWord( "It is being looked at." ) );
     } else if ( *of->content->wrong ) {
-        snprintf( text, size, "It cannot be used. Open it to read why." );
+        snprintf( text, size, PortWord( "It cannot be used. Open it to read why." ) );
     } else if ( disc ) {
-        snprintf( text, size, "It needs your own disc image of %.34s in the folder \"mods\".", disc );
+        snprintf( text, size, PortWord( "It needs your own disc image of %.34s in the folder \"mods\"." ), disc );
     } else if ( Mods_AreGiven() ) {
-        snprintf( text, size, "The command line sets these. A change here lasts until the next start." );
+        snprintf( text, size, PortWord( "The command line sets these. A change here lasts until the next start." ) );
     } else if ( HasPage( row ) && *of->content->about ) {
         snprintf( text, size, "%s", of->content->about );
     } else {
-        snprintf( text, size, "%s%s%s", of->content->kind, *of->content->about ? ": " : HasPage( row ) ? ". Open it for what you can choose." : ". Open it for its place in the order.",
+        snprintf( text, size, "%s%s%s", PortWord( of->content->kind ),
+                  *of->content->about ? ": " : HasPage( row ) ? PortWord( ". Open it for what you can choose." ) : PortWord( ". Open it for its place in the order." ),
                   of->content->about );
     }
 }
@@ -379,8 +388,8 @@ static void WriteHelp( char *text, int size )
 // Why the list is empty.
 static const char *WhyEmpty( void )
 {
-    return *Mods_Folder() ? "There are none yet. A mod is a change of the game that somebody has made, such as a translation. Its file goes here:"
-                          : "There is no folder for mods in this run.";
+    return *Mods_Folder() ? PortWord( "There are none yet. A mod is a change of the game that somebody has made, such as a translation. Its file goes here:" )
+                          : PortWord( "There is no folder for mods in this run." );
 }
 
 /* ===== The same page below (port/sys/lowerport.c) ===== */
@@ -399,13 +408,13 @@ static void ReadPage( viewPage_t *to )
     for ( i = 0; i < count; i++ ) {
         on += Mods_Get( i )->isOn;
     }
-    snprintf( to->title, sizeof( to->title ), "%s", IsPlainList() ? "Mods" : "About this mod" );
+    snprintf( to->title, sizeof( to->title ), "%s", IsPlainList() ? PortWord( "Mods" ) : PortWord( "About this mod" ) );
     if ( isOpen ) {
         to->which = 1201;
         to->count = ABOUTS;
         to->row = -1;
         to->helpLines = 2;
-        snprintf( to->help, sizeof( to->help ), "%s", isOnPage ? "What its maker says of it, and what it changes." : "Where two mods change the same, the one further down in the list wins." );
+        snprintf( to->help, sizeof( to->help ), "%s", isOnPage ? PortWord( "What its maker says of it, and what it changes." ) : PortWord( "Where two mods change the same, the one further down in the list wins." ) );
         for ( i = 0; i < choiceCount; i++ ) {
             to->deeds[i].name = NameOfChoice( i );
             to->deeds[i].isChosen = choice == i;
@@ -414,7 +423,7 @@ static void ReadPage( viewPage_t *to )
         return;
     }
     to->which = 1200;
-    snprintf( to->right, sizeof( to->right ), "%d of %d on", on, count );
+    snprintf( to->right, sizeof( to->right ), PortWord( "%d of %d on" ), on, count );
     to->count = count + HasAnew() + ( count ? 0 : EMPTY_ITEMS );
     to->row = row < count + HasAnew() ? row : -1;
     WriteHelp( to->help, sizeof( to->help ) );
@@ -437,7 +446,7 @@ static void ReadItem( int i, viewItem_t *to )
     } else if ( i < count + HasAnew() ) {
         to->kind = VIEW_PRESS;
         to->isArmed = sure;
-        snprintf( to->name, sizeof( to->name ), sure ? "Press again" : BEGIN_ANEW );
+        snprintf( to->name, sizeof( to->name ), PortWord( sure ? PORT_WORD( "Press again" ) : BEGIN_ANEW ) );
     } else {
         to->kind = VIEW_TEXT;
         if ( i == count + HasAnew() ) {
@@ -574,7 +583,7 @@ const char *ModMenu_Title( void )
     static char title[LETTERS + 1];
 
     if ( !isOnPage ) {
-        return "Mods";
+        return PortWord( "Mods" );
     }
     NameOf( ModPage_Number(), title, isOpen ? LETTERS - 2 : ModPage_TitleRoom() );
     return title;
@@ -591,7 +600,7 @@ void ModMenu_Draw( int frame )
     if ( isOnPage && !isOpen ) {
         ModPage_DrawRight();
     } else if ( count && !isOnPage ) {
-        snprintf( text, sizeof( text ), "%d of %d on", on, count );
+        snprintf( text, sizeof( text ), PortWord( "%d of %d on" ), on, count );
         SetMenu_DrawText( LIST_X + LIST_W - 14 - strlen( text ) * MENU_LETTER_STEP, 12, WHITE, text );
     }
     if ( isOpen ) {
@@ -608,12 +617,12 @@ void ModMenu_Draw( int frame )
         int y = LIST_Y + 11 + ( i - top ) * ROW_H;
 
         if ( i >= count ) {
-            SetMenu_DrawText( LIST_X + 14, y, WHITE, i == all - 1 ? "Back" : sure ? "Press again" : BEGIN_ANEW );
+            SetMenu_DrawText( LIST_X + 14, y, WHITE, PortWord( i == all - 1 ? PORT_WORD( "Back" ) : sure ? PORT_WORD( "Press again" ) : BEGIN_ANEW ) );
             continue;
         }
         NameOf( i, text, NAME_LETTERS );
         SetMenu_DrawText( LIST_X + 14, y, IsWrong( i ) ? GREY : WHITE, text );
-        SetMenu_DrawText( VALUE_X, y, IsWrong( i ) ? GREY : WHITE, Mods_Get( i )->isOn ? "On" : IsWrong( i ) ? " - " : "Off" );
+        SetMenu_DrawText( VALUE_X, y, IsWrong( i ) ? GREY : WHITE, PortWord( Mods_Get( i )->isOn ? PORT_WORD( "On" ) : IsWrong( i ) ? " - " : PORT_WORD( "Off" ) ) );
     }
     if ( top > 0 ) {
         SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + 3, 1 );

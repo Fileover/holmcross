@@ -18,6 +18,7 @@
 #include "modfiles.h"
 #include "modimage.h"
 #include "mods.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 
 #define SMALLEST        ( 20 * 2048 )
@@ -252,7 +253,7 @@ static int CopyFile( otherDisc_t *from, const place_t *of, const char *to, char 
         int n = all - at < step ? all - at : step;
 
         if ( !( of->need->isRaw ? from->readRaw( from, of->file, at, buffer, n ) : from->read( from, of->file, at, buffer, n ) ) ) {
-            snprintf( why, whySize, "%.40s cannot be read from the disc image: is it whole?", of->need->file );
+            snprintf( why, whySize, PORT_WORD( "%.40s cannot be read from the disc image: is it whole?" ), of->need->file );
             fclose( file );
             unlink( path );
             return 0;
@@ -265,7 +266,7 @@ static int CopyFile( otherDisc_t *from, const place_t *of, const char *to, char 
         done = !fclose( file ) && done;
     }
     if ( !file || !done || *stop || rename( path, to ) ) {
-        snprintf( why, whySize, "%.60s cannot be written: %s", to, strerror( errno ) );
+        snprintf( why, whySize, PORT_WORD( "%.60s cannot be written: %s" ), to, strerror( errno ) );
         unlink( path );
         return 0;
     }
@@ -280,7 +281,7 @@ static int Unpack( otherDisc_t *from, const char *folder, const imageNeed_t *nee
     struct stat st;
 
     if ( !places || !buffer ) {
-        snprintf( why, size, "there is no memory" );
+        snprintf( why, size, PORT_WORD( "there is no memory" ) );
         free( places );
         free( buffer );
         return 0;
@@ -323,7 +324,7 @@ otherDisc_t *ModImage_Open( const char *path, const char *cache, const imageNeed
     }
     of = calloc( 1, sizeof( *of ) );
     if ( !of ) {
-        snprintf( why, size, "there is no memory" );
+        snprintf( why, size, PORT_WORD( "there is no memory" ) );
         OtherImage_Close( disc );
         return NULL;
     }

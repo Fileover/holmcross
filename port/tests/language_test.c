@@ -283,6 +283,29 @@ static int TestLetters( language_t *of )
     return made;
 }
 
+// Which of these letters, two hexadecimal digits each, the font has only an empty place or a box for: a picture that many have. port/tests/ownwords.py
+static void TestHas( language_t *of, const char *codes )
+{
+    languageFont_t  font = Language_Font( of, 1 );
+    unsigned        code;
+
+    for ( ; sscanf( codes, "%2x", &code ) == 1; codes += 2 ) {
+        const unsigned char *letter = font.letters + ( code - 0x20 ) * LANGUAGE_LETTER_BYTES;
+        int                 i, alike = 0, dots = 0;
+
+        for ( i = 0; i < LANGUAGE_LETTER_BYTES; i++ ) {
+            dots += letter[i] != 0;
+        }
+        for ( i = 0x80; i < 0x100; i++ ) {
+            alike += !memcmp( letter, font.letters + ( i - 0x20 ) * LANGUAGE_LETTER_BYTES, LANGUAGE_LETTER_BYTES );
+        }
+        if ( !dots || alike >= 8 ) {
+            printf( "%02X ", code );
+        }
+    }
+    printf( "end\n" );
+}
+
 int main( int argc, char **argv )
 {
     static memory_t discs[2];
@@ -294,7 +317,7 @@ int main( int argc, char **argv )
     }
     Fill( &discs[0], argv[1] );
     Fill( &discs[1], argv[2] );
-    if ( !strcmp( argv[3], "ask" ) || !strcmp( argv[3], "made" ) || !strcmp( argv[3], "letters" ) ) {
+    if ( !strcmp( argv[3], "ask" ) || !strcmp( argv[3], "made" ) || !strcmp( argv[3], "letters" ) || !strcmp( argv[3], "has" ) ) {
         language = Language_Open( &discs[0].disc, &discs[1].disc, why, sizeof( why ) );
         if ( !language ) {
             printf( "%s\n", why );
@@ -304,6 +327,8 @@ int main( int argc, char **argv )
             PrintMade( language );
         } else if ( argv[3][0] == 'l' ) {
             printf( "%d letters made\n", TestLetters( language ) );
+        } else if ( argv[3][0] == 'h' && argc == 5 ) {
+            TestHas( language, argv[4] );
         } else {
             printf( "%d texts found again by every way\n", Ask( language ) );
         }

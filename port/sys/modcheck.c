@@ -17,6 +17,7 @@
 #include "disc.h"
 #include "modules.h"
 #include "mods.h"
+#include "../include/portwords.h"
 
 #define HEAD_BYTES      2048                    // of a program's file
 #define HEAD_FROM       0x10                    // in it: where it begins, where it lies, how long it is, its variables, its stack
@@ -105,7 +106,7 @@ static int CheckModule( check_t *c, int number, const modulePlace_t *in )
         char name[64];
 
         NameIt( name, sizeof( name ), in->file );
-        return Content_Refuse( c->of, "It leaves out a part of %s that the game needs.", name );
+        return Content_Refuse( c->of, PORT_WORD( "It leaves out a part of %s that the game needs." ), name );
     }
     // the modules begin at the start of a sector
     for ( done = in->isProgram ? 0 : HEAD_BYTES; done < size + HEAD_BYTES; done += SECTOR_BYTES ) {
@@ -117,7 +118,7 @@ static int CheckModule( check_t *c, int number, const modulePlace_t *in )
             continue;
         }
         if ( !Disc_ReadImage( wasAt, old, sizeof( old ) ) || !Layer_Read( &c->joined.layer, isAt, new, sizeof( new ) ) ) {
-            return Content_Refuse( c->of, "The disc cannot be read." );
+            return Content_Refuse( c->of, PORT_WORD( "The disc cannot be read." ) );
         }
         if ( done >= HEAD_BYTES ) {
             CheckSector( c, in, number, in->base + done - HEAD_BYTES, old, new, &range );
@@ -139,7 +140,7 @@ static int CheckFiles( check_t *c )
     int                 i, k;
 
     if ( !Disc_List( &c->joined.layer, c->joined.sectors, &c->files ) ) {
-        return Content_Refuse( c->of, "With it the list of the files on the disc would make no sense. It may be for another disc." );
+        return Content_Refuse( c->of, PORT_WORD( "With it the list of the files on the disc would make no sense. It may be for another disc." ) );
     }
     for ( i = 0; i < was->count; i++ ) {
         const discFile_t *is = FindIn( &c->files, was->files[i].name );
@@ -148,7 +149,7 @@ static int CheckFiles( check_t *c )
             char name[64];
 
             NameIt( name, sizeof( name ), was->files[i].name );
-            return Content_Refuse( c->of, "With it %s would be gone from the disc. It may be for another disc.", name );
+            return Content_Refuse( c->of, PORT_WORD( "With it %s would be gone from the disc. It may be for another disc." ), name );
         }
         for ( k = 0; k < c->of->movedCount && c->of->moved[k].file != i; k++ ) {
         }
@@ -164,7 +165,7 @@ void Content_Check( content_t *of )
     int             i, done;
 
     if ( !c || !Content_Join( &of, 1, &c->joined ) ) {
-        Content_Refuse( of, "It changes too much: there is no room for all of it in memory." );
+        Content_Refuse( of, PORT_WORD( "It changes too much: there is no room for all of it in memory." ) );
         free( c );
         return;
     }
@@ -177,14 +178,14 @@ void Content_Check( content_t *of )
         Log_Print( LOG_SYS, "mods: other machine code: %u bytes, the first in %s", c->code, c->near );
     }
     if ( done && c->code && c->code + c->fixed < of->changed ) {
-        Content_Refuse( of, "A part of it is machine code (in %s). This port has its own and never runs the disc's, so only half of the mod would work.",
+        Content_Refuse( of, PORT_WORD( "A part of it is machine code (in %s). This port has its own and never runs the disc's, so only half of the mod would work." ),
                         c->codeIn );
     } else if ( done && c->code ) {
-        Content_Refuse( of, "It changes machine code (in %s). This port has its own and never runs the disc's, so nothing would happen.", c->codeIn );
+        Content_Refuse( of, PORT_WORD( "It changes machine code (in %s). This port has its own and never runs the disc's, so nothing would happen." ), c->codeIn );
     } else if ( done && c->fixed && c->fixed >= of->changed && !of->movedCount ) {
-        Content_Refuse( of, "What it changes in %s this port has in itself and does not read from the disc. So nothing would happen.", c->fixedIn );
+        Content_Refuse( of, PORT_WORD( "What it changes in %s this port has in itself and does not read from the disc. So nothing would happen." ), c->fixedIn );
     } else if ( done && c->fixed ) {
-        snprintf( of->note, sizeof( of->note ), "A few of its changes (%u bytes) do nothing: the port has those texts or numbers in itself.", c->fixed );
+        snprintf( of->note, sizeof( of->note ), PORT_WORD( "A few of its changes (%u bytes) do nothing: the port has those texts or numbers in itself." ), c->fixed );
     }
     Joined_Free( &c->joined );
     free( c );

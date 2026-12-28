@@ -27,6 +27,7 @@
 #include "state.h"
 #include "../include/controller.h"
 #include "../include/moment.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 #include "../game/idle.h"
 #include "../game/numbers.h"
@@ -311,7 +312,7 @@ void State_KeepIn( stateBody_t *to )
 
 const char *State_Objection( const stateBody_t *from )
 {
-    static const char   damaged[] = "This state is damaged.";
+    static const char   damaged[] = PORT_WORD( "This state is damaged." );
     const statePart_t   *part;
     const stateChunk_t  *chunk = State_FindChunk( from, "when" );
     int                 i;
@@ -334,7 +335,7 @@ const char *State_Objection( const stateBody_t *from )
         if ( chunk && ( chunk->version != part->version || chunk->size != part->size ) && !OlderPart( chunk ) ) {
             Log_Always( "state: %s has version %d and %u bytes, not %d and %u", chunk->name, chunk->version, chunk->size, part->version,
                         part->size );
-            return chunk->version > part->version ? "It is from a newer port than this." : "It is from an older port than this can read.";
+            return chunk->version > part->version ? PORT_WORD( "It is from a newer port than this." ) : PORT_WORD( "It is from an older port than this can read." );
         }
     }
     return NULL;
@@ -471,18 +472,18 @@ const char *State_NotNow( const stateBody_t *take )
     const char *objection;
 
     if ( rushing || sidesRunning || Screen_ShowsFilm() || SetMenu_IsAsked() ) {
-        return "the game is in the middle of something";
+        return PORT_WORD( "the game is in the middle of something" );
     }
     if ( Card_IsBusy() ) {
-        return "a memory card is being written";
+        return PORT_WORD( "a memory card is being written" );
     }
     if ( take ) {
         const stateChunk_t *memory = State_FindChunk( take, "memory" );
 
-        return !memory || Buffer( (const unsigned char *)( memory + 1 ) ) == Buffer( (const unsigned char *)RAM_BASE ) ? NULL : "the other picture";
+        return !memory || Buffer( (const unsigned char *)( memory + 1 ) ) == Buffer( (const unsigned char *)RAM_BASE ) ? NULL : PORT_WORD( "the other picture" );
     }
     objection = Moment_Objection();
-    return objection ? objection : !Program_IsPlayed() ? "no game has begun" : NULL;
+    return objection ? objection : !Program_IsPlayed() ? PORT_WORD( "no game has begun" ) : NULL;
 }
 
 static const void   *frameNow;                  // of VSync, on the game's stack
@@ -509,7 +510,7 @@ int State_IsInLoop( void )
 
 const char *State_CannotKeep( void )
 {
-    return isInLoop ? State_NotNow( NULL ) : Program_IsPlayed() ? "the game is in the middle of something" : "no game has begun";
+    return isInLoop ? State_NotNow( NULL ) : Program_IsPlayed() ? PORT_WORD( "the game is in the middle of something" ) : PORT_WORD( "no game has begun" );
 }
 
 static void DoWhatIsAsked( void )

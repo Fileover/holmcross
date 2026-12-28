@@ -10,6 +10,7 @@
 #include <string.h>
 #include "port.h"
 #include "../include/moment.h"
+#include "../include/portwords.h"
 #include "achieve.h"
 
 #define MOST            6                               // that wait
@@ -42,13 +43,8 @@ static void Break( char to[LINES][LINE_LETTERS + 1], const char *text )
     int i;
 
     for ( i = 1; i < LINES; i++ ) {
-        int length = strlen( text ), all = length;
+        int length = PortWords_LineOf( text, LINE_LETTERS ), all = strlen( text );
 
-        if ( length > LINE_LETTERS ) {
-            for ( length = LINE_LETTERS; length > 0 && text[length] != ' '; length-- ) {
-            }
-            length = length ? length : LINE_LETTERS;
-        }
         memcpy( to[i], text, length );
         to[i][length] = 0;
         if ( i == LINES - 1 && length < all ) {

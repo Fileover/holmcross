@@ -4,6 +4,8 @@
 #ifndef PORT_PORT_H
 #define PORT_PORT_H
 
+#include "../include/portwords.h"
+
 /* ===== Memory (memory.c) ===== */
 
 // the console's memory, mapped at the console's addresses
@@ -381,7 +383,7 @@ unsigned QuickSave_Look( unsigned held );           // the buttons now, on the g
 void QuickSave_Ask( int isLoad );                   // saves, or loads, as its buttons do
 int  QuickSave_IsThere( void );                     // there is one to load
 void QuickSave_Frame( int isFilm );                 // the game waits for the screen: does what was asked for
-void QuickSave_Say( const char *line, const char *second );     // in its corner for a moment; 30 letters each
+void QuickSave_Say( const char *line, const char *second );     // in its corner for a moment, in the player's language; English in the log; 30 letters each
 void QuickSave_Finish( void );                      // waits until none is being written any more
 int  QuickSave_HasChanged( void );                  // since the last picture: what it has to show
 void QuickSave_Draw( unsigned *dots, int row, int w, int h, int more, int by );    // as Forward_DrawSign

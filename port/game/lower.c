@@ -16,6 +16,7 @@
 #include "words.h"
 #include "../include/lower.h"
 #include "../include/option.h"
+#include "../include/portwords.h"
 #include "../psyq/wide.h"
 
 #define ONE_GROUP       0x800           // a flag of the window with the monsters: the cursor goes from group to group
@@ -290,7 +291,7 @@ lowerAim_t Lower_ReadAim( char text[LOWER_NAME * 2] )
         for ( count = Lower_ReadParty( party ), i = 0; i < count; i++ ) {
             name = party[i].isPointedAt ? party[i].name : name;
         }
-        snprintf( text, LOWER_NAME * 2, "For %s", aim == AIM_PARTY ? "the whole party" : name );
+        snprintf( text, LOWER_NAME * 2, aim == AIM_PARTY ? PortWord( "For the whole party" ) : PortWord( "For %s" ), name );
         return aim;
     }
     for ( count = Lower_ReadMonsters( foes ), i = 0; i < count; i++ ) {
@@ -298,11 +299,11 @@ lowerAim_t Lower_ReadAim( char text[LOWER_NAME * 2] )
         hit += foes[i].isPointedAt;
     }
     if ( aim == AIM_ENEMIES ) {
-        snprintf( text, LOWER_NAME * 2, "Hits all enemies" );
+        snprintf( text, LOWER_NAME * 2, "%s", PortWord( "Hits all enemies" ) );
     } else if ( aim == AIM_GROUP && hit > 1 ) {
-        snprintf( text, LOWER_NAME * 2, "Hits the group: %d x %s", (int)hit, name );
+        snprintf( text, LOWER_NAME * 2, PortWord( "Hits the group: %d x %s" ), (int)hit, name );
     } else {
-        snprintf( text, LOWER_NAME * 2, "Hits %s%s", aim == AIM_GROUP ? "the group: " : "", name );
+        snprintf( text, LOWER_NAME * 2, aim == AIM_GROUP ? PortWord( "Hits the group: %s" ) : PortWord( "Hits %s" ), name );
     }
     return aim;
 }

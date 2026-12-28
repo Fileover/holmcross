@@ -21,6 +21,7 @@
 #include "main/menu_skill.h"
 #include "main/menu_status.h"
 #include "../include/lower.h"
+#include "../include/portwords.h"
 #include "listorder.h"
 #include "lowerask.h"
 #include "words.h"
@@ -287,7 +288,7 @@ static void PutGear( s32 number, lowerOption_t *to )
 {
     to->isThere = 1;
     if ( menuListCounts[number] == 0 ) {
-        LowerList_Name( to, "Nothing" );                  // the empty line at the end takes off what is there
+        LowerList_Name( to, PortWord( "Nothing" ) );                  // the empty line at the end takes off what is there
         return;
     }
     LowerList_PutItem( to, gameState.items[menuListIds[number]] );
@@ -491,7 +492,7 @@ void LowerList_CopyHelp( char to[LOWER_HELP], const char *text )
 
 static const char *HelpOf( lowerListKind_t kind, const menuWindow_t *win, s32 number )
 {
-    static const char *const    places[] = { "Who comes first?", "Who comes second?", "Who comes third?" };
+    static const char *const    places[] = { PORT_WORD( "Who comes first?" ), PORT_WORD( "Who comes second?" ), PORT_WORD( "Who comes third?" ) };
     const gameChar_t            *ch = &gameState.chars[Member()];
     lowerSprite_t               icon;
     const char                  *name, *help;
@@ -511,15 +512,15 @@ static const char *HelpOf( lowerListKind_t kind, const menuWindow_t *win, s32 nu
     case LIST_PLANS:
         return autoBattleHelp[Member() * PLANS + number];
     case LIST_ORDER:
-        return win->mode < ORDER_IS_MADE ? places[win->mode] : NULL;
+        return win->mode < ORDER_IS_MADE ? PortWord( places[win->mode] ) : NULL;
     case LIST_WAYS:
         return itemMenuHelp[number];
     case LIST_OPTIONS:
         return Option_ReadLine( number, &icon, &name, &help, &isGrey ) ? help : NULL;
     case LIST_CHOICES:
-        return win->mode == OPTION_MVS ? "How a battle is seen." : win->mode == OPTION_CURSOR ? ( number < ROW_OF_BATTLE ? "In the menus." : cmdCursorLabel + 1 ) : optionHelp[win->mode];
+        return win->mode == OPTION_MVS ? PortWord( "How a battle is seen." ) : win->mode == OPTION_CURSOR ? ( number < ROW_OF_BATTLE ? PortWord( "In the menus." ) : cmdCursorLabel + 1 ) : optionHelp[win->mode];
     case LIST_PLACES:
-        return "Where to?";
+        return PortWord( "Where to?" );
     default:
         return NULL;
     }
@@ -531,15 +532,15 @@ static const char *TitleOf( lowerListKind_t kind, const menuWindow_t *win )
     case LIST_ORDER:
         return btlCmdCaptions[UNIT_CAPTION];
     case LIST_ITEMS:
-        return IsField() ? "Items" : NULL;
+        return IsField() ? PortWord( "Items" ) : NULL;
     case LIST_WAYS:
-        return "Items";
+        return PortWord( "Items" );
     case LIST_OPTIONS:
-        return "Options";
+        return PortWord( "Options" );
     case LIST_CHOICES:
         return optionEntries[win->mode]->text;
     case LIST_PLACES:
-        return "Teleport";
+        return PortWord( "Teleport" );
     default:
         return NULL;
     }

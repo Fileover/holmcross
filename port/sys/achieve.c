@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include "port.h"
 #include "achieve.h"
+#include "translation.h"
 #include "discimage.h"
 #include "disc.h"
 #include "mods.h"
@@ -172,6 +173,16 @@ static void RemoveKey( void )
 // Latin letters without what the game's font lacks: U+00C0 to U+00FF
 static const char   plainLetters[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy";
 
+// Whether a letter of UTF-8 begins here. Otherwise it is one of our own words (port/include/portwords.h), which has the game's letters already.
+static int IsUtf8( const unsigned char *at )
+{
+    int more = *at >= 0xF0 ? 3 : *at >= 0xE0 ? 2 : *at >= 0xC0 ? 1 : 0, i;
+
+    for ( i = 1; i <= more && ( at[i] & 0xC0 ) == 0x80; i++ ) {
+    }
+    return more && i > more;
+}
+
 void Achieve_Letters( char *to, int size, const char *text )
 {
     static const char   without[] = ";[]\\^`{|}~", instead[] = ",()/ '(/)-";
@@ -182,7 +193,9 @@ void Achieve_Letters( char *to, int size, const char *text )
         unsigned    c = *at++;
         const char  *place;
 
-        if ( c >= 0x80 ) {
+        if ( c >= 0x80 && !IsUtf8( at - 1 ) ) {
+            c = translationOn ? c : '?';
+        } else if ( c >= 0x80 ) {
             unsigned more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
 
             for ( c &= 0x3F >> more; more && ( *at & 0xC0 ) == 0x80; more-- ) {
@@ -264,7 +277,7 @@ static void OnAnswer( const httpAnswer_t *answer, void *data )
 {
     waiting_t                   *waiting = data;
     rc_api_server_response_t    given = { 0 };
-    static const char           nonsense[] = "The server's answer makes no sense.";
+    static const char           nonsense[] = PORT_WORD( "The server's answer makes no sense." );
 
     if ( answer ) {
         given.body = answer->body;
@@ -331,25 +344,25 @@ static void OnEvent( const rc_client_event_t *event, rc_client_t *of )
             Log_Always( "achievements: the server has a warning, number %u", event->achievement->id );
             return;
         }
-        snprintf( heading, sizeof( heading ), "Achievement (%u)", event->achievement->points );
+        snprintf( heading, sizeof( heading ), PortWord( "Achievement (%u)" ), event->achievement->points );
         AchieveMessage_Say( heading, title );
         Log_Always( "achievements: %u is earned", event->achievement->id );
         return;
     case RC_CLIENT_EVENT_GAME_COMPLETED:
-        AchieveMessage_Say( "RetroAchievements", "You have earned all of them." );
+        AchieveMessage_Say( "RetroAchievements", PortWord( "You have earned all of them." ) );
         return;
     case RC_CLIENT_EVENT_DISCONNECTED:
         waits = 1;
-        AchieveMessage_Say( "No connection", "What you earned is sent later." );
+        AchieveMessage_Say( PortWord( "No connection" ), PortWord( "What you earned is sent later." ) );
         Log_Always( "achievements: no connection; what is earned is sent later" );
         return;
     case RC_CLIENT_EVENT_RECONNECTED:
         waits = 0;
-        AchieveMessage_Say( "Connected again", "What you earned has been sent." );
+        AchieveMessage_Say( PortWord( "Connected again" ), PortWord( "What you earned has been sent." ) );
         Log_Always( "achievements: connected again; what was earned is sent" );
         return;
     case RC_CLIENT_EVENT_SERVER_ERROR:
-        AchieveMessage_Say( "RetroAchievements says no", "An achievement was not accepted." );
+        AchieveMessage_Say( PortWord( "RetroAchievements says no" ), PortWord( "An achievement was not accepted." ) );
         Log_Always( "achievements: the server does not accept number %u", event->server_error->related_id );
         return;
     }
@@ -367,7 +380,7 @@ static void OnGame( int result, const char *why, rc_client_t *of, void *unused )
         Summary( &sum );
         Log_Always( "achievements: game %u: %u of %u are earned, %u cannot be earned here", rc_client_get_game_info( client )->id,
                     sum.num_unlocked_achievements, sum.num_core_achievements, sum.num_unsupported_achievements );
-        snprintf( text, sizeof( text ), "%u of %u earned", sum.num_unlocked_achievements, sum.num_core_achievements );
+        snprintf( text, sizeof( text ), PortWord( "%u of %u earned" ), sum.num_unlocked_achievements, sum.num_core_achievements );
         AchieveMessage_Say( "RetroAchievements", text );
     } else if ( result == RC_NO_GAME_LOADED ) {
         state = ACHIEVE_UNKNOWN;
@@ -425,8 +438,8 @@ static void OnLogin( int result, const char *why, rc_client_t *of, void *unused 
         AskForGame();
         return;
     }
-    SetProblem( result == RC_INVALID_CREDENTIALS && isNewLogin ? "The name or the password is not right."
-                : result == RC_INVALID_CREDENTIALS || result == RC_EXPIRED_TOKEN ? "The server wants you to log in again." : why );
+    SetProblem( result == RC_INVALID_CREDENTIALS && isNewLogin ? PORT_WORD( "The name or the password is not right." )
+                : result == RC_INVALID_CREDENTIALS || result == RC_EXPIRED_TOKEN ? PORT_WORD( "The server wants you to log in again." ) : why );
     Log_Always( "achievements: not logged in (%d)", result );
     if ( isNewLogin || result == RC_INVALID_CREDENTIALS || result == RC_EXPIRED_TOKEN || result == RC_ACCESS_DENIED ) {
         state = ACHIEVE_OUT;                                // with the password: the player tries again

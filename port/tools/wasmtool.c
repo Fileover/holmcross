@@ -11,6 +11,7 @@
 //   wasmtool wat <in.wat> <out.wat>                the whole program as text, before wasm2c: what that one cannot do yet
 //   wasmtool parts <after.h> <folder> <count>      the C that wasm2c has made, with our after.h in it
 //   wasmtool names <game-impl.h> <names.inc>       the names of all functions, for what is said of a fault
+//   wasmtool words <out.c> <language.txt>...       the port's own words in other languages (words.c)
 //
 // It reads and writes files by their names, and needs nothing beside it: the installer runs it on machines that have no shell (port/setup/).
 //
@@ -41,6 +42,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "symbols.h"
+#include "words.h"
 
 #define NAME_MOST       256
 
@@ -1092,8 +1094,10 @@ int main( int argc, char **argv )
         FinishParts( argv[2], argv[3], atoi( argv[4] ) );
     } else if ( argc == 4 && !strcmp( argv[1], "names" ) ) {
         WriteNames( argv[2], argv[3] );
+    } else if ( argc >= 4 && !strcmp( argv[1], "words" ) ) {
+        WriteWords( argv[2], argc - 3, argv + 3 );
     } else {
-        Die( "usage: wasmtool ir|asm|link|layout|wat|parts|names ..." );
+        Die( "usage: wasmtool ir|asm|link|layout|wat|parts|names|words ..." );
     }
     return 0;
 }

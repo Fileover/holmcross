@@ -15,6 +15,7 @@
 #include "setmenu.h"
 #include "weakmarks.h"
 #include "../psyq/wide.h"
+#include "../include/portwords.h"
 
 #define COLS            3                       // cards beside each other. All sizes here are the console's dots
 #define CARD_H          34                      // with figures or marks below the bar,
@@ -354,7 +355,7 @@ static layout_t LayOut( const lowerSheet_t *to )
     }
     if ( asked.isAll ) {
         lowerButton_t all = { ON_YES, ( to->w - ALL_W * by ) / 2, ( top + bottom - ALL_H * by ) / 2, ALL_W * by, ALL_H * by,
-                              asked.what == ASKS_MONSTER ? "All enemies" : "The whole party" };
+                              asked.what == ASKS_MONSTER ? PortWord( "All enemies" ) : PortWord( "The whole party" ) };
 
         how.buttons[how.buttonCount++] = all;
     }

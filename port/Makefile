@@ -31,6 +31,8 @@ OBJCOPY := objcopy
 MODFLAGS :=
 LEAD    :=
 HOST_C  := $(wildcard port/sys/*.c)
+# the port's own words in other languages, in the order of port/sys/portwords.h
+WORD_FILES := port/words/french.txt port/words/german.txt port/words/italian.txt port/words/spanish.txt
 # functions of the game that the port has something to do before, or instead (port/sys/before.S, or __wrap_X in port/game/)
 WRAPPED := Fld_AddLayers Fld_RunAnim Snd_Play Snd_PlayPanned Btl_DrawWipe Btl_UseItem Menu_EnterScreen \
            Menu_SetDrawTarget Menu_WinDrawPanels Menu_DrawHelp Btl_DrawTargetCursor Fld_AddQuadLists \
@@ -87,7 +89,7 @@ MODTOOL  := $(OUT)/tools/modtool
 PSYQ_O   := $(patsubst port/%.c,$(OUT)/%.o,$(wildcard port/psyq/*.c))
 PORTGAME_O := $(patsubst port/%.c,$(OUT)/%.o,$(wildcard port/game/*.c))
 SYS_O    := $(patsubst port/%.c,$(OUT)/%.o,$(HOST_C)) \
-            $(patsubst port/%.S,$(OUT)/%.o,$(wildcard port/sys/*.S))
+            $(patsubst port/%.S,$(OUT)/%.o,$(wildcard port/sys/*.S)) $(OUT)/portwords.o
 
 # rcheevos, the library of RetroAchievements (port/rcheevos/PORT.txt), for port/sys/achieve.c. Its variables are no part of a save state: what it
 # has to say about one it says itself (rc_client_serialize_progress).
@@ -102,7 +104,7 @@ STB_O      := $(OUT)/stb/stb_vorbis.o
 
 all: $(PROGRAM) $(OUT)/tools/wavcheck
 
-$(MODTOOL): port/tools/modtool.c port/tools/symbols.c port/tools/symbols.h
+$(MODTOOL): port/tools/modtool.c port/tools/symbols.c port/tools/words.c port/tools/symbols.h port/tools/words.h
 	@mkdir -p $(@D)
 	gcc -O2 -Wall -o $@ $(filter %.c,$^)
 
@@ -176,6 +178,12 @@ $(OUT)/stb/%.o: port/stb/%.c port/Makefile
 $(OUT)/sys/soundfile.o: SYS_CFLAGS += $(STB_FLAGS)
 $(OUT)/sys/soundfile.o: port/stb/stb_vorbis.c
 $(OUT)/sys/music.o $(OUT)/sys/musicfeed.o $(OUT)/sys/soundfile.o $(OUT)/sys/modmade.o $(OUT)/sys/othermusic.o $(OUT)/sys/otherxa.o $(OUT)/sys/seqplay.o: SYS_CFLAGS += -msse2 -mfpmath=sse -mstackrealign
+
+# the port's own words in other languages
+$(OUT)/portwords.c: $(WORD_FILES) $(MODTOOL)
+	@$(MODTOOL) words $@ $(WORD_FILES)
+$(OUT)/portwords.o: $(OUT)/portwords.c port/Makefile
+	@$(CC) $(SYS_CFLAGS) -c -o $@ $<
 
 $(OUT)/sys/%.o: port/sys/%.S port/Makefile
 	@mkdir -p $(@D)

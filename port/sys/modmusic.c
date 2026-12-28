@@ -19,6 +19,7 @@
 #include "modmade.h"
 #include "mods.h"
 #include "soundfile.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 
 #define LIST_FILE       "music.txt"
@@ -100,7 +101,7 @@ static void Look( known_t *to )
     SoundFile_Close( file );
     if ( to->info.frames < SHORTEST ) {
         to->info.rate = 0;
-        strcpy( to->why, "there is hardly anything in it" );
+        strcpy( to->why, PORT_WORD( "there is hardly anything in it" ) );
         return;
     }
     to->sum = Port_Sum( 0, &to->info.frames, sizeof( to->info.frames ) );
@@ -388,10 +389,10 @@ void Music_LoadFolder( struct content_s *of, const char *path, const modText_t *
         l.nameless += !used[i] && !list[i].isFolder && ( IsSound( list[i].name ) || IsOtherSound( list[i].name ) );
     }
     if ( l.broken ) {
-        snprintf( of->musicNote, sizeof( of->musicNote ), "%d of its sound files or lines cannot be used, and there the game's own music plays. %s", l.broken,
+        snprintf( of->musicNote, sizeof( of->musicNote ), PORT_WORD( "%d of its sound files or lines cannot be used, and there the game's own music plays. %s" ), l.broken,
                   l.firstBroken );
     } else if ( l.nameless ) {
-        snprintf( of->musicNote, sizeof( of->musicNote ), "%d of its sound files are for no piece: neither their names nor " LIST_FILE " say for which.",
+        snprintf( of->musicNote, sizeof( of->musicNote ), PORT_WORD( "%d of its sound files are for no piece: neither their names nor music.txt say for which." ),
                   l.nameless );
     }
     free( lines );

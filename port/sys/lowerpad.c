@@ -10,6 +10,7 @@
 #include "port.h"
 #include "lowertouch.h"
 #include "setmenu.h"
+#include "../include/portwords.h"
 
 #define KEYS            8
 #define GAP             2
@@ -22,9 +23,9 @@ static const struct {
     int         arrow;                          // -1: a word
     const char  *name;
 } keys[KEYS] = {
-    { BUTTON_L1, 0, 0, -1, "Page -" }, { BUTTON_UP, 1, 0, ARROW_UP, NULL }, { BUTTON_R1, 2, 0, -1, "Page +" },
+    { BUTTON_L1, 0, 0, -1, PORT_WORD( "Page -" ) }, { BUTTON_UP, 1, 0, ARROW_UP, NULL }, { BUTTON_R1, 2, 0, -1, PORT_WORD( "Page +" ) },
     { BUTTON_LEFT, 0, 1, ARROW_LEFT, NULL }, { BUTTON_RIGHT, 2, 1, ARROW_RIGHT, NULL }, { BUTTON_DOWN, 1, 2, ARROW_DOWN, NULL },
-    { BUTTON_CROSS, 3, 0, -1, "OK" }, { BUTTON_CIRCLE, 3, 1, -1, "Back" }
+    { BUTTON_CROSS, 3, 0, -1, "OK" }, { BUTTON_CIRCLE, 3, 1, -1, PORT_WORD( "Back" ) }
 };
 
 static lowerPart_t Place( const lowerSheet_t *to, int i )
@@ -72,21 +73,22 @@ static void Begin( const lowerSheet_t *to )
 
 static lowerStep_t Step( const lowerSheet_t *to )
 {
-    static const char   title[] = "For the page above";
-    int                 by = to->by, i;
-    lowerSpot_t         on = LowerTouch_Pressed();
+    const char  *title = PortWord( "For the page above" );
+    int         by = to->by, i;
+    lowerSpot_t on = LowerTouch_Pressed();
 
     Lower_Fill( to, 0, 0, to->w, to->h, LOWER_BACK );
     Lower_Write( to, ( to->w - (int)strlen( title ) * MENU_LETTER_STEP * by ) / 2, 8 * by, LETTERS_WHITE, title );
     for ( i = 0; i < KEYS; i++ ) {
         lowerPart_t at = Place( to, i );
         int         w = at.x1 - at.x0, h = at.y1 - at.y0;
+        const char  *name = keys[i].name ? PortWord( keys[i].name ) : "";
 
         SetMenu_WriteWindow( to->dots, to->w, to->h, at.x0, at.y0, by, w / by, h / by );
         if ( keys[i].arrow >= 0 ) {
             Lower_Arrow( to, at.x0 + w / 2, at.y0 + h / 2, 12 * by, keys[i].arrow );
         } else {
-            Lower_Write( to, at.x0 + ( w - (int)strlen( keys[i].name ) * MENU_LETTER_STEP * by ) / 2, at.y0 + ( h - MENU_LETTER_H * by ) / 2, LETTERS_WHITE, keys[i].name );
+            Lower_Write( to, at.x0 + ( w - (int)strlen( name ) * MENU_LETTER_STEP * by ) / 2, at.y0 + ( h - MENU_LETTER_H * by ) / 2, LETTERS_WHITE, name );
         }
         if ( on.what == ON_KEY && on.number == (int)keys[i].button ) {
             Lower_Edge( to, at.x0, at.y0, w, h, 3 * by, PRESSED );

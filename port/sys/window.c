@@ -11,6 +11,7 @@
 // Below a second screen (lower.c) is shown as well: on a desktop, with --second, in another window; on Android on the other display, by Java and a thread for it.
 //
 // SDL2 is loaded when the window opens, so tests without one need neither SDL2 nor a display.
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
@@ -20,6 +21,7 @@
 #include <unistd.h>
 #include "port.h"
 #include "../include/controller.h"
+#include "../include/portwords.h"
 #include "sdl.h"
 #include "crt.h"
 #include "touch.h"
@@ -1414,6 +1416,34 @@ int Window_Possible( void )
     return ( x && *x ) || ( wayland && *wayland );
 }
 
+// As the player has set it for programs, which on Linux is a variable of the environment, and as SDL2 finds it on the others.
+void Window_Language( char *to, int size )
+{
+    static const char *const    variables[] = { "LC_ALL", "LC_MESSAGES", "LANG" };
+    const char                  *is = NULL;
+    int                         i;
+
+    for ( i = 0; i < 3 && !( is && *is ); i++ ) {
+        is = getenv( variables[i] );
+    }
+    if ( is && *is ) {
+        snprintf( to, size, "%s", is );
+        return;
+    }
+#ifdef __wasm__
+    Host_Language( to, size );
+#else
+    if ( !LoadSdl() && sdl.GetPreferredLocales ) {
+        SDL_Locale *all = sdl.GetPreferredLocales();
+
+        if ( all && all->language ) {
+            snprintf( to, size, "%s", all->language );
+        }
+        sdl.free( all );
+    }
+#endif
+}
+
 int Window_Message( const char *text )
 {
     const char *wrong = LoadSdl();
@@ -1435,7 +1465,7 @@ void Window_Init( void )
     const char *wrong = LoadSdl();
 
     if ( wrong ) {
-        Port_Stop( "The window needs the " BITS "SDL2 library: %s", wrong );
+        Port_Stop( PORT_WORD( "The window needs the %sSDL2 library: %s" ), BITS, wrong );
     }
     sdl.SetHint( SDL_HINT_NO_SIGNAL_HANDLERS, "1" );            // crash.c has them
     sdl.SetHint( SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "0" );
@@ -1443,11 +1473,11 @@ void Window_Init( void )
     if ( sdl.Init( SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER ) < 0 ) {
         wrong = sdl.GetError();
     } else if ( !getenv( "SDL_VIDEODRIVER" ) && !strcmp( sdl.GetCurrentVideoDriver(), "offscreen" ) ) {
-        wrong = "no screen was found";      // SDL's last resort: the game would run with nothing to see
+        wrong = PORT_WORD( "no screen was found" );      // SDL's last resort: the game would run with nothing to see
     }
     if ( wrong ) {
-        Port_Stop( "No window can be opened: %s.\n\nWithout a screen, or without the system's " BITS "libraries for X11, "
-                   "which Steam needs as well, the game cannot run.", wrong );
+        Port_Stop( PORT_WORD( "No window can be opened: %s." ) "\n\n"
+                   PORT_WORD( "Without a screen, or without the system's %slibraries for X11, which Steam needs as well, the game cannot run." ), wrong, BITS );
     }
 }
 
@@ -1462,7 +1492,7 @@ static void MakeRenderer( void )
         renderer = sdl.CreateRenderer( window, -1, SDL_RENDERER_TARGETTEXTURE );
     }
     if ( !renderer ) {
-        Port_Stop( "No window can be opened: %s", sdl.GetError() );
+        Port_Stop( PORT_WORD( "No window can be opened: %s." ), sdl.GetError() );
     }
     sdl.GetRendererInfo( renderer, &info );
     Log_Print( LOG_SYS, "window: %s, %s", info.name,

@@ -22,6 +22,7 @@
 #include "../include/option.h"
 #include "menudraw.h"
 #include "mods.h"
+#include "portwords.h"
 #include "setmenu.h"
 #include "touch.h"
 
@@ -61,17 +62,17 @@ static const struct {
     int         first;                          // that line comes first
     const char  *help[2];
 } pages[PAGES] = {
-    [PAGE_ALL] = { "Settings" },
-    [PAGE_SCREEN] = { "Screen", "Position", 0, { "The original's: moves the picture and", "the small windows of the field." } },
-    [PAGE_SECOND] = { "Second screen" },
-    [PAGE_SOUND] = { "Sound", "Stereo or mono", 0, { "The original's: how the game mixes", "its sound." } },
-    [PAGE_CONTROLLER] = { "Controller", "Controller Config.", 1, { "The original's: what the buttons do,", "those of fast forward too." } },
-    [PAGE_MAP] = { "Map" },
-    [PAGE_SETTINGS] = { "Settings" },
-    [PAGE_STATES] = { "Save states" },
-    [PAGE_ACHIEVEMENTS] = { "Achievements" },
+    [PAGE_ALL] = { PORT_WORD( "Settings" ) },
+    [PAGE_SCREEN] = { PORT_WORD( "Screen" ), PORT_WORD( "Position" ), 0, { "The original's: moves the picture and", "the small windows of the field." } },
+    [PAGE_SECOND] = { PORT_WORD( "Second screen" ) },
+    [PAGE_SOUND] = { PORT_WORD( "Sound" ), PORT_WORD( "Stereo or mono" ), 0, { "The original's: how the game mixes", "its sound." } },
+    [PAGE_CONTROLLER] = { PORT_WORD( "Controller" ), PORT_WORD( "Controller Config." ), 1, { "The original's: what the buttons do,", "those of fast forward too." } },
+    [PAGE_MAP] = { PORT_WORD( "Map" ) },
+    [PAGE_SETTINGS] = { PORT_WORD( "Settings" ) },
+    [PAGE_STATES] = { PORT_WORD( "Save states" ) },
+    [PAGE_ACHIEVEMENTS] = { PORT_WORD( "Achievements" ) },
     [PAGE_ACCOUNT] = { "RetroAchievements" },
-    [PAGE_MODS] = { "Mods" },
+    [PAGE_MODS] = { PORT_WORD( "Mods" ) },
 };
 
 #define MOST_ROWS       96
@@ -407,19 +408,24 @@ void SetMenu_DrawHeading( const char *title, int y )
 
 /* ===== What there is to read on it ===== */
 
+static const char *TitleOf( int which )
+{
+    return PortWord( pages[which].title );
+}
+
 static const char *NameOf( int i )
 {
-    static const char *const names[] = { [ROW_DEFAULTS] = "All defaults", [ROW_QUIT] = "Quit game", [ROW_BACK] = "Back",
+    static const char *const names[] = { [ROW_DEFAULTS] = PORT_WORD( "All defaults" ), [ROW_QUIT] = PORT_WORD( "Quit game" ), [ROW_BACK] = PORT_WORD( "Back" ),
                                          [ROW_STATES] = "Save states", [ROW_ACHIEVEMENTS] = "Achievements", [ROW_ACCOUNT] = "RetroAchievements",
-                                         [ROW_MODS] = "Mods", [ROW_FILES] = "Files and saves", [ROW_SECOND] = "Second screen" };
+                                         [ROW_MODS] = "Mods", [ROW_FILES] = PORT_WORD( "Files and saves" ), [ROW_SECOND] = "Second screen" };
 
     switch ( rows[i].kind ) {
-    case ROW_HEADING:    return pages[rows[i].of].title;
-    case ROW_SUBHEADING: return Settings_Get( rows[i].of )->heading;
-    case ROW_OPTION:     return Settings_Get( rows[i].of )->label;
-    case ROW_ORIGINAL:   return pages[rows[i].of].original;
-    case ROW_PAGE:       return rows[i].of == PAGE_SETTINGS ? "Game" : pages[rows[i].of].title;       // within "Settings"
-    default:             return names[rows[i].kind];
+    case ROW_HEADING:    return TitleOf( rows[i].of );
+    case ROW_SUBHEADING: return PortWord( Settings_Get( rows[i].of )->heading );
+    case ROW_OPTION:     return PortWord( Settings_Get( rows[i].of )->label );
+    case ROW_ORIGINAL:   return PortWord( pages[rows[i].of].original );
+    case ROW_PAGE:       return rows[i].of == PAGE_SETTINGS ? PortWord( "Game" ) : TitleOf( rows[i].of );       // within "Settings"
+    default:             return PortWord( names[rows[i].kind] );
     }
 }
 
@@ -446,7 +452,7 @@ static const char *const *HelpOf( int i )
         [PAGE_SETTINGS] = { "Battles, HP bars, fast forward and the", "start." }
     };
     static const char *const given[2] = { "The command line sets this. A change", "here lasts until the next start." };
-    static const char *const wrong = "These settings cannot be saved:";
+    static const char *const wrong = PORT_WORD( "These settings cannot be saved:" );
     static const char       *problems[2];
     const setting_t         *s;
 
@@ -465,6 +471,23 @@ static const char *const *HelpOf( int i )
     }
 }
 
+static void ReadHelp( char to[2][64] )
+{
+    const char *const *help = HelpOf( row );
+
+    if ( problem ) {
+        snprintf( to[0], sizeof( to[0] ), "%s", PortWord( help[0] ) );
+        snprintf( to[1], sizeof( to[1] ), "%s", PortWords_Of( help[1] ) );
+        return;
+    }
+    PortWords_Help( help, to );
+}
+
+static const char *ChoiceText( const choice_t *choice )
+{
+    return PortWord( choice->text );
+}
+
 /* ===== Drawing ===== */
 
 static void DrawRow( int i, int y )
@@ -479,18 +502,18 @@ static void DrawRow( int i, int y )
     SetMenu_DrawText( LIST_X + 14, y, WHITE, NameOf( i ) );
     if ( !s ) {
         if ( i == row && sure ) {
-            SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, "Press again" );
+            SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, PortWord( "Press again" ) );
         }
         return;
     }
     if ( i == row && ( !s->has || Settings_Ranks( rows[i].of ) > 1 ) ) {
-        int end = s->choices ? strlen( ChoiceOn( i )->text ) : s->most + 3;
+        int end = s->choices ? strlen( ChoiceText( ChoiceOn( i ) ) ) : s->most + 3;
 
         SetMenu_DrawText( LIST_X + VALUE_X - 10, y, WHITE, "<" );
         SetMenu_DrawText( LIST_X + VALUE_X + end * MENU_LETTER_STEP + 3, y, WHITE, ">" );
     }
     if ( s->choices ) {
-        SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, ChoiceOn( i )->text );
+        SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, ChoiceText( ChoiceOn( i ) ) );
     } else {
         int bar;
 
@@ -529,13 +552,13 @@ static void DrawHelpLine( int y, const char *text )
 
 static void Draw( int frame )
 {
-    const char *const   *help = HelpOf( row );
+    char                help[2][64];
     const setting_t     *s = OptionOn( row );
     int                 i, helpY = LIST_Y + visible * ROW_H + 16 + 4;
 
     MenuDraw_Begin();
     SetMenu_DrawWindow( LIST_X, 4, LIST_W, 28 );
-    SetMenu_DrawText( LIST_X + 14, 12, WHITE, page == PAGE_MODS ? ModMenu_Title() : pages[page].title );
+    SetMenu_DrawText( LIST_X + 14, 12, WHITE, page == PAGE_MODS ? ModMenu_Title() : TitleOf( page ) );
     if ( page == PAGE_STATES ) {
         StateMenu_Draw( frame );
         return;
@@ -568,6 +591,7 @@ static void Draw( int frame )
         SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + visible * ROW_H + 9, 0 );
     }
     SetMenu_DrawWindow( LIST_X, helpY, LIST_W, 40 );
+    ReadHelp( help );
     DrawHelpLine( helpY + 8, help[0] );
     DrawHelpLine( helpY + 21, help[1] );
 }
@@ -663,23 +687,25 @@ static int IsSwitch( const setting_t *s )
 
 static void ReadPage( viewPage_t *to )
 {
-    const char *const   *help = HelpOf( row );
+    char                help[2][64];
     const setting_t     *s = OptionOn( row );
     const char          *at;
-    char                word[12];
+    char                word[12], text[130];
 
+    ReadHelp( help );
     to->which = page + 1;
-    snprintf( to->title, sizeof( to->title ), "%s", within && page == PAGE_SETTINGS ? "Game" : pages[page].title );
+    snprintf( to->title, sizeof( to->title ), "%s", within && page == PAGE_SETTINGS ? PortWord( "Game" ) : TitleOf( page ) );
     to->symbols = s && s->value == &buttonSymbols;
     to->count = rowCount;
     to->row = row;
-    at = strchr( help[0], '#' );
+    snprintf( text, sizeof( text ), "%s %s", help[0], help[1] );
+    at = strchr( text, '#' );
     if ( at ) {                                 // here it is a word (DrawHelpLine)
         Buttons_Word( Actions_Number( SYMBOL_SQUARE ) == 12 ? SYMBOL_START : Actions_Number( SYMBOL_SQUARE ) ? Actions_Number( SYMBOL_SQUARE ) - 1 : SYMBOL_SQUARE, word );
-        snprintf( to->help, sizeof( to->help ), "%.*s%s%s %s", (int)( at - help[0] ), help[0], word, at + 1, help[1] );
+        snprintf( to->help, sizeof( to->help ), "%.*s%s%s", (int)( at - text ), text, word, at + 1 );
         return;
     }
-    snprintf( to->help, sizeof( to->help ), "%s %s", help[0], help[1] );
+    snprintf( to->help, sizeof( to->help ), "%s", text );
 }
 
 static void ReadRow( int i, viewItem_t *to )
@@ -689,7 +715,7 @@ static void ReadRow( int i, viewItem_t *to )
     snprintf( to->name, sizeof( to->name ), "%s", NameOf( i ) );
     to->isArmed = i == row && sure;
     if ( to->isArmed ) {
-        snprintf( to->word, sizeof( to->word ), "Press again" );
+        snprintf( to->word, sizeof( to->word ), "%s", PortWord( "Press again" ) );
     }
     if ( IsHeading( i ) ) {
         to->kind = VIEW_HEADING;
@@ -707,7 +733,7 @@ static void ReadRow( int i, viewItem_t *to )
 
 static void WriteValue( int i, int value, char *to, int size )
 {
-    snprintf( to, size, "%s", OptionOn( i )->choices[Settings_OfRank( rows[i].of, value )].text );
+    snprintf( to, size, "%s", ChoiceText( &OptionOn( i )->choices[Settings_OfRank( rows[i].of, value )] ) );
 }
 
 static int ChooseRow( int i )

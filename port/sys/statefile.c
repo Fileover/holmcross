@@ -36,6 +36,7 @@
 #include "language.h"
 #include "mods.h"
 #include "statefile.h"
+#include "../include/portwords.h"
 
 #define MARK            "WASTATE\n"
 #define VERSION         1
@@ -140,7 +141,7 @@ static int ReadAll( int fd, void *to, unsigned size )
     return 1;
 }
 
-static const char   damaged[] = "This file is damaged.";
+static const char   damaged[] = PORT_WORD( "This file is damaged." );
 
 // Which one it belongs to, that is not the one that is played.
 static const char *OfDisc( const stateHead_t *head, const stateMods_t *mods )
@@ -149,14 +150,14 @@ static const char *OfDisc( const stateHead_t *head, const stateMods_t *mods )
     int         i;
 
     if ( head->disc == AMERICAN_SUM ) {
-        return "It belongs to the American disc.";
+        return PORT_WORD( "It belongs to the American disc." );
     }
     for ( i = 0; i < LANGUAGE_RELEASES && strncmp( mods->serial, languageReleases[i].serial, sizeof( mods->serial ) ); i++ ) {
     }
     if ( i == LANGUAGE_RELEASES ) {
-        return "It belongs to another disc.";
+        return PORT_WORD( "It belongs to another disc." );
     }
-    snprintf( text, sizeof( text ), "It belongs to the %s disc %s.", i ? languageReleases[i].name : "European", languageReleases[i].serial );
+    snprintf( text, sizeof( text ), PORT_WORD( "It belongs to the %s disc %s." ), i ? languageReleases[i].name : PORT_WORD( "European" ), languageReleases[i].serial );
     return text;
 }
 
@@ -172,10 +173,10 @@ static const char *ReadHead( int fd, stateHead_t *head, stateMods_t *mods, unsig
         return errno ? strerror( errno ) : damaged;
     }
     if ( memcmp( head->mark, MARK, 8 ) ) {
-        return "This file is not a save state.";
+        return PORT_WORD( "This file is not a save state." );
     }
     if ( head->version != VERSION && head->version != VERSION_MODS ) {
-        return "It is from a newer port than this.";
+        return PORT_WORD( "It is from a newer port than this." );
     }
     more = head->version == VERSION_MODS ? sizeof( *mods ) : 0;
     if ( head->size != sizeof( *head ) || head->headSum != Port_Sum( 0, head, offsetof( stateHead_t, headSum ) )
@@ -195,7 +196,7 @@ static const char *ReadHead( int fd, stateHead_t *head, stateMods_t *mods, unsig
         return OfDisc( head, mods );
     }
     if ( ( more ? mods->layout : Disc_LayoutSum( Disc_Original() ) ) != Disc_LayoutSum( NULL ) ) {
-        return mods->mods || Mods_Sum() ? "Its mods had the files elsewhere." : "An older or newer port had the files elsewhere.";
+        return mods->mods || Mods_Sum() ? PORT_WORD( "Its mods had the files elsewhere." ) : PORT_WORD( "An older or newer port had the files elsewhere." );
     }
     return NULL;
 }

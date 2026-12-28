@@ -16,6 +16,7 @@
 #include "main/main.h"
 #include "lower.h"
 #include "option.h"
+#include "../include/portwords.h"
 #include "state.h"
 
 #define STEP            20                      // from one icon to the next, as in the original
@@ -53,14 +54,14 @@ static const struct {
     char    *help;                              // 30 letters at most, and the colours: \021 and a number
     part_t  parts[PARTS];                       // from the back to the front
 } own[OWN] = {
-    { PAGE_ACHIEVEMENTS, "\0213Achievements:\0211 See your list", {
+    { PAGE_ACHIEVEMENTS, PORT_WORD( "\0213Achievements:\0211 See your list" ), {
         { 0, 0, 16, 16, 128, 104, TOOLS, TOOL_CLUT( 8 ) },          // the Tear Drop's icon
         { 4, 2, 3, 11, 139, 106, TOOLS, TOOL_CLUT( 8 ) },           // what is ground in it, over the drop
         { 7, 2, 3, 11, 129, 106, TOOLS, TOOL_CLUT( 8 ) },
         { 10, 2, 1, 11, 139, 106, TOOLS, TOOL_CLUT( 8 ) },
         { 2, 2, 12, 12, 13 * 12, 4 * 12, LISTS, LIST_CLUT( 1 ) },
     } },
-    { PAGE_STATES, "\0213Save states:\0211 Load or save one", { { 0, 0, 16, 16, 144, 104, TOOLS, TOOL_CLUT( 9 ) } } },
+    { PAGE_STATES, PORT_WORD( "\0213Save states:\0211 Load or save one" ), { { 0, 0, 16, 16, 144, 104, TOOLS, TOOL_CLUT( 9 ) } } },
 };
 
 // These are in the console's memory, where its BIOS had its own and nothing is now: a state has them as the game has its own (option.c has
@@ -247,7 +248,7 @@ const char *MainMenu_ReadOwn( int place, lowerIcon_t *to )
         to->pieces[i].x = part->x;
         to->pieces[i].y = part->y;
     }
-    return own[n].help;
+    return PortWord( own[n].help );
 }
 
 static s32 Toward( s32 value, s32 aim, s32 by )

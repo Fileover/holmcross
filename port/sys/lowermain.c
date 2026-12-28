@@ -11,6 +11,7 @@
 #include "port.h"
 #include "lowerparts.h"
 #include "setmenu.h"
+#include "../include/portwords.h"
 
 // All sizes are the console's dots
 #define GAP             2
@@ -47,7 +48,7 @@ static void DrawHead( const lowerSheet_t *to, const pagePart_t *part, int x, int
 
     Parts_Window( to, part, x, y );
     if ( menu.kind == MAIN_TOOLS ) {
-        Lower_Write( to, x + 7 * by, y + 3 * by, LETTERS_WHITE, "Who leads, and with which tool?" );
+        Lower_Write( to, x + 7 * by, y + 3 * by, LETTERS_WHITE, PortWord( "Who leads, and with which tool?" ) );
         return;
     }
     Lower_Write( to, x + 7 * by, y + 3 * by, LETTERS_WHITE, menu.place );
@@ -103,7 +104,7 @@ static void DrawHelp( const lowerSheet_t *to, const pagePart_t *part, int x, int
 
     Parts_Window( to, part, x, y );
     if ( menu.kind == MAIN_STATUS ) {
-        Lower_Write( to, x + 8 * to->by, y + 4 * to->by, LETTERS_WHITE, "Auto Battle" );
+        Lower_Write( to, x + 8 * to->by, y + 4 * to->by, LETTERS_WHITE, PortWord( "Auto Battle" ) );
         Lower_Write( to, x + 8 * to->by, y + ( 4 + MENU_LETTER_H ) * to->by, LETTERS_WHITE, status.who.plan[0] ? status.who.plan : "-" );
         return;
     }
@@ -155,7 +156,7 @@ static void DrawWorn( const lowerSheet_t *to, const pagePart_t *part, int x, int
         const lowerOption_t *worn = &status.equip[i];
 
         if ( i == 5 ) {
-            Lower_Write( to, x + 8 * by, top - 2 * by, LETTERS_WHITE, "Tool" );
+            Lower_Write( to, x + 8 * by, top - 2 * by, LETTERS_WHITE, PortWord( "Tool" ) );
             Lower_Sprite( to, x + 9 * by, top + 8 * by, by, &status.tool );
             Lower_Write( to, x + 27 * by, top + 10 * by, LETTERS_WHITE, status.toolName );
             break;
@@ -170,7 +171,7 @@ static void DrawWorn( const lowerSheet_t *to, const pagePart_t *part, int x, int
 
 static void DrawValues( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
 {
-    static const char *const    words[] = { "HP", "MP", "Exp.", "Next" };
+    static const char *const    words[] = { "HP", "MP", PORT_WORD( "Exp." ), "Next" };
     int                         by = to->by, rows = status.stats.count + 4, step = ( part->h - 10 ) / rows, right = x + ( part->w - 8 ) * by, i;
 
     Parts_Window( to, part, x, y );
@@ -183,7 +184,7 @@ static void DrawValues( const lowerSheet_t *to, const pagePart_t *part, int x, i
             Parts_WriteRight( to, right, top, LETTERS_WHITE, status.stats.notes[i - 2].text );
             continue;
         }
-        Lower_Write( to, x + 8 * by, top, LETTERS_WHITE, words[word] );
+        Lower_Write( to, x + 8 * by, top, LETTERS_WHITE, word == 3 ? PortWord_As( "Next", PORT_WORD( "Next (level)" ) ) : PortWord( words[word] ) );
         if ( word < 2 ) {
             Lower_WriteHp( to, right, top, word ? status.who.mp : status.who.hp, word ? status.who.maxMp : status.who.maxHp );
         } else {
@@ -201,7 +202,7 @@ static void DrawOwner( const lowerSheet_t *to, const pagePart_t *part, int x, in
     SetMenu_WriteFace( to->dots, to->w, to->h, x + 7 * by, y + top * by, by, tools.rows[i].who.look );
     Lower_Write( to, x + 35 * by, y + ( top + ( tools.rows[i].isLeader ? 2 : 9 ) ) * by, LETTERS_WHITE, tools.rows[i].who.name );
     if ( tools.rows[i].isLeader ) {
-        Lower_Write( to, x + 35 * by, y + ( top + 16 ) * by, BETTER, "Leader" );
+        Lower_Write( to, x + 35 * by, y + ( top + 16 ) * by, BETTER, PortWord( "Leader" ) );
     }
     Lower_Write( to, x + 7 * by, y + ( top + FACE_H + 3 ) * by, LETTERS_WHITE, tools.rows[i].text );
 }
@@ -322,7 +323,7 @@ static void LayOut( const lowerSheet_t *to )
     }
     Parts_AddButton( to, ON_BACK, GAP, foot, BACK_W, FOOT_H, NULL );
     if ( menu.kind == MAIN_TARGET && menu.isAll ) {
-        Parts_AddButton( to, ON_YES, ( w - ALL_W ) / 2, below + ( foot - below ) * 2 / 3 - ALL_H / 2, ALL_W, ALL_H, "The whole party" );
+        Parts_AddButton( to, ON_YES, ( w - ALL_W ) / 2, below + ( foot - below ) * 2 / 3 - ALL_H / 2, ALL_W, ALL_H, PORT_WORD( "The whole party" ) );
     }
     key = Lower_Sum( Lower_Sum( Lower_Sum( LOWER_SUM, menu.title, sizeof( menu.title ) ), menu.help, sizeof( menu.help ) ), tools.help, sizeof( tools.help ) );
     key = Lower_Sum( key, status.who.plan, sizeof( status.who.plan ) );

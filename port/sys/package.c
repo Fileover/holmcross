@@ -27,6 +27,7 @@
 #include "port.h"
 #include "anydisc.h"
 #include "mods.h"
+#include "portwords.h"
 
 #ifndef ProgramFile
 #define ProgramFile( to, size )     readlink( "/proc/self/exe", to, size )          // the length of its path, or not more than 0
@@ -71,7 +72,7 @@ void Package_DataPath( const char *name, char *path )
 
     if ( Port_OnWindows() ) {                   // the outside asks Windows for the folder and puts it there (wasm/outside/windows/start.c)
         if ( !chosen || !*chosen ) {
-            Port_Stop( "Windows does not say where the folder \"Saved Games\" is." );
+            Port_Stop( PORT_WORD( "Windows does not say where the folder \"Saved Games\" is." ) );
         }
         length = snprintf( path, PATH_MAX, "%s/%s", chosen, name );
     } else if ( Port_OnMac() ) {
@@ -82,7 +83,7 @@ void Package_DataPath( const char *name, char *path )
         length = snprintf( path, PATH_MAX, "%s/.local/share/wildarms/%s", home ? home : ".", name );
     }
     if ( length >= PATH_MAX ) {
-        Port_Stop( "the path of %s is too long", name );
+        Port_Stop( PORT_WORD( "the path of %s is too long" ), name );
     }
 }
 #endif
@@ -161,15 +162,15 @@ static int FindDiscIn( const char *folder, int european, char *path, char *other
                     strcpy( path, now );
                     best = release;
                 } else if ( kind == IMAGE_SHORT ) {
-                    snprintf( other, OTHER_MAX, "\n\n\"%.200s\" is not complete: it has %lld of %lld bytes.", entry->d_name, (long long)st.st_size, wanted );
+                    snprintf( other, OTHER_MAX, "\n\n" PORT_WORD( "\"%.200s\" is not complete: it has %lld of %lld bytes." ), entry->d_name, (long long)st.st_size, wanted );
                 } else if ( kind != IMAGE_RIGHT || release == AMERICAN_RELEASE ) {
-                    snprintf( other, OTHER_MAX, "\n\n\"%.200s\" has %lld bytes: another disc, or not a whole one.", entry->d_name, (long long)st.st_size );
+                    snprintf( other, OTHER_MAX, "\n\n" PORT_WORD( "\"%.200s\" has %lld bytes: another disc, or not a whole one." ), entry->d_name, (long long)st.st_size );
                 }
             }
         }
         for ( i = 0; i < sizeof( kinds ) / sizeof( kinds[0] ) && !*other; i++ ) {
             if ( !strcasecmp( end, kinds[i] ) ) {
-                snprintf( other, OTHER_MAX, "\n\n\"%.200s\" has to be unpacked or converted to BIN/CUE first.",
+                snprintf( other, OTHER_MAX, "\n\n" PORT_WORD( "\"%.200s\" has to be unpacked or converted to BIN/CUE first." ),
                           entry->d_name );
             }
         }
@@ -215,8 +216,6 @@ int Package_DiscFolder( int number, char *to )
     return Package_Path( number ? "disc" : ".", to ) || number == 0;
 }
 
-#define WANTED  "the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one"
-
 // First where the player has said that it is. In the folders the American disc comes first; a European one beside it is that of the setting "Language".
 static const char *FindInFolders( const char *folder, const char *second, char *path, char *other )
 {
@@ -232,8 +231,9 @@ static const char *FindInFolders( const char *folder, const char *second, char *
             return path;
         }
         if ( isRemembered ) {
-            Port_Stop( "The disc image is not where it was when the game was set up:\n%s\n\nIf that is on a drive or a memory card, connect it and start the game again. If the image "
-                       "has been moved, run Holmcross Setup once more and choose it there, or copy the .bin file to:\n%s", remembered, folder );
+            Port_Stop( PORT_WORD( "The disc image is not where it was when the game was set up:\n%s" ) "\n\n"
+                       PORT_WORD( "If that is on a drive or a memory card, connect it and start the game again. If the image has been moved, run Holmcross Setup once more and "
+                                  "choose it there, or copy the .bin file to:\n%s" ), remembered, folder );
         }
     }
     return NULL;
@@ -255,7 +255,8 @@ const char *Package_FindDisc( void )
         if ( FindDiscIn( folder, 0, path, other ) || FindDiscIn( folder, 1, path, other ) ) {
             return path;
         }
-        Port_Stop( "No disc image found. Choose \"Disc image\" below: the game needs " WANTED ".%s", other );
+        Port_Stop( PORT_WORD( "No disc image found. Choose \"Disc image\" below: the game needs the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) "
+                              "or a European one." ) "%s", other );
     }
     if ( Package_IsPackaged() ) {
         if ( Port_OnMac() ) {
@@ -266,20 +267,22 @@ const char *Package_FindDisc( void )
             if ( FindInFolders( folder, Package_Path( "../../..", disc ) ? disc : NULL, path, other ) ) {
                 return path;
             }
-            Port_Stop( "No disc image found. Copy " WANTED ", to the folder in which \"" GAME_TITLE "\" itself is, or to this one:\n%s%s\n\n(In the Finder: Go, Go to "
-                       "Folder.)", folder, other );
+            Port_Stop( PORT_WORD( "No disc image found. Copy the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one, to the "
+                                  "folder in which \"Holmcross\" itself is, or to this one:\n%s" ) "%s\n\n" PORT_WORD( "(In the Finder: Go, Go to Folder.)" ), folder, other );
         }
         Package_Path( "", folder );
         folder[strlen( folder ) - 1] = 0;
         if ( FindInFolders( folder, Package_Path( "disc", disc ) ? disc : NULL, path, other ) ) {
             return path;
         }
-        Port_Stop( "No disc image found. Copy " WANTED ", to:\n%s%s", folder, other );
+        Port_Stop( PORT_WORD( "No disc image found. Copy the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one, to:\n%s" ) "%s", folder, other );
     }
     return "disc/Wild Arms (USA).bin";
 }
 
 /* ===== The log and the boxes ===== */
+
+static char translated[3 * PATH_MAX + 1024];        // what a box says, in the player's language; the log has it in English
 
 // Whether that run stood still or had to be helped on (watch.c); a frame that only took long does not count.
 static int TellsOfTrouble( const char *path )
@@ -348,7 +351,8 @@ void Package_Warn( const char *format, ... )
     va_end( args );
     Log_Always( "%s", text );
     if ( boxes ) {
-        SayInBox( text, 1 );
+        PortWords_ForBox( text, translated, sizeof( translated ) );
+        SayInBox( translated, 1 );
     }
 }
 #else
@@ -379,7 +383,8 @@ void Package_Warn( const char *format, ... )
     Log_Always( "%s", text );
     if ( boxes && ( child = fork() ) >= 0 ) {
         if ( !child ) {
-            SayMessage( text );
+            PortWords_ForBox( text, translated, sizeof( translated ) );
+            SayMessage( translated );
             _exit( 1 );
         }
         while ( waitpid( child, NULL, 0 ) < 0 && errno == EINTR ) {
@@ -393,6 +398,7 @@ void Package_Warn( const char *format, ... )
 void Package_SayStop( const char *text )
 {
     static char message[2 * PATH_MAX + 1024];
+    int         length;
 
     Watch_End();
     if ( boxes ) {
@@ -401,9 +407,11 @@ void Package_SayStop( const char *text )
         snprintf( message, room, "%s", text );
         Mods_SayStop( message, room );
         if ( logPath[0] && !Port_OnAndroid() ) {            // there the app has a button for it
-            strcat( strcat( message, "\n\nThe log: " ), logPath );
+            length = strlen( message );
+            snprintf( message + length, sizeof( message ) - length, "\n\n" PORT_WORD( "The log: %s" ), logPath );
         }
-        SayMessage( message );
+        PortWords_ForBox( message, translated, sizeof( translated ) );
+        SayMessage( translated );
     }
 }
 

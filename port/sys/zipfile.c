@@ -15,6 +15,7 @@
 #include <strings.h>
 #include "inflate.h"
 #include "zipfile.h"
+#include "../include/portwords.h"
 
 #define MOST_BYTES      0x7FFFFFFFLL            // of the zip
 #define MOST_ENTRIES    10000
@@ -137,38 +138,38 @@ zip_t *Zip_Open( const char *path, char *why, int size )
     char            *name, plain[41];
 
     if ( !of || !( of->file = fopen( path, "rb" ) ) ) {
-        return Refuse( of, why, size, "It cannot be opened: %s", strerror( errno ) );
+        return Refuse( of, why, size, PORT_WORD( "It cannot be opened: %s" ), strerror( errno ) );
     }
     fseeko( of->file, 0, SEEK_END );
     bytes = ftello( of->file );
     if ( bytes > MOST_BYTES ) {
-        return Refuse( of, why, size, "This zip has more than 2 GB, and that is too much." );
+        return Refuse( of, why, size, PORT_WORD( "This zip has more than 2 GB, and that is too much." ) );
     }
     of->size = bytes;
     if ( bytes < END_BYTES || !FindEnd( of, end ) ) {
-        return Refuse( of, why, size, "This is no whole zip: its end is missing." );
+        return Refuse( of, why, size, PORT_WORD( "This is no whole zip: its end is missing." ) );
     }
     all = Half( end + 10 );
     listSize = Word( end + 12 );
     listAt = Word( end + 16 );
     if ( all == 0xFFFF || listSize == ALL_ONES || listAt == ALL_ONES ) {
-        return Refuse( of, why, size, "This zip is of the kind for very large ones (zip64), which cannot be read here." );
+        return Refuse( of, why, size, PORT_WORD( "This zip is of the kind for very large ones (zip64), which cannot be read here." ) );
     }
     if ( Half( end + 4 ) || Half( end + 6 ) || Half( end + 8 ) != (unsigned)all ) {
-        return Refuse( of, why, size, "This zip is in several parts. Make one file of it." );
+        return Refuse( of, why, size, PORT_WORD( "This zip is in several parts. Make one file of it." ) );
     }
     if ( all > MOST_ENTRIES || listSize > MOST_LIST ) {
-        return Refuse( of, why, size, "This zip has more than %d files, and that is too much.", MOST_ENTRIES );
+        return Refuse( of, why, size, PORT_WORD( "This zip has more than %d files, and that is too much." ), MOST_ENTRIES );
     }
     if ( listAt > of->size || listSize > of->size - listAt ) {
-        return Refuse( of, why, size, "This zip is damaged: its list is not where it should be." );
+        return Refuse( of, why, size, PORT_WORD( "This zip is damaged: its list is not where it should be." ) );
     }
     list = malloc( listSize + 1 );
     of->entries = calloc( all + 1, sizeof( *of->entries ) );
     of->names = name = malloc( listSize + all + 1 );
     if ( !list || !of->entries || !name || !ReadAt( of, listAt, list, listSize ) ) {
         free( list );
-        return Refuse( of, why, size, "This zip cannot be read." );
+        return Refuse( of, why, size, PORT_WORD( "This zip cannot be read." ) );
     }
     for ( at = i = 0; i < all && !fault; i++ ) {
         const unsigned char *head = list + at;
@@ -178,7 +179,7 @@ zip_t *Zip_Open( const char *path, char *why, int size )
         if ( listSize - at < ENTRY_BYTES || memcmp( head, "PK\1\2", 4 ) || ( length = Half( head + 28 ) ) > listSize - at - ENTRY_BYTES
              || Half( head + 30 ) + Half( head + 32 ) > listSize - at - ENTRY_BYTES - length ) {
             free( list );
-            return Refuse( of, why, size, "This zip is damaged: its list ends too early." );
+            return Refuse( of, why, size, PORT_WORD( "This zip is damaged: its list ends too early." ) );
         }
         at += ENTRY_BYTES + length + Half( head + 30 ) + Half( head + 32 );
         for ( k = 0; k < length; k++ ) {
@@ -206,33 +207,33 @@ zip_t *Zip_Open( const char *path, char *why, int size )
         to->head = Word( head + 42 );
         if ( to->packed == ALL_ONES || to->size == ALL_ONES || to->head == ALL_ONES ) {
             free( list );
-            return Refuse( of, why, size, "This zip is of the kind for very large ones (zip64), which cannot be read here." );
+            return Refuse( of, why, size, PORT_WORD( "This zip is of the kind for very large ones (zip64), which cannot be read here." ) );
         }
         if ( Half( head + 8 ) & HAS_PASSWORD ) {
             free( list );
-            return Refuse( of, why, size, "This zip has a password. Pack it without one." );
+            return Refuse( of, why, size, PORT_WORD( "This zip has a password. Pack it without one." ) );
         }
         if ( to->method && to->method != 8 ) {
             free( list );
-            return Refuse( of, why, size, "%s is packed in a way that cannot be read here. Pack it as an ordinary zip.", Plain( to->name, plain ) );
+            return Refuse( of, why, size, PORT_WORD( "%s is packed in a way that cannot be read here. Pack it as an ordinary zip." ), Plain( to->name, plain ) );
         }
         if ( to->head > of->size || to->packed > of->size - to->head || ( !to->method && to->packed != to->size ) ) {
             free( list );
-            return Refuse( of, why, size, "This zip is damaged: %s is not where it should be.", Plain( to->name, plain ) );
+            return Refuse( of, why, size, PORT_WORD( "This zip is damaged: %s is not where it should be." ), Plain( to->name, plain ) );
         }
         of->count++;
         name += length + 1;
     }
     free( list );
     if ( fault ) {
-        return Refuse( of, why, size, "This zip has a file with a name that no file may have: %s", Plain( of->entries[of->count].name, plain ) );
+        return Refuse( of, why, size, PORT_WORD( "This zip has a file with a name that no file may have: %s" ), Plain( of->entries[of->count].name, plain ) );
     }
     if ( of->count ) {
         qsort( of->entries, of->count, sizeof( *of->entries ), CompareEntries );
     }
     for ( i = 1; i < of->count; i++ ) {
         if ( !CompareEntries( &of->entries[i - 1], &of->entries[i] ) ) {
-            return Refuse( of, why, size, "This zip has two files of the same name: %s", Plain( of->entries[i].name, plain ) );
+            return Refuse( of, why, size, PORT_WORD( "This zip has two files of the same name: %s" ), Plain( of->entries[i].name, plain ) );
         }
     }
     return of;

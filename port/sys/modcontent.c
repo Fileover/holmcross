@@ -21,6 +21,7 @@
 #include "modfiles.h"
 #include "modimage.h"
 #include "mods.h"
+#include "../include/portwords.h"
 
 #define DEEPEST             3                   // folders in a folder that is a mod
 
@@ -38,12 +39,12 @@ int Content_Refuse( content_t *of, const char *format, ... )
 
 int Content_NoRoom( content_t *of )
 {
-    return Content_Refuse( of, "It changes too much: there is no room for all of it in memory." );
+    return Content_Refuse( of, PORT_WORD( "It changes too much: there is no room for all of it in memory." ) );
 }
 
 int Content_NoRead( content_t *of )
 {
-    return Content_Refuse( of, "It cannot be read: %s", *ModFile_Why() ? ModFile_Why() : errno ? strerror( errno ) : "the file ends too early" );
+    return Content_Refuse( of, PORT_WORD( "It cannot be read: %s" ), *ModFile_Why() ? ModFile_Why() : errno ? strerror( errno ) : PORT_WORD( "the file ends too early" ) );
 }
 
 // How much more of it may be in memory.
@@ -327,9 +328,9 @@ static int LoadPatch( content_t *to, const char *path, const char *name )
     }
     kind = FileKind( patch->layer.stores, name );
     if ( kind == FILE_PACKED ) {
-        Content_Refuse( to, "It is packed in a way that cannot be read here. Unpack it, or pack it as a .zip." );
+        Content_Refuse( to, PORT_WORD( "It is packed in a way that cannot be read here. Unpack it, or pack it as a .zip." ) );
     } else if ( kind == FILE_UNKNOWN_PATCH || kind == FILE_OTHER ) {
-        Content_Refuse( to, "This kind of patch cannot be read here. PPF, IPS and xdelta (version 3) can." );
+        Content_Refuse( to, PORT_WORD( "This kind of patch cannot be read here. PPF, IPS and xdelta (version 3) can." ) );
     } else {
         file = PatchedFile( patch->layer.stores, kind, name );
         isGiven = file < 0 && Disc_Release() >= 0;          // one for the American disc sees there that this is another
@@ -412,7 +413,7 @@ static int LoadFile( content_t *to, const char *path, int file )
         Store_Read( part.stores, 0, head, sizeof( head ) );
     }
     if ( !size ) {
-        Content_Refuse( to, "%s is empty.", LeafOf( old->name ) );
+        Content_Refuse( to, PORT_WORD( "%s is empty." ), LeafOf( old->name ) );
     } else if ( size % RAW_BYTES == 0 && !memcmp( head, syncBytes, sizeof( syncBytes ) ) ) {
         sector = PlaceFor( to, file, size / RAW_BYTES * DATA_BYTES );
         done = sector >= 0;
@@ -422,7 +423,7 @@ static int LoadFile( content_t *to, const char *path, int file )
     } else if ( IsStream( old ) ) {
         count = size / ( RAW_BYTES - 16 );
         if ( size % ( RAW_BYTES - 16 ) ) {
-            Content_Refuse( to, "%s has sound or film in it: that has to be a copy with 2352 or 2336 bytes a sector.", LeafOf( old->name ) );
+            Content_Refuse( to, PORT_WORD( "%s has sound or film in it: that has to be a copy with 2352 or 2336 bytes a sector." ), LeafOf( old->name ) );
         } else {
             sector = PlaceFor( to, file, count * DATA_BYTES );
             done = sector >= 0;
@@ -431,7 +432,7 @@ static int LoadFile( content_t *to, const char *path, int file )
             }
         }
     } else if ( IsOfGiven( &part, old ) ) {
-        Content_Refuse( to, "Its %s is that of the European disc. The port can use such a change only as a patch for the whole disc.", LeafOf( old->name ) );
+        Content_Refuse( to, PORT_WORD( "Its %s is that of the European disc. The port can use such a change only as a patch for the whole disc." ), LeafOf( old->name ) );
     } else {
         Pieces_Add( &part.pieces, 0, size, FROM_STORE, 0, 0 );
         done = OnDisc( to, file, &part, size );
@@ -610,7 +611,7 @@ static int LoadFolder( content_t *to, const char *path, modText_t *text, const s
     if ( done && w.wholeCount == 1 ) {
         done = LoadPatch( to, w.whole, LeafOfPath( w.whole ) );
     } else if ( done && w.wholeCount ) {
-        done = Content_Refuse( to, "There are %d patches for the whole disc in it, and nothing says which one is meant. Unpack them here: then each is a mod of its own.",
+        done = Content_Refuse( to, PORT_WORD( "There are %d patches for the whole disc in it, and nothing says which one is meant. Unpack them here: then each is a mod of its own." ),
                                w.wholeCount );
     }
     for ( i = 0; text && i < text->lineCount && done; i++ ) {
@@ -639,8 +640,8 @@ void Content_LoadAtOnce( content_t *of, const char *path, modText_t *text, const
         free( disc->image );
         disc->image = ModImage_Find( disc->boot, path, found ) ? strdup( found ) : NULL;
         if ( !disc->image ) {
-            snprintf( of->musicNote, sizeof( of->musicNote ), "It needs your own disc of another game: %.60s (%.20s). Put its image beside it, into the folder of the mods. "
-                      "Until then the game's own music plays.", disc->title, disc->boot );
+            snprintf( of->musicNote, sizeof( of->musicNote ), PORT_WORD( "It needs your own disc of another game: %.60s (%.20s). Put its image beside it, into the folder of the mods. "
+                                 "Until then the game's own music plays." ), disc->title, disc->boot );
         }
     }
     for ( i = 0; text && i < text->lineCount; i++ ) {
@@ -775,14 +776,14 @@ content_t *Content_Load( const char *path, const char *name, modText_t *text, co
     if ( ModPath_Wrong( path ) ) {
         done = Content_Refuse( of, "%s", ModPath_Wrong( path ) );
     } else if ( isFolder ) {
-        strcpy( of->kind, is == PATH_ZIP ? "Zip" : "Folder" );
+        strcpy( of->kind, is == PATH_ZIP ? PORT_WORD( "Zip" ) : PORT_WORD( "Folder" ) );
         ModPath_Root( path, root );
         if ( text && *text->about ) {
             Tidy( of->about, sizeof( of->about ), text->about );
         }
         done = LoadFolder( of, root, text, chosen );
     } else if ( ( file = DiscFile( name ) ) >= 0 ) {
-        strcpy( of->kind, "File" );
+        strcpy( of->kind, PORT_WORD( "File" ) );
         done = LoadFile( of, path, file );
     } else {
         done = LoadPatch( of, path, name );
@@ -796,14 +797,14 @@ content_t *Content_Load( const char *path, const char *name, modText_t *text, co
         if ( Content_ChangesDisc( of ) ) {
             Content_Check( of );
         } else if ( Content_HasOthers( of ) ) {
-            strcpy( of->kind, !of->wordCount ? "Music" : of->musicCount ? "Music and texts" : "Texts" );
+            strcpy( of->kind, !of->wordCount ? PORT_WORD( "Music" ) : of->musicCount ? PORT_WORD( "Music and texts" ) : PORT_WORD( "Texts" ) );
         } else if ( text && ( text->optionCount || text->lineCount ) ) {
-            strcpy( of->kind, "Nothing chosen" );
+            strcpy( of->kind, PORT_WORD( "Nothing chosen" ) );
         } else if ( *of->musicNote ) {
             Content_Refuse( of, "%s", of->musicNote );
         } else {
-            Content_Refuse( of, isFolder ? "Nothing in it is different from the disc. Files go by their names on it, as CDSTG.BIN."
-                                         : "It changes nothing of this disc." );
+            Content_Refuse( of, isFolder ? PORT_WORD( "Nothing in it is different from the disc. Files go by their names on it, as CDSTG.BIN." )
+                                         : PORT_WORD( "It changes nothing of this disc." ) );
         }
     }
     if ( *of->wrong ) {

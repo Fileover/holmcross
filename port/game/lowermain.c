@@ -13,6 +13,7 @@
 #include "main/menu_status.h"
 #include "main/menu_tools.h"
 #include "../include/lower.h"
+#include "../include/portwords.h"
 #include "../include/mapview.h"
 #include "../include/option.h"
 #include "words.h"
@@ -170,7 +171,7 @@ static void PutIcon( s32 place, lowerIcon_t *to, char help[LOWER_HELP] )
     } else if ( caption == NULL ) {
         to->side = 12;
         to->pieces[0].sprite = settings;
-        caption = "Settings: All that the port adds";
+        caption = PortWord( "Settings: All that the port adds" );
     }
     Split( caption, to->name, help );
 }
@@ -179,17 +180,17 @@ static void PutIcon( s32 place, lowerIcon_t *to, char help[LOWER_HELP] )
 
 static void PutTitle( lowerMain_t *to, const menuWindow_t *win )
 {
-    static const char *const    questions[] = { [MENU_SKILL] = "Whose skills?", [MENU_EQUIP] = "Whose equipment?", [MENU_AUTO_BATTLE] = "Whose plan?", [MENU_STATUS] = "Whose status?" };
+    static const char *const    questions[] = { [MENU_SKILL] = PORT_WORD( "Whose skills?" ), [MENU_EQUIP] = PORT_WORD( "Whose equipment?" ), [MENU_AUTO_BATTLE] = PORT_WORD( "Whose plan?" ), [MENU_STATUS] = PORT_WORD( "Whose status?" ) };
     s32                         slot = mainMenuState.itemSlot, id;
     char                        what[LOWER_NAME];
 
     if ( to->kind == MAIN_MEMBER ) {
-        Copy( to->title, win->menu <= MENU_STATUS && questions[win->menu] ? questions[win->menu] : "Who?", LOWER_HELP );
+        Copy( to->title, PortWord( win->menu <= MENU_STATUS && questions[win->menu] ? questions[win->menu] : PORT_WORD( "Who?" ) ), LOWER_HELP );
     } else if ( win->menu == MENU_ITEM ) {
         id = gameState.items[slot];
         Copy( what, gameState.itemCounts[slot] ? Words_Shown( itemNames[id]->name ) : "", LOWER_NAME );
-        snprintf( to->title, LOWER_HELP, "%s: %s", what, to->isAll ? "for everybody" : "for whom?" );
-        snprintf( to->help, LOWER_HELP, "%d left", (int)gameState.itemCounts[slot] );
+        snprintf( to->title, LOWER_HELP, "%s: %s", what, to->isAll ? PortWord( "for everybody" ) : PortWord( "for whom?" ) );
+        snprintf( to->help, LOWER_HELP, PortWord( "%d left" ), (int)gameState.itemCounts[slot] );
         if ( gameState.itemCounts[slot] ) {
             to->gift = Small( id, itemNames[id]->palette );
             LowerList_CopyHelp( to->about, itemHelp[id] );
@@ -197,8 +198,8 @@ static void PutTitle( lowerMain_t *to, const menuWindow_t *win )
     } else {
         id = mainMenuState.skillId[CHAR_CECILIA];
         Copy( what, id >= 0 && id < 0xFF ? Words_Shown( skillNameTables[CHAR_CECILIA][id] + 1 ) : "", LOWER_NAME );
-        snprintf( to->title, LOWER_HELP, "%s: %s", what, to->isAll ? "for everybody" : "for whom?" );
-        snprintf( to->help, LOWER_HELP, "It costs %d MP", id >= 0 && id < 0xFF ? (int)Game_GetSpellDef( id )->cost : 0 );
+        snprintf( to->title, LOWER_HELP, "%s: %s", what, to->isAll ? PortWord( "for everybody" ) : PortWord( "for whom?" ) );
+        snprintf( to->help, LOWER_HELP, PortWord( "It costs %d MP" ), id >= 0 && id < 0xFF ? (int)Game_GetSpellDef( id )->cost : 0 );
         if ( id >= 0 && id < 0xFF ) {
             to->gift = id >> 4 & 1 ? Small( 0x107, 11 ) : Small( 0x106, 1 );
             LowerList_CopyHelp( to->about, skillHelpTables[CHAR_CECILIA][id] );

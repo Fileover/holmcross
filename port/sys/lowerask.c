@@ -8,6 +8,7 @@
 #include "port.h"
 #include "lowerparts.h"
 #include "setmenu.h"
+#include "../include/portwords.h"
 
 // All sizes are the console's dots
 #define GAP             2
@@ -63,13 +64,8 @@ static void WriteText( const lowerSheet_t *to, const pagePart_t *part, int x, in
 
     room = room > (int)sizeof( lines[0] ) - 1 ? (int)sizeof( lines[0] ) - 1 : room;
     for ( most = most > LINES ? LINES : most; *text && count < most; count++ ) {
-        int cut = strlen( text );
+        int cut = PortWords_LineOf( text, room );
 
-        if ( cut > room ) {
-            for ( cut = room; cut > 0 && text[cut] != ' '; cut-- ) {
-            }
-            cut = cut ? cut : room;
-        }
         memcpy( lines[count], text, cut );
         lines[count][cut] = 0;
         text += cut + ( text[cut] == ' ' );
@@ -95,7 +91,7 @@ static void DrawText( const lowerSheet_t *to, const pagePart_t *part, int x, int
 static void DrawButton( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
 {
     Parts_Window( to, part, x, y );
-    WriteMiddle( to, part, x, y + ( part->h - MENU_LETTER_H ) * to->by / 2, part->name );
+    WriteMiddle( to, part, x, y + ( part->h - MENU_LETTER_H ) * to->by / 2, PortWord( part->name ) );
 }
 
 // The thing it is about, with its numbers.
@@ -111,7 +107,7 @@ static void DrawThing( const lowerSheet_t *to, const pagePart_t *part, int x, in
     }
     Lower_Write( to, x + 36 * by, top, LETTERS_WHITE, of->name );
     if ( ask.kind == ASK_COUNT ) {
-        snprintf( text, sizeof( text ), "You have %d", ask.have );
+        snprintf( text, sizeof( text ), PortWord( "You have %d" ), ask.have );
         Parts_WriteRight( to, right, y + 3 * by, LETTERS_WHITE, text );
         Parts_WriteRight( to, right, y + ( 3 + MENU_LETTER_H ) * by, LETTERS_WHITE, ask.beside );
         return;
@@ -165,7 +161,7 @@ static void DrawSave( const lowerSheet_t *to, const pagePart_t *part, int x, int
 
     Parts_Window( to, part, x, y );
     if ( of->state != 1 ) {
-        snprintf( text, sizeof( text ), "%d  %s", ask.number, of->place[0] ? of->place : of->state ? "Other data" : "No data" );
+        snprintf( text, sizeof( text ), "%d  %s", ask.number, of->place[0] ? of->place : of->state ? PortWord( "Other data" ) : PortWord( "No data" ) );
         Lower_Write( to, x + 8 * by, y + ( part->h - MENU_LETTER_H ) * by / 2, LETTERS_WHITE, text );
         return;
     }
@@ -189,7 +185,7 @@ static void DrawSlot( const lowerSheet_t *to, const pagePart_t *part, int x, int
     char                text[LOWER_NAME + 8];
 
     Parts_Window( to, part, x, y );
-    snprintf( text, sizeof( text ), "%2d %s", part->number + 1, of->state == 1 ? of->name : of->state ? "Other" : "No data" );
+    snprintf( text, sizeof( text ), "%2d %s", part->number + 1, of->state == 1 ? of->name : of->state ? PortWord( "Other" ) : PortWord( "No data" ) );
     Lower_Write( to, x + 6 * by, top, LETTERS_WHITE, text );
     if ( of->state == 1 ) {
         snprintf( text, sizeof( text ), "%02d:%02d", of->hours, of->minutes );
@@ -218,7 +214,7 @@ static void DrawWearer( const lowerSheet_t *to, const pagePart_t *part, int x, i
     Parts_Window( to, part, x, y );
     SetMenu_WriteFace( to->dots, to->w, to->h, x + 6 * by, y + 4 * by, by, of->look );
     Lower_Write( to, x + 34 * by, y + 7 * by, LETTERS_WHITE, of->name );
-    Lower_Write( to, x + 34 * by, y + 20 * by, of->canWear ? LETTERS_WHITE : WORSE, of->wears ? "Wears it" : of->canWear ? "Can wear" : "Cannot" );
+    Lower_Write( to, x + 34 * by, y + 20 * by, of->canWear ? LETTERS_WHITE : WORSE, PortWord( of->wears ? PORT_WORD( "Wears it" ) : of->canWear ? PORT_WORD( "Can wear" ) : PORT_WORD( "Cannot" ) ) );
     if ( !of->canWear ) {
         return;
     }
@@ -340,7 +336,7 @@ static void PutCount( int w, int y, int foot )
     }
     Parts_Add( DrawAmount, 0, 3 * GAP + 2 * ADD_W, y, amountW, addH, numbers, sizeof( numbers ) );
     PutText( BACK_W + 2 * GAP, foot, w - BACK_W - GO_W - 4 * GAP, FOOT_H );
-    PutKey( ON_YES, 0, w - GO_W - GAP, foot, GO_W, FOOT_H, ask.isSelling ? "Sell" : "Buy" );
+    PutKey( ON_YES, 0, w - GO_W - GAP, foot, GO_W, FOOT_H, ask.isSelling ? PORT_WORD( "Sell" ) : PORT_WORD( "Buy" ) );
 }
 
 static void PutChoices( int w, int y, int foot )
@@ -426,7 +422,7 @@ static void PutName( int w, int y, int foot )
         part = Parts_Mean( Parts_Add( DrawLetter, i, GAP + col * keyW + col / GROUP * GROUP_GAP, y + row * keyH, keyW - 1, keyH - 1, &ask.keys[i], 1 ), ON_LETTER, i );
         part->edge = ask.isReady && row == ask.row && col == ask.col ? CHOSEN : 0;
     }
-    PutKey( ON_ADD, 0, GAP, foot, DELETE_W, FOOT_H, "Delete" );
+    PutKey( ON_ADD, 0, GAP, foot, DELETE_W, FOOT_H, PORT_WORD( "Delete" ) );
     for ( i = 0; i < 2; i++ ) {
         part = PutKey( ON_ADD, i + 1, 2 * GAP + DELETE_W + GAP + i * ( MOVE_W + GAP ), foot, MOVE_W, FOOT_H, i ? ">" : "<" );
         part->edge = ask.row == rows && ask.col == LOWER_KEY_LEFT + i ? CHOSEN : 0;
@@ -450,7 +446,7 @@ static void PutSaves( int w, int y, int foot )
     }
     Parts_Add( DrawSave, 0, GAP, foot - GAP - SAVE_H, w - 2 * GAP, SAVE_H, &ask.save, sizeof( ask.save ) )->key += ask.number;
     for ( i = 0; i < 2; i++ ) {
-        pagePart_t *part = PutKey( ON_ANSWER, LOWER_SAVES + i, BACK_W + 2 * GAP + i * ( SLOT_W + GAP ), foot, SLOT_W, FOOT_H, i ? "Slot 2" : "Slot 1" );
+        pagePart_t *part = PutKey( ON_ANSWER, LOWER_SAVES + i, BACK_W + 2 * GAP + i * ( SLOT_W + GAP ), foot, SLOT_W, FOOT_H, i ? PORT_WORD( "Slot 2" ) : PORT_WORD( "Slot 1" ) );
 
         part->edge = i == ask.card ? PART_HELD : 0;
         part->isDim = !ask.hasCard[i];
@@ -492,12 +488,15 @@ static unsigned Key( const lowerSheet_t *to )
         break;
     }
     if ( ask.canGoOn ) {                        // the game has told all of it, and waits
-        Parts_AddButton( to, ON_YES, w - GO_W - GAP, foot, GO_W, FOOT_H, "Next" );
+        Parts_AddButton( to, ON_YES, w - GO_W - GAP, foot, GO_W, FOOT_H, PORT_WORD( "Next" ) );
     }
     if ( ask.canGoBack || !ask.isReady ) {      // on the first screen of all there is nothing behind it
-        PutKey( ON_BACK, 0, GAP, foot, BACK_W, FOOT_H, "Back" );
+        PutKey( ON_BACK, 0, GAP, foot, BACK_W, FOOT_H, PORT_WORD( "Back" ) );
     } else if ( StartLine_SettingsButton() ) {
-        PutKey( ON_KEY, StartLine_SettingsButton(), w - SETTINGS_W - GAP, foot, SETTINGS_W, FOOT_H, "Settings" );
+        int wide = (int)strlen( PortWord( "Settings" ) ) * MENU_LETTER_STEP + 10;
+
+        wide = wide > SETTINGS_W ? wide : SETTINGS_W;
+        PutKey( ON_KEY, StartLine_SettingsButton(), w - wide - GAP, foot, wide, FOOT_H, PORT_WORD( "Settings" ) );
     }
     return Parts_Key();
 }

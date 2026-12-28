@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "layer.h"
+#include "../include/portwords.h"
 
 #define HEAD_PACKED         1                   // bits of the head
 #define HEAD_TABLE          2
@@ -125,8 +126,8 @@ typedef struct {
 
 /* ===== Copies ===== */
 
-static const char   tooMuch[] = "It changes too much: there is no room for all of it in memory.";
-static const char   damaged[] = "The file is damaged, or not complete.";
+static const char   tooMuch[] = PORT_WORD( "It changes too much: there is no room for all of it in memory." );
+static const char   damaged[] = PORT_WORD( "The file is damaged, or not complete." );
 
 static unsigned Address( vcdiff_t *v, part_t *places, int mode, unsigned here )
 {
@@ -391,7 +392,7 @@ static int IsSumRight( vcdiff_t *v, unsigned size, unsigned wanted )
 
 static int ReadWindow( vcdiff_t *v, unsigned *lookedAt )
 {
-    static const char   other[] = "It was made for another disc: another release of the game, or another region.";
+    static const char   other[] = PORT_WORD( "It was made for another disc: another release of the game, or another region." );
     unsigned            limit = v->to->space.size, whole, size, data, sizes[3], dataAt, unpacked[3], sum = 0, piecesBefore = v->to->layer.pieces.count;
     int                 kind = Reader_Byte( &v->from ), packed, dataStore = v->to->store, done, i;
     unsigned char       *own[3] = { NULL };
@@ -408,7 +409,7 @@ static int ReadWindow( vcdiff_t *v, unsigned *lookedAt )
         v->oldAt = FileNumber( &v->from );
         limit = v->isOldNew ? v->here : limit;
         if ( !v->from.wrong && ( v->oldAt > limit || v->oldSize > limit - v->oldAt ) ) {
-            return Patch_Refuse( v->to, "%s", v->isOldNew ? damaged : v->to->space.sector < 0 ? other : "It was made for another file: that one was larger." );
+            return Patch_Refuse( v->to, "%s", v->isOldNew ? damaged : v->to->space.sector < 0 ? other : PORT_WORD( "It was made for another file: that one was larger." ) );
         }
     }
     whole = FileNumber( &v->from );
@@ -426,7 +427,7 @@ static int ReadWindow( vcdiff_t *v, unsigned *lookedAt )
         return Patch_Refuse( v->to, damaged );
     }
     if ( size > v->to->space.size + MORE_THAN_OLD - v->here ) {
-        return Patch_Refuse( v->to, "It makes something much larger than it was made from." );
+        return Patch_Refuse( v->to, PORT_WORD( "It makes something much larger than it was made from." ) );
     }
     v->start = v->here;
     dataAt = v->from.at;
@@ -456,7 +457,7 @@ static int ReadWindow( vcdiff_t *v, unsigned *lookedAt )
     if ( done && kind & WINDOW_SUM && v->to->layer.pieces.count > piecesBefore && *lookedAt < LOOKED_AT && size <= LOOKED_AT ) {
         *lookedAt += size;
         if ( !IsSumRight( v, size, sum ) ) {
-            return Patch_Refuse( v->to, "%s", v->to->space.sector < 0 ? other : "It was made for another file than the one on this disc." );
+            return Patch_Refuse( v->to, "%s", v->to->space.sector < 0 ? other : PORT_WORD( "It was made for another file than the one on this disc." ) );
         }
         v->to->knowsDisc = 1;
     }
@@ -486,15 +487,15 @@ static const char *ReadHead( reader_t *from, char *names, unsigned most )
 
     *names = 0;
     if ( !Reader_Bytes( from, mark, 4 ) || mark[0] != 0xD6 || mark[1] != 0xC3 || mark[2] != 0xC4 || mark[3] ) {
-        return "This is no xdelta file, or of a version that is not known here.";
+        return PORT_WORD( "This is no xdelta file, or of a version that is not known here." );
     }
     kind = Reader_Byte( from );
     if ( kind & ~7 || kind & HEAD_TABLE ) {
-        return "It uses a table of its own, which this port cannot read.";
+        return PORT_WORD( "It uses a table of its own, which this port cannot read." );
     }
     packing = kind & HEAD_PACKED ? Reader_Byte( from ) : KIND_LZMA;
     if ( packing != KIND_LZMA ) {
-        return "It is packed in a way that is not known here. Its maker can write it with xdelta3 -S none.";
+        return PORT_WORD( "It is packed in a way that is not known here. Its maker can write it with xdelta3 -S none." );
     }
     if ( kind & HEAD_NAMES ) {
         ReadNames( from, names, most );
@@ -550,7 +551,7 @@ int Vcdiff_Read( patch_t *to )
         done = Patch_Refuse( to, damaged );
     }
     if ( done && !v->here ) {
-        done = Patch_Refuse( to, "There is nothing in it." );
+        done = Patch_Refuse( to, PORT_WORD( "There is nothing in it." ) );
     }
     if ( v->copiedStore >= 0 ) {
         ShowStores( v );                                        // from now on they are the layer's

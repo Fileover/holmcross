@@ -25,6 +25,7 @@
 #include "language.h"
 #include "relay.h"
 #include "../include/mapview.h"
+#include "../include/portwords.h"
 
 #define RAW_DATA            24          // sync, header and subheader before the data (mode 2)
 #define ROOT_SECTOR         16          // the volume descriptor
@@ -115,7 +116,7 @@ static void ReadData( int sector, void *data )
             Log_Always( "sector %d of the disc image cannot be read: %s", sector, strerror( errno ) );
         }
         if ( tries == RETRIES ) {
-            Port_Stop( "The disc image%s cannot be read any more:\n%s", layer ? " or a mod" : "", imagePath );
+            Port_Stop( "%s\n%s", layer ? PORT_WORD( "The disc image or a mod cannot be read any more:" ) : PORT_WORD( "The disc image cannot be read any more:" ), imagePath );
         }
         usleep( 100000 );
         OpenAgain();
@@ -309,10 +310,10 @@ static void LayOut( const char *path )
     given = original;
     givenBoot = FindBoot( &given, &release );
     if ( !givenBoot ) {
-        Port_Stop( "This is no disc of Wild Arms that the port knows, neither the American one (SCUS-94608) nor a European one:\n%s", path );
+        Port_Stop( PORT_WORD( "This is no disc of Wild Arms that the port knows, neither the American one (SCUS-94608) nor a European one:\n%s" ), path );
     }
     if ( !Relay_Make( &given, givenBoot, fileSize / RAW_SECTOR_BYTES, Disc_ReadRawImage, &relaid, &sectors, &counts, why, sizeof( why ) ) ) {
-        Port_Stop( "This disc is the %s release (%s), but it cannot be used: %s\n%s", languageReleases[release].name, languageReleases[release].serial, why, path );
+        Port_Stop( PORT_WORD( "This disc is the %s release (%s), but it cannot be used: %s\n%s" ), languageReleases[release].name, languageReleases[release].serial, why, path );
     }
     memcpy( lettersMade, counts.letters, sizeof( lettersMade ) );
     imageSize = sectors * RAW_SECTOR_BYTES;
@@ -335,14 +336,14 @@ void Disc_Open( const char *path )
     snprintf( imagePath, sizeof( imagePath ), "%s", path );
     image = open( path, O_RDONLY | O_CLOEXEC );
     if ( image < 0 || !ReadBytes( (off_t)ROOT_SECTOR * RAW_SECTOR_BYTES + RAW_DATA, data, SECTOR_BYTES ) ) {
-        Port_Stop( "The disc image cannot be read: %s\n%s", image < 0 || errno ? strerror( errno ) : "it is too short", path );
+        Port_Stop( PORT_WORD( "The disc image cannot be read: %s\n%s" ), image < 0 || errno ? strerror( errno ) : PORT_WORD( "it is too short" ), path );
     }
     if ( memcmp( data + 1, "CD001", 5 ) ) {
-        Port_Stop( "This is no raw disc image (the .bin of a BIN/CUE, 2352 bytes a sector):\n%s", path );
+        Port_Stop( PORT_WORD( "This is no raw disc image (the .bin of a BIN/CUE, 2352 bytes a sector):\n%s" ), path );
     }
     fstat( image, &st );
     if ( st.st_size < (off_t)Word( data + 80 ) * RAW_SECTOR_BYTES ) {
-        Port_Stop( "The disc image is not complete: %lld of %lld bytes. Is it still being copied?\n%s",
+        Port_Stop( PORT_WORD( "The disc image is not complete: %lld of %lld bytes. Is it still being copied?\n%s" ),
                    (long long)st.st_size, (long long)Word( data + 80 ) * RAW_SECTOR_BYTES, path );
     }
     fileSize = imageSize = ( st.st_size < 0x7FFF0000 ? st.st_size : 0x7FFF0000 ) / RAW_SECTOR_BYTES * RAW_SECTOR_BYTES;

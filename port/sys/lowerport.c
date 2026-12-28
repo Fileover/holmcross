@@ -24,6 +24,7 @@
 #include "port.h"
 #include "../include/controller.h"
 #include "../include/menuview.h"
+#include "../include/portwords.h"
 #include "lowertouch.h"
 #include "setmenu.h"
 
@@ -162,8 +163,8 @@ static int NextLine( const char **at, int letters )
     int         length = strcspn( from, "\n" ), cut;
 
     if ( length > letters ) {
-        for ( cut = letters; cut > 0 && from[cut] != ' '; cut-- ) {
-        }
+        cut = PortWords_LineOf( from, letters );
+        cut = from[cut] == ' ' ? cut : 0;
         for ( length = cut; !length && cut < letters; ) {       // one long word: before a capital ("Retro", "Achievements")
             cut++;
             length = isupper( (unsigned char)from[cut] ) ? cut : 0;
@@ -380,11 +381,12 @@ static void DrawHeading( const lowerSheet_t *to, const viewItem_t *of, int w )
 static void DrawSwitch( const lowerSheet_t *to, const place_t *at, int isOn )
 {
     int by = to->by, x = ( at->x + at->w - KNOB_W - 8 ) * by, y = ( at->y + ( at->h - KNOB_H ) / 2 ) * by, side = ( KNOB_H - 4 ) * by;
+    const char *word = PortWord( isOn ? PORT_WORD( "On" ) : PORT_WORD( "Off" ) );
 
     Lower_Fill( to, x, y, KNOB_W * by, KNOB_H * by, 0x000000 );
     Lower_Fill( to, x + by, y + by, ( KNOB_W - 2 ) * by, ( KNOB_H - 2 ) * by, isOn ? 0x3C9048 : 0x404048 );
     Lower_Fill( to, x + ( isOn ? KNOB_W * by - side - 2 * by : 2 * by ), y + 2 * by, side, side, isOn ? 0xF8F8F8 : 0xA0A0A8 );
-    Lower_Write( to, x - ( WidthOf( "Off" ) + 4 ) * by, y + 2 * by, LETTERS_WHITE, isOn ? " On" : "Off" );
+    Lower_Write( to, x - ( WidthOf( word ) + 4 ) * by, y + 2 * by, LETTERS_WHITE, word );
 }
 
 static void DrawChoice( const menuView_t *view, const lowerSheet_t *to, const viewItem_t *of, int number, const values_t *values )
@@ -445,7 +447,7 @@ static void DrawPlaces( const lowerSheet_t *to, const viewItem_t *of, const valu
 
         SetMenu_WriteWindow( to->dots, to->w, to->h, at->x * by, at->y * by, by, at->w, at->h );
         if ( of->isArmed && of->value == i ) {
-            WriteMiddle( to, at, LETTERS_DONE, "Press.." );
+            WriteMiddle( to, at, LETTERS_DONE, PortWord( "Press.." ) );
             Lower_Edge( to, at->x * by, at->y * by, at->w * by, at->h * by, 2 * by, ARMED );
         } else if ( of->buttons[i] ) {
             w = SetMenu_WriteButton( NULL, 0, 0, 0, 0, by, of->buttons[i] );
@@ -533,7 +535,7 @@ static void DrawThing( const menuView_t *view, const lowerSheet_t *to, const vie
     LayValues( view, number, of, w, &values );
     switch ( of->kind ) {
     case VIEW_TILE:
-        WriteMiddle( to, &tile, of->isArmed ? LETTERS_DONE : LETTERS_WHITE, of->isArmed ? "Again" : of->name );
+        WriteMiddle( to, &tile, of->isArmed ? LETTERS_DONE : LETTERS_WHITE, of->isArmed ? PortWord( "Again" ) : of->name );
         break;
     case VIEW_STATE:
         DrawState( to, of, w );
@@ -793,7 +795,7 @@ static void DrawHelp( const menuView_t *view, const lowerSheet_t *to, const layo
 
     if ( picking >= 0 ) {
         view->ReadItem( picking, &of );
-        snprintf( text, sizeof( text ), "%s: which one is it to be?", of.name );
+        snprintf( text, sizeof( text ), PortWord( "%s: which one is it to be?" ), of.name );
         help = text;
     }
     SetMenu_WriteWindow( to->dots, to->w, to->h, at->x * by, at->y * by, by, at->w, at->h );
@@ -969,14 +971,14 @@ static void DrawButtons( const lowerSheet_t *to )
 
         SetMenu_WriteWindow( to->dots, to->w, to->h, x, y, by, at->w, at->h );
         if ( i == 0 ) {
-            WriteMiddle( to, at, LETTERS_WHITE, page.back && picking < 0 ? page.back : "Back" );
+            WriteMiddle( to, at, LETTERS_WHITE, page.back && picking < 0 ? page.back : PortWord( "Back" ) );
             if ( page.isOnBack ) {
                 Lower_Edge( to, x, y, w, h, 2 * by, CHOSEN );
             }
         } else {
             int isArmed = page.deeds[i - 1].isArmed;
 
-            snprintf( text, sizeof( text ), isArmed ? "Again\n%s" : "%s", isArmed ? page.deeds[i - 1].again : page.deeds[i - 1].name );
+            snprintf( text, sizeof( text ), "%s%s%s", isArmed ? PortWord( "Again" ) : "", isArmed ? "\n" : "", isArmed ? page.deeds[i - 1].again : page.deeds[i - 1].name );
             WriteMiddle( to, at, isArmed ? LETTERS_DONE : LETTERS_WHITE, text );
             if ( page.deeds[i - 1].isDark ) {
                 Lower_Dim( to, x, y, w, h );

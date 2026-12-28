@@ -10,6 +10,7 @@
 #include "port.h"
 #include "largemap.h"
 #include "maplegend.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 
 #define SIDE            8                       // of the console's dots, at both sides
@@ -23,10 +24,10 @@ static int isOpen;
 STATE_OUT( "as the player left it", isOpen );
 
 static const char *const names[SIGN_SHOPS] = {
-    [SIGN_PARTY] = "Party", [SIGN_CHOSEN] = "Chosen", [SIGN_PARTYS_ROOM] = "Party's room", [SIGN_WAYS] = "Ways", [SIGN_DOOR] = "Door",
-    [SIGN_KNOWN] = "Known", [SIGN_UNKNOWN] = "Unknown", [SIGN_CHEST] = "Chest", [SIGN_OPEN_CHEST] = "Opened",
-    [SIGN_HIDDEN] = "Hidden item", [SIGN_FASTDRAW] = "Fast Draw", [SIGN_LOOSE] = "In the open", [SIGN_DONE] = "All found", [SIGN_PERSON] = "Person",
-    [SIGN_TRAIL] = "Trail", [SIGN_FAINT] = "Not seen yet", [SIGN_BLUISH] = "Not seen yet", [SIGN_MORE] = "More map"
+    [SIGN_PARTY] = PORT_WORD( "Party" ), [SIGN_CHOSEN] = PORT_WORD( "Chosen" ), [SIGN_PARTYS_ROOM] = PORT_WORD( "Party's room" ), [SIGN_WAYS] = PORT_WORD( "Ways" ), [SIGN_DOOR] = PORT_WORD( "Door" ),
+    [SIGN_KNOWN] = PORT_WORD( "Known" ), [SIGN_UNKNOWN] = PORT_WORD( "Unknown" ), [SIGN_CHEST] = PORT_WORD( "Chest" ), [SIGN_OPEN_CHEST] = PORT_WORD( "Opened" ),
+    [SIGN_HIDDEN] = PORT_WORD( "Hidden item" ), [SIGN_FASTDRAW] = PORT_WORD( "Fast Draw" ), [SIGN_LOOSE] = PORT_WORD( "In the open" ), [SIGN_DONE] = PORT_WORD( "All found" ), [SIGN_PERSON] = PORT_WORD( "Person" ),
+    [SIGN_TRAIL] = PORT_WORD( "Trail" ), [SIGN_FAINT] = PORT_WORD( "Not seen yet" ), [SIGN_BLUISH] = PORT_WORD( "Not seen yet" ), [SIGN_MORE] = PORT_WORD( "More map" )
 };
 
 static const char doneText[] = "7/7";           // any place's: only its colour counts
@@ -48,7 +49,7 @@ int MapLegend_Look( const mapPage_t *page )
 int MapLegend_Button( mapPage_t *page, int x, int y )
 {
     x = MapPage_Button( page, x, y, SYMBOL_CROSS );
-    return MapPage_Write( page, x, y, "Legend" );
+    return MapPage_Write( page, x, y, PortWord( "Legend" ) );
 }
 
 unsigned MapLegend_Of( const mapDrawing_t *how, const mapView_t *view, const viewRoom_t *part )
@@ -194,7 +195,7 @@ static int GoThrough( mapPage_t *page, unsigned signs, int y, int isDrawn )
     int by = page->by, x = SIDE * by, lines = 1, sign;
 
     for ( sign = 0; sign < SIGNS; sign++ ) {
-        int before = ( WidthOf( sign ) + TEXT_GAP ) * by, w = before + (int)strlen( NameOf( sign ) ) * MENU_LETTER_STEP * by;
+        int before = ( WidthOf( sign ) + TEXT_GAP ) * by, w = before + (int)strlen( PortWord( NameOf( sign ) ) ) * MENU_LETTER_STEP * by;
 
         if ( !( signs >> sign & 1 ) ) {
             continue;
@@ -207,7 +208,7 @@ static int GoThrough( mapPage_t *page, unsigned signs, int y, int isDrawn )
             int top = y + ( ( lines - 1 ) * PAGE_LINE + 1 ) * by;
 
             DrawSign( page, sign, x, top );
-            MapPage_Write( page, x + before, top, NameOf( sign ) );
+            MapPage_Write( page, x + before, top, PortWord( NameOf( sign ) ) );
             Log_Print( LOG_SYS, "legend: %s at %d %d", NameOf( sign ), x, top );
         }
         x += w + GAP * by;

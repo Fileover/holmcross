@@ -55,7 +55,7 @@ make_android() {
     zig cc $own -o "$out/programs/libsetup.so" port/setup/{app,build,installed,unpack,steps,trial,system_unix,desktop_unix}.c port/sys/unxz.c port/sys/anydisc.c port/rcheevos/src/rhash/md5.c \
         -Iport/setup -Iport/sys -Iport/rcheevos/include -ldl
     zig cc $own -o "$out/programs/libtrial.so" port/setup/trial_load.c -ldl
-    zig cc $own -o "$out/programs/libwasmtool.so" port/tools/wasmtool.c port/tools/symbols.c
+    zig cc $own -o "$out/programs/libwasmtool.so" port/tools/wasmtool.c port/tools/symbols.c port/tools/words.c
     unset ZIG_LIBC
     mv "$TOOLS/zig/zig" "$out/programs/libzig.so"
     for name in wasm2wat wat2wasm wasm2c; do mv "$TOOLS/wabt/bin/$name" "$out/programs/lib$name.so"; done
@@ -159,7 +159,7 @@ for system; do
     cp "/opt/setup/wabt/$system"/* "$TOOLS/wabt/bin/"
     mkdir "$TOOLS/include"
     cp -r /opt/wabt/include/wasm-rt*.h /usr/include/simde /opt/sdl/include/SDL2 "$TOOLS/include/"
-    [ "$system" = android ] || zig cc -target $target -O2 -s -o "$TOOLS/wasmtool$exe" port/tools/wasmtool.c port/tools/symbols.c
+    [ "$system" = android ] || zig cc -target $target -O2 -s -o "$TOOLS/wasmtool$exe" port/tools/wasmtool.c port/tools/symbols.c port/tools/words.c
     if [ "$system" = windows ]; then
         ( cd "$tree" && SOURCE_DATE_EPOCH=0 zig rc /i . -- port/sys/windows/wildarms.rc "$TOOLS/resource.res" )
     fi

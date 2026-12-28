@@ -50,12 +50,12 @@ INSIDE_C  := $(filter-out %/before.c %/first.c %/last.c,$(wildcard port/wasm/ins
 RC_C      := $(wildcard port/rcheevos/src/*.c port/rcheevos/src/*/*.c)
 PSYQ_O    := $(patsubst port/%.c,$(OUT)/%.o,$(wildcard port/psyq/*.c))
 PORTGAME_O := $(patsubst port/%.c,$(OUT)/%.o,$(wildcard port/game/*.c)) $(OUT)/wasm/inside/before.o
-SYS_O     := $(patsubst port/%.c,$(OUT)/%.o,$(SYS_C) $(INSIDE_C) $(RC_C) port/stb/stb_vorbis.c)
+SYS_O     := $(patsubst port/%.c,$(OUT)/%.o,$(SYS_C) $(INSIDE_C) $(RC_C) port/stb/stb_vorbis.c) $(OUT)/portwords.o
 
 .PRECIOUS: %.raw.s %.s
 .SECONDARY:
 
-$(WASMTOOL): port/tools/wasmtool.c port/tools/symbols.c port/tools/symbols.h
+$(WASMTOOL): port/tools/wasmtool.c port/tools/symbols.c port/tools/words.c port/tools/symbols.h port/tools/words.h
 	@mkdir -p $(@D)
 	$(TOOL_CC) -o $@ $(filter %.c,$^)
 
@@ -126,6 +126,15 @@ $(OUT)/stb/%.o: port/stb/%.c $(WASMTOOL) $(MAKEFILES)
 	@mkdir -p $(@D)
 	@echo "CC $<"
 	@$(WCC) -std=gnu11 -O2 -w $(STB_FLAGS) -S -o $(@:.o=.raw.s) $<
+	@$(call FINISH,own - -)
+
+# the port's own words in other languages
+$(OUT)/portwords.c: $(WORD_FILES) $(WASMTOOL)
+	@echo "the words of the other languages"
+	@$(WASMTOOL) words $@ $(WORD_FILES)
+$(OUT)/portwords.o: $(OUT)/portwords.c $(WASMTOOL) $(MAKEFILES)
+	@echo "CC $<"
+	@$(WCC) -std=gnu11 -O2 -S -o $(@:.o=.raw.s) $<
 	@$(call FINISH,own - -)
 
 ALL_O := $(GAME_O) $(PORTGAME_O) $(PSYQ_O) $(SYS_O)

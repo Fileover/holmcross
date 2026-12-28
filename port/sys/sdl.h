@@ -21,7 +21,11 @@
     F( GetPowerInfo )
 
 // Not in every SDL2 that a system may have; without one, what needs it is left out.
+#ifdef __wasm__                                 // there the other one gives a table of addresses, which only the outside can read: Host_Language
 #define SDL_NEWER_FUNCTIONS( F )    F( RenderGeometry )
+#else
+#define SDL_NEWER_FUNCTIONS( F )    F( RenderGeometry ) F( GetPreferredLocales )
+#endif
 
 // This one has a function of ours to call, which the 64-bit program does in its own way (port/wasm/inside/sdl.c).
 #define SDL_FUNCTIONS( F )      SDL_MOST_FUNCTIONS( F ) F( OpenAudioDevice )

@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "symbols.h"
+#include "words.h"
 
 static int          windows;                        // -w
 static const char   *lead = "";                     // what the compiler puts before every C name
@@ -458,8 +459,10 @@ int main( int argc, char **argv )
         WriteTable( &mainModule, argc - 2, argv + 2 );
     } else if ( argc >= 4 && !strcmp( argv[1], "states" ) ) {
         return CheckStates( argv[2], argc - 3, argv + 3 );
+    } else if ( argc >= 4 && !strcmp( argv[1], "words" ) ) {
+        WriteWords( argv[2], argc - 3, argv + 3 );
     } else {
-        Die( "usage: [-w] names|psyq|asm|table|states ..." );
+        Die( "usage: [-w] names|psyq|asm|table|states|words ..." );
     }
     return 0;
 }

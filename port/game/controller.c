@@ -27,7 +27,9 @@
 #include "controller.h"
 #include "lower.h"
 #include "menuview.h"
+#include "../include/portwords.h"
 #include "state.h"
+#include "words.h"
 
 extern int snprintf( char *text, unsigned size, const char *format, ... );
 
@@ -51,6 +53,7 @@ enum {                                          // the game's first, CTRLROW_MEN
 #define PANEL_H         221
 #define COLUMN_X        104                     // 80
 #define COLUMN_W        64
+#define NAME_LETTERS    12                      // of a row, before the first place
 #define ROW_Y( row )    ( ( row ) * 13 + ( ( row ) >= ROW_RESET ? 32 : 30 ) )
 #define LINE_Y          203                     // what the buttons do
 
@@ -75,11 +78,11 @@ static const struct {
     int         *buttons;                       // the two, by number
     const int   *on[2];                         // both 0: what they are for is off in the settings; NULL: it never is
 } portRows[PORT_ROWS] = {
-    { "Speed", speedButtons },
-    { "Encounters", encounterButtons },
-    { "Map", mapButtons, { &largeMap, &smallMap } },
-    { "Quick save", quickSaveButtons },
-    { "Quick load", quickLoadButtons },
+    { PORT_WORD( "Speed" ), speedButtons },
+    { PORT_WORD( "Encounters" ), encounterButtons },
+    { PORT_WORD( "Map" ), mapButtons, { &largeMap, &smallMap } },
+    { PORT_WORD( "Quick save" ), quickSaveButtons },
+    { PORT_WORD( "Quick load" ), quickLoadButtons },
 };
 
 /* ===== Pictures ===== */
@@ -129,9 +132,9 @@ static s32 IsOff( s32 row )
     return portRows[row].on[0] && !*portRows[row].on[0] && !*portRows[row].on[1];
 }
 
-static char *NameOf( s32 row )
+static const char *NameOf( s32 row )
 {
-    return row >= ROW_PORTS ? portRows[row - ROW_PORTS].text : controllerTexts[CTRLTEXT_ACTIONS + row];
+    return row >= ROW_PORTS ? PortWord( portRows[row - ROW_PORTS].text ) : Words_Name( controllerTexts[CTRLTEXT_ACTIONS + row] );
 }
 
 /* ===== The line at the bottom: what the buttons do here, or what the place waits for ===== */
@@ -144,7 +147,7 @@ static const struct {
     s32         row;                            // the action whose button it is
     char        *place, *below;                 // the word on a place for a button, and on "Reset" and "Exit"; NULL: nothing there
 } lineEntries[ENTRIES] = {
-    { CTRLROW_ACCEPT, "Change", "Choose" }, { CTRLROW_TOOLS, "Clear", NULL }, { CTRLROW_CANCEL, "Back", "Back" }
+    { CTRLROW_ACCEPT, PORT_WORD( "Change" ), PORT_WORD( "Choose" ) }, { CTRLROW_TOOLS, PORT_WORD( "Clear" ), NULL }, { CTRLROW_CANCEL, PORT_WORD( "Back" ), PORT_WORD( "Back" ) }
 };
 
 static s32 LengthOf( const char *text )
@@ -156,33 +159,42 @@ static s32 LengthOf( const char *text )
     return length;
 }
 
-static void PrintInMiddle( char *format, char *name, s32 length )
+static void PrintInMiddle( const char *format, const char *name )
 {
-    Menu_Printf( ( PANEL_W - length * LETTER_STEP ) / 2, LINE_Y, textColour, 0, format, name );
+    s32 length = LengthOf( format ) + ( name ? LengthOf( name ) - 2 : 0 );      // without the "%s"
+
+    Words_Print( ( PANEL_W - length * LETTER_STEP ) / 2, LINE_Y, textColour, format, name );
+}
+
+static const char *WordOf( s32 entry, s32 isPlace )
+{
+    const char *word = isPlace ? lineEntries[entry].place : lineEntries[entry].below;
+
+    return word ? PortWord( word ) : NULL;
 }
 
 // The words, or the pictures: they are in another sheet, and the game changes that once.
 static void DrawLine( s32 isPictures )
 {
     s32     x, w, i, n, isPlace = controllerRow < ROW_RESET, gap = 0;
-    char    *word;
+    const char *word;
 
     if ( waiting || refusedFor ) {
         if ( isPictures ) {
             return;
         }
         if ( waiting && !refusedFor ) {
-            PrintInMiddle( "Press the button for %s", NameOf( controllerRow ), 21 + LengthOf( NameOf( controllerRow ) ) );
+            PrintInMiddle( PortWord( "Press the button for %s" ), NameOf( controllerRow ) );
         } else if ( refused == NOT_FOR_GAME ) {
-            PrintInMiddle( "Not for the game's actions", NULL, 26 );
+            PrintInMiddle( PortWord( "Not for the game's actions" ), NULL );
         } else {
-            PrintInMiddle( "%s has no other button", NameOf( refused ), 20 + LengthOf( NameOf( refused ) ) );
+            PrintInMiddle( PortWord( "%s has no other button" ), NameOf( refused ) );
         }
         return;
     }
     // first how wide it all is, and then from the left, in the middle of the window
     for ( i = 0, w = 0; i < ENTRIES; i++ ) {
-        word = isPlace ? lineEntries[i].place : lineEntries[i].below;
+        word = WordOf( i, isPlace );
         n = buttons[lineEntries[i].row][0] ? buttons[lineEntries[i].row][0] : buttons[lineEntries[i].row][1];
         w += word && n ? buttonGlyphs[n - 1].w + 2 + LengthOf( word ) * LETTER_STEP : 0;
     }
@@ -190,7 +202,7 @@ static void DrawLine( s32 isPictures )
     gap = gap > ENTRY_GAP ? ENTRY_GAP : gap;
     x = ( PANEL_W - w - gap * ( isPlace ? ENTRIES - 1 : ENTRIES - 2 ) ) / 2;
     for ( i = 0; i < ENTRIES; i++ ) {
-        word = isPlace ? lineEntries[i].place : lineEntries[i].below;
+        word = WordOf( i, isPlace );
         n = buttons[lineEntries[i].row][0] ? buttons[lineEntries[i].row][0] : buttons[lineEntries[i].row][1];
         if ( !word || !n ) {
             continue;
@@ -200,7 +212,7 @@ static void DrawLine( s32 isPictures )
         }
         x += buttonGlyphs[n - 1].w + 2;
         if ( !isPictures ) {
-            Menu_Printf( x, LINE_Y, textColour, 0, word );
+            Words_Print( x, LINE_Y, textColour, word, NULL );
         }
         x += LengthOf( word ) * LETTER_STEP + gap;
     }
@@ -234,13 +246,18 @@ void __wrap_Menu_DrawController( u_long *ot, s32 buf )
             continue;
         }
         colour = i >= ROW_PORTS && IsOff( i - ROW_PORTS ) ? COLOUR_DIM : textColour;
-        Menu_Printf( 16, ROW_Y( i ), colour, 0, NameOf( i ) );
+        if ( i >= ROW_PORTS ) {
+            n = LengthOf( NameOf( i ) ) - NAME_LETTERS;
+            Words_Print( 16 - ( n > 0 ? n * 3 : 0 ), ROW_Y( i ), colour, NameOf( i ), NULL );
+        } else {
+            Menu_Printf( 16, ROW_Y( i ), colour, 0, controllerTexts[CTRLTEXT_ACTIONS + i] );
+        }
         for ( j = 0; j < 2; j++ ) {
             x = j * COLUMN_W + COLUMN_X;
             Menu_Printf( x, ROW_Y( i ), colour, 0, controllerTexts[CTRLTEXT_OPEN] );
             Menu_Printf( x + 56, ROW_Y( i ), colour, 0, controllerTexts[CTRLTEXT_CLOSE] );
             if ( IsWaiting( i, j ) && waiting % 32 >= 8 ) {
-                Menu_Printf( x + 8, ROW_Y( i ), colour, 0, "Press.." );
+                Words_Print( x + 8, ROW_Y( i ), colour, PortWord( "Press.." ), NULL );
             }
         }
     }
@@ -620,33 +637,33 @@ static void ReadPage( viewPage_t *to )
     s32 isPlace = controllerRow < ROW_RESET;
 
     to->which = 2000;
-    snprintf( to->title, sizeof( to->title ), "%s", controllerTexts[CTRLTEXT_TITLE] );
+    snprintf( to->title, sizeof( to->title ), "%s", Words_Shown( controllerTexts[CTRLTEXT_TITLE] ) );
     to->symbols = 1;
     to->count = ROW_EXIT;                       // "Exit" is the button that goes back
     to->row = controllerRow < ROW_EXIT ? controllerRow : -1;
-    to->back = waiting ? "Cancel" : NULL;
+    to->back = waiting ? PortWord( "Cancel" ) : NULL;
     to->isOnBack = controllerRow == ROW_EXIT;
     to->helpLines = 2;
     to->deedCount = 1;
-    to->deeds[DEED_CLEAR].name = "Clear";
+    to->deeds[DEED_CLEAR].name = PortWord( "Clear" );
     to->deeds[DEED_CLEAR].isDark = waiting || !isPlace || !buttons[isPlace ? controllerRow : 0][controllerCol];
     if ( refusedFor && refused == NOT_FOR_GAME ) {
-        snprintf( to->help, sizeof( to->help ), "Not for the game's actions" );
+        snprintf( to->help, sizeof( to->help ), PortWord( "Not for the game's actions" ) );
     } else if ( refusedFor ) {
-        snprintf( to->help, sizeof( to->help ), "%s has no other button", NameOf( refused ) );
+        snprintf( to->help, sizeof( to->help ), PortWord( "%s has no other button" ), NameOf( refused ) );
     } else if ( waiting ) {
-        snprintf( to->help, sizeof( to->help ), "Press the button for %s on the controller now.", NameOf( controllerRow ) );
+        snprintf( to->help, sizeof( to->help ), PortWord( "Press the button for %s on the controller now." ), NameOf( controllerRow ) );
     } else if ( isPlace ) {
-        snprintf( to->help, sizeof( to->help ), "Tap a place, then press the button for it. \"Clear\" makes it empty." );
+        snprintf( to->help, sizeof( to->help ), PortWord( "Tap a place, then press the button for it. \"Clear\" makes it empty." ) );
     } else {
-        snprintf( to->help, sizeof( to->help ), controllerRow == ROW_RESET ? "All buttons as they were at first." : "Tap the place that is to have another button." );
+        snprintf( to->help, sizeof( to->help ), controllerRow == ROW_RESET ? PortWord( "All buttons as they were at first." ) : PortWord( "Tap the place that is to have another button." ) );
     }
 }
 
 static void ReadItem( int row, viewItem_t *to )
 {
     to->kind = row < ROW_RESET ? VIEW_BUTTONS : VIEW_PRESS;
-    snprintf( to->name, sizeof( to->name ), "%s", row < ROW_RESET ? NameOf( row ) : controllerTexts[CTRLTEXT_RESET] );
+    snprintf( to->name, sizeof( to->name ), "%s", row < ROW_RESET ? NameOf( row ) : Words_Shown( controllerTexts[CTRLTEXT_RESET] ) );
     if ( row < ROW_RESET ) {
         to->isDark = row >= ROW_PORTS && IsOff( row - ROW_PORTS );
         to->isArmed = waiting && row == controllerRow;

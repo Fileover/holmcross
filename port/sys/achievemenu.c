@@ -11,6 +11,7 @@
 #include "port.h"
 #include "../include/controller.h"
 #include "setmenu.h"
+#include "portwords.h"
 #include "achieve.h"
 #include "net.h"
 #include "typing.h"
@@ -108,7 +109,7 @@ static int PressMain( unsigned pressed )
         view = NAME;
         usesDrawn = 0;
         typingDeed = DEED_NEXT;
-        Typing_Open( "Your name at RetroAchievements", name, sizeof( name ), 0, "Next" );
+        Typing_Open( PortWord( "Your name at RetroAchievements" ), name, sizeof( name ), 0, PortWord( "Next" ) );
     } else if ( rows[row] == ROW_LOG_OUT ) {
         if ( sure ) {
             Achieve_LogOut();
@@ -156,7 +157,7 @@ static void EndTyping( int does )
     Typing_Close();
     if ( view == NAME && does == TYPING_DONE ) {
         view = PASSWORD;
-        Typing_Open( "The password. It is not kept.", password, sizeof( password ), 1, "Log in" );
+        Typing_Open( PortWord( "The password. It is not kept." ), password, sizeof( password ), 1, PortWord_As( "Log in", PORT_WORD( "Log in (key)" ) ) );
         return;
     }
     if ( view == PASSWORD && does == TYPING_DONE ) {
@@ -164,7 +165,7 @@ static void EndTyping( int does )
     }
     if ( view == PASSWORD && does == TYPING_BACK ) {
         view = NAME;
-        Typing_Open( "Your name at RetroAchievements", name, sizeof( name ), 0, "Next" );
+        Typing_Open( PortWord( "Your name at RetroAchievements" ), name, sizeof( name ), 0, PortWord( "Next" ) );
     } else {
         view = MAIN;
     }
@@ -228,9 +229,9 @@ void AchieveMenu_Close( void )
 
 static const char *NameOf( rowKind_t kind )
 {
-    static const char *const names[ROWS] = { "RetroAchievements", "Log in", "Log out", "Back" };
+    static const char *const names[ROWS] = { "RetroAchievements", PORT_WORD( "Log in" ), PORT_WORD( "Log out" ), PORT_WORD( "Back" ) };
 
-    return names[kind];
+    return PortWord( names[kind] );
 }
 
 // Two lines about the row under the cursor.
@@ -251,19 +252,19 @@ static void WriteState( const achieveLook_t *look, char *text, int size )
 {
     switch ( look->state ) {
     case ACHIEVE_OUT:
-        snprintf( text, size, "%s", look->problem ? look->problem : "Nobody is logged in." );
+        snprintf( text, size, "%s", look->problem ? PortWords_Of( look->problem ) : PortWord( "Nobody is logged in." ) );
         break;
     case ACHIEVE_ASKS:
-        snprintf( text, size, "The server is asked." );
+        snprintf( text, size, "%s", PortWord( "The server is asked." ) );
         break;
     case ACHIEVE_AWAY:
-        snprintf( text, size, "The server cannot be reached now. It is asked again by itself." );
+        snprintf( text, size, "%s", PortWord( "The server cannot be reached now. It is asked again by itself." ) );
         break;
     case ACHIEVE_UNKNOWN:
-        snprintf( text, size, "The server does not know this disc." );
+        snprintf( text, size, "%s", PortWord( "The server does not know this disc." ) );
         break;
     case ACHIEVE_IN:
-        snprintf( text, size, "%d of %d earned, %d of %d points", look->earned, look->count, look->pointsEarned, look->points );
+        snprintf( text, size, PortWord( "%d of %d earned, %d of %d points" ), look->earned, look->count, look->pointsEarned, look->points );
         break;
     }
 }
@@ -276,7 +277,7 @@ static void WriteNoList( char *text, int size )
     Achieve_Look( &look );
     *text = 0;
     if ( !achievements ) {
-        snprintf( text, size, "RetroAchievements are switched off." );
+        snprintf( text, size, "%s", PortWord( "RetroAchievements are switched off." ) );
     } else {
         WriteState( &look, text, size );
     }
@@ -289,7 +290,7 @@ static const char *WayToList( void )
 
     Achieve_Look( &look );
     return !achievements || look.state == ACHIEVE_OUT
-           ? "You switch them on and log in at \"RetroAchievements\", in the settings (Options, Settings)." : NULL;
+           ? PortWord( "You switch them on and log in at \"RetroAchievements\", in the settings (Options, Settings)." ) : NULL;
 }
 
 static void WriteCount( char *text, int size )
@@ -299,19 +300,19 @@ static void WriteCount( char *text, int size )
     for ( i = 0; i < listCount; i++ ) {
         earned += list[i].isEarned != 0;
     }
-    snprintf( text, size, "%d of %d earned", earned, listCount );
+    snprintf( text, size, PortWord( "%d of %d earned" ), earned, listCount );
 }
 
 // The line above the text of one: its points, and how far it is.
 static void WriteDetails( const achieveOne_t *one, char *text, int size )
 {
-    time_t  at = one->earnedAt;
     int     i = snprintf( text, size, "(%d)", one->points );
 
-    if ( one->isEarned && at ) {
-        strftime( text + i, size - i, " Earned %d %b %Y", localtime( &at ) );
+    if ( one->isEarned && one->earnedAt ) {
+        i += snprintf( text + i, size - i, " %s ", PortWord( "Earned" ) );
+        PortWords_Date( text + i, size - i, one->earnedAt, DATE_AND_YEAR );
     } else if ( one->isEarned || one->isUnsupported || *one->progress ) {
-        snprintf( text + i, size - i, " %s", one->isEarned ? "Earned" : one->isUnsupported ? "Not possible here" : one->progress );
+        snprintf( text + i, size - i, " %s", one->isEarned ? PortWord( "Earned" ) : one->isUnsupported ? PortWord( "Not possible here" ) : one->progress );
     }
 }
 
@@ -319,10 +320,10 @@ static void WriteDetails( const achieveOne_t *one, char *text, int size )
 
 static void ReadMain( viewPage_t *to )
 {
-    const char *const *lines;
+    char lines[2][64];
 
     MakeRows();
-    lines = HelpOf( rows[row] );
+    PortWords_Help( HelpOf( rows[row] ), lines );
     to->which = 1100;
     snprintf( to->title, sizeof( to->title ), "RetroAchievements" );
     to->count = rowCount;                       // instead of "Back", which has its place, there is how it stands
@@ -342,17 +343,18 @@ static void ReadMainItem( int i, viewItem_t *to )
     } else if ( rows[i] != ROW_BACK ) {
         to->kind = VIEW_PRESS;
         to->isArmed = i == row && sure;
-        snprintf( to->word, sizeof( to->word ), to->isArmed ? "Press again" : "" );
+        snprintf( to->word, sizeof( to->word ), "%s", to->isArmed ? PortWord( "Press again" ) : "" );
     } else {
         to->kind = VIEW_TEXT;
         Achieve_Look( &look );
         if ( achievements && *look.name ) {
-            n = snprintf( to->text, sizeof( to->text ), "Logged in as %.20s\n", look.name );
+            n = snprintf( to->text, sizeof( to->text ), PortWord( "Logged in as %.20s" ), look.name );
+            n += snprintf( to->text + n, sizeof( to->text ) - n, "\n" );
         }
         if ( achievements ) {
             WriteState( &look, to->text + n, sizeof( to->text ) - n );
             n = strlen( to->text );
-            snprintf( to->text + n, sizeof( to->text ) - n, "%s", look.waits ? "\nNot everything has been sent yet." : "" );
+            snprintf( to->text + n, sizeof( to->text ) - n, "%s%s", look.waits ? "\n" : "", look.waits ? PortWord( "Not everything has been sent yet." ) : "" );
         }
     }
 }
@@ -379,18 +381,18 @@ static int SetMain( int i, int value )
 
 static void ReadTyping( viewPage_t *to )
 {
-    static const char *const names[TYPING_DEEDS] = { "Other keys", "Next" };
+    static const char *const names[TYPING_DEEDS] = { PORT_WORD( "Other keys" ), PORT_WORD( "Next" ) };
     int                      i;
 
     to->which = view == NAME ? 1101 : 1102;
-    snprintf( to->title, sizeof( to->title ), "Log in" );
+    snprintf( to->title, sizeof( to->title ), "%s", PortWord( "Log in" ) );
     to->count = 1;
     to->row = -1;
-    snprintf( to->help, sizeof( to->help ), "Type it on the keyboard. Without one: \"Other keys\", above." );
+    snprintf( to->help, sizeof( to->help ), "%s", PortWord( "Type it on the keyboard. Without one: \"Other keys\", above." ) );
     to->helpLines = 2;
     to->deedCount = TYPING_DEEDS;
     for ( i = 0; i < TYPING_DEEDS; i++ ) {
-        to->deeds[i].name = i == DEED_NEXT && view == PASSWORD ? "Log in" : names[i];
+        to->deeds[i].name = i == DEED_NEXT && view == PASSWORD ? PortWord_As( "Log in", PORT_WORD( "Log in (key)" ) ) : PortWord( names[i] );
         to->deeds[i].isChosen = typingDeed == i;
     }
     to->deeds[DEED_NEXT].isDark = !*( view == NAME ? name : password );
@@ -426,7 +428,7 @@ static void ReadList( viewPage_t *to )
     const char         *rest;
 
     to->which = 1103;
-    snprintf( to->title, sizeof( to->title ), "Achievements" );
+    snprintf( to->title, sizeof( to->title ), "%s", PortWord( "Achievements" ) );
     to->count = one ? listCount : 1;
     to->row = one ? listRow : -1;
     if ( one ) {
@@ -484,19 +486,19 @@ static void DrawState( const achieveLook_t *look )
     }
     WriteState( look, text, sizeof( text ) );
     if ( *look->name ) {
-        snprintf( more, sizeof( more ), "Logged in as %.20s", look->name );
+        snprintf( more, sizeof( more ), PortWord( "Logged in as %.20s" ), look->name );
         SetMenu_DrawText( LIST_X + 14, y, WHITE, more );
         y += 13;
     }
     SetMenu_DrawLines( LIST_X + 14, y, 2, TEXT_LETTERS, text );
     if ( look->waits ) {
-        SetMenu_DrawText( LIST_X + 14, y + 13, WHITE, "Not everything has been sent yet." );
+        SetMenu_DrawText( LIST_X + 14, y + 13, WHITE, PortWord( "Not everything has been sent yet." ) );
     }
 }
 
 static void DrawMain( int frame )
 {
-    const char *const   *lines;
+    char                lines[2][64];
     achieveLook_t       look;
     int                 i;
 
@@ -509,7 +511,7 @@ static void DrawMain( int frame )
 
         SetMenu_DrawText( LIST_X + 14, y, WHITE, NameOf( rows[i] ) );
         if ( rows[i] == ROW_SWITCH ) {
-            const char *value = achievements ? "On" : "Off";
+            const char *value = achievements ? PortWord( "On" ) : PortWord( "Off" );
 
             SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, value );
             if ( i == row ) {
@@ -517,11 +519,11 @@ static void DrawMain( int frame )
                 SetMenu_DrawText( LIST_X + VALUE_X + strlen( value ) * MENU_LETTER_STEP + 3, y, WHITE, ">" );
             }
         } else if ( i == row && sure ) {
-            SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, "Press again" );
+            SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, PortWord( "Press again" ) );
         }
     }
     DrawState( &look );
-    lines = HelpOf( rows[row] );
+    PortWords_Help( HelpOf( rows[row] ), lines );
     SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
     SetMenu_DrawText( LIST_X + 10, HELP_Y + 8, WHITE, lines[0] );
     SetMenu_DrawText( LIST_X + 10, HELP_Y + 21, WHITE, lines[1] );
@@ -529,10 +531,15 @@ static void DrawMain( int frame )
 
 static void DrawTyping( int frame )
 {
+    static const char *const    withStart[2] = { "Pick the letters, or type them on a", "keyboard. START goes on." };
+    static const char *const    without[2] = { "Pick the letters, or type them on a", "keyboard." };
+    char                        lines[2][64];
+
     Typing_Draw( frame );
     SetMenu_DrawWindow( LIST_X, HELP_Y, LIST_W, 40 );
-    SetMenu_DrawText( LIST_X + 10, HELP_Y + 8, WHITE, "Pick the letters, or type them on a" );
-    SetMenu_DrawText( LIST_X + 10, HELP_Y + 21, WHITE, Actions_Number( SYMBOL_START ) ? "keyboard. START goes on." : "keyboard." );
+    PortWords_Help( Actions_Number( SYMBOL_START ) ? withStart : without, lines );
+    SetMenu_DrawText( LIST_X + 10, HELP_Y + 8, WHITE, lines[0] );
+    SetMenu_DrawText( LIST_X + 10, HELP_Y + 21, WHITE, lines[1] );
 }
 
 // Why there is no list, and where to go for one.

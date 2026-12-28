@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "port.h"
+#include "../include/portwords.h"
 
 int             buttonSymbols;                      // the setting
 unsigned short  (*keptVram)[VRAM_W];
@@ -74,14 +75,14 @@ int Buttons_DrawExtra( int number, buttonPicture_t picture )
 
 void Buttons_Word( int symbol, char to[12] )
 {
-    static const char *const    shapes[] = { "triangle", "circle", "cross", "square" };
+    static const char *const    shapes[] = { PORT_WORD( "triangle" ), PORT_WORD( "circle" ), PORT_WORD( "cross" ), PORT_WORD( "square" ) };
     char                        key = Buttons_Set() == SYMBOLS_KEYBOARD ? __atomic_load_n( &keyLetters[symbol], __ATOMIC_RELAXED ) : 0, ink;
     const char                  *name = ButtonArt_Name( Buttons_Set(), symbol, &ink );
 
     if ( key ) {
         snprintf( to, 12, "%c", key );
     } else {
-        snprintf( to, 12, "%.11s", symbol >= SYMBOL_FACES && symbol < SYMBOL_SELECT && strchr( "^@*#", *name ) ? shapes[symbol - SYMBOL_FACES] : name );
+        snprintf( to, 12, "%.11s", symbol >= SYMBOL_FACES && symbol < SYMBOL_SELECT && strchr( "^@*#", *name ) ? PortWord( shapes[symbol - SYMBOL_FACES] ) : name );
     }
 }
 

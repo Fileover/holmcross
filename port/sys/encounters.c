@@ -8,6 +8,7 @@
 // they do something. On a page of the port, in a film and on the title they do nothing. In a battle they work: it is for the way after it.
 #include "port.h"
 #include "../include/controller.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 
 int             encounterButtons[2];
@@ -58,7 +59,7 @@ unsigned Encounters_Look( unsigned held )
 
     if ( Press_Counts( &press, held, mine ) ) {
         Encounters_Toggle();
-        QuickSave_Say( encounterRate ? "Encounters on" : "Encounters off", "" );
+        QuickSave_Say( encounterRate ? PORT_WORD( "Encounters on" ) : PORT_WORD( "Encounters off" ), "" );
     }
     return held & ~mine;
 }

@@ -33,6 +33,7 @@
 #include "main/menu_skill.h"
 #include "../include/controller.h"
 #include "../include/lower.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 #include "listorder.h"
 #include "scene.h"
@@ -53,7 +54,7 @@
 
 enum { AS_THE_GAME, BY_NAME, NEWEST, BY_AMOUNT, BY_KIND, BY_COST, BY_BULLETS, BY_POWER };
 
-static const char *const    names[] = { "Game order", "A to Z", "Newest", "Amount", "By kind", "MP cost", "Bullets", "Power" };
+static const char *const    names[] = { PORT_WORD( "Game order" ), PORT_WORD( "A to Z" ), PORT_WORD( "Newest" ), PORT_WORD( "Amount" ), PORT_WORD( "By kind" ), PORT_WORD( "MP cost" ), PORT_WORD( "Bullets" ), PORT_WORD( "Power" ) };
 
 #define ORDERS          5
 
@@ -292,7 +293,7 @@ const char *ListOrder_Name( const menuWindow_t *win )
 {
     s32 list = Sortable( win );
 
-    return list < 0 ? NULL : names[OrderOf( list )];
+    return list < 0 ? NULL : PortWord( names[OrderOf( list )] );
 }
 
 int ListOrder_IsOther( const menuWindow_t *win )
@@ -473,7 +474,7 @@ static void DrawLabel( menuWindow_t *win, u_long *ot )
     Menu_SetDrawTarget( ot, &win->panel );
     x = win->panel.rect.w - 12 - strlen( name ) * LETTER_STEP;
     textSpacing.advance = -LETTER_STEP;
-    Menu_Printf( x, 2, LABEL_COLOUR, 0, "%s", name );
+    Words_Print( x, 2, LABEL_COLOUR, "%s", name );
     Menu_SetTPage( 960, 256 );
     textSpacing.advance = spacing;
     if ( NUMBER_IS_GAMES( number ) ) {

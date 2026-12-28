@@ -18,6 +18,7 @@
 #include "disc.h"
 #include "languagedisc.h"
 #include "menudraw.h"
+#include "portwords.h"
 #include "translation.h"
 #include "../include/state.h"
 
@@ -294,6 +295,7 @@ void Translation_Changed( void )
         if ( language ) {
             Open();
         }
+        PortWords_Choose( translationOn ? language - 1 : WORDS_ENGLISH );
     }
 }
 
@@ -302,6 +304,7 @@ void Translation_Start( const char *path )
     if ( Disc_Release() >= 0 ) {
         hasRows = ReadOwnRows();
         translationOn = TRANSLATION_OWN;
+        PortWords_Choose( Disc_Release() );
         return;
     }
     snprintf( american, sizeof( american ), "%s", path );

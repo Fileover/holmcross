@@ -23,6 +23,7 @@
 #include "discimage.h"
 #include "lineup.h"
 #include "../include/moretexts.h"
+#include "../include/portwords.h"
 #include "modules.h"
 #include "port.h"
 #include "relay.h"
@@ -115,7 +116,7 @@ static int Refuse( relay_t *r, const char *why, const char *name )
 static void *Need( relay_t *r, void *memory )
 {
     if ( !memory ) {
-        Refuse( r, "There is too little memory to read this disc.%s", "" );
+        Refuse( r, PORT_WORD( "There is too little memory to read this disc." ), "" );
     }
     return memory;
 }
@@ -131,7 +132,7 @@ static const discFile_t *FindFile( relay_t *r, const char *name )
             return &r->from->files[i];
         }
     }
-    Refuse( r, "This disc has no %s.", name );
+    Refuse( r, PORT_WORD( "This disc has no %s." ), name );
     return NULL;
 }
 
@@ -144,7 +145,7 @@ static int ReadPart( relay_t *r, const discFile_t *file, unsigned at, unsigned c
 
         n = size - done < DATA_BYTES - in ? size - done : DATA_BYTES - in;
         if ( !r->read( ( file->sector + ( at + done ) / DATA_BYTES ) * RAW_BYTES + RAW_HEAD + in, to + done, n ) ) {
-            return Refuse( r, "The disc image cannot be read: %s", file->name );
+            return Refuse( r, PORT_WORD( "The disc image cannot be read: %s" ), file->name );
         }
     }
     return 1;
@@ -204,7 +205,7 @@ static void WriteFile( relay_t *r, const discFile_t *file, const unsigned char *
     }
     WritePart( r, sector, old, new, size );
     if ( !r->read( file->record, entry, sizeof( entry ) ) ) {
-        Refuse( r, "The disc image cannot be read: %s", file->name );
+        Refuse( r, PORT_WORD( "The disc image cannot be read: %s" ), file->name );
         return;
     }
     SetBoth( entry + 2, sector );
@@ -726,7 +727,7 @@ static void CopyFont( relay_t *r, program_t *p )
     for ( at = p->old.at; at < FONT_AT + 2 * FARTHEST && !IsFont( &p->old, at ); at += 4 ) {
     }
     if ( !CopyBytes( &p->new, FONT_AT, &p->old, at, FONT_BYTES ) ) {
-        Refuse( r, "This disc has no letters in %s.", p->place.file );
+        Refuse( r, PORT_WORD( "This disc has no letters in %s." ), p->place.file );
         return;
     }
     Accents_MendFont( font, FONT_LETTERS, r->made );
@@ -811,7 +812,7 @@ static void DoFile( relay_t *r, program_t *p, const program_t *game )
         block_t was = { old, 0, HEAD_BYTES }, is = { new, 0, HEAD_BYTES };
 
         if ( memcmp( old, "PS-X EXE", 8 ) || Word( &was, HEAD_ADDRESS ) != p->place.base ) {
-            Refuse( r, "%s of this disc is no program that the port knows.", file->name );
+            Refuse( r, PORT_WORD( "%s of this disc is no program that the port knows." ), file->name );
         }
         SetWord( &is, HEAD_ENTRY, p->place.entry );
         SetWord( &is, HEAD_ADDRESS, p->place.base );
@@ -838,7 +839,7 @@ static void DoOverlay( relay_t *r, program_t *p, const program_t *game )
     p->old = (block_t){ Need( r, calloc( size, 1 ) ), p->place.base, size };
     p->new = (block_t){ Need( r, calloc( size, 1 ) ), p->place.base, size };
     if ( r->isWrong || p->place.offset + size > (unsigned)file->size || !ReadPart( r, file, p->place.offset, p->old.bytes, size ) ) {
-        Refuse( r, "%s of this disc is too short.", p->place.file );
+        Refuse( r, PORT_WORD( "%s of this disc is too short." ), p->place.file );
         return;
     }
     Convert( r, p, game );
@@ -932,7 +933,7 @@ static void DoMap( relay_t *r, const discFile_t *file, int number, const moduleP
     int             shift, i;
 
     if ( place->offset + MAP_BYTES > (unsigned)file->size || !ReadPart( r, file, place->offset, oldBytes, MAP_BYTES ) ) {
-        Refuse( r, "%s of this disc is too short.", place->file );
+        Refuse( r, PORT_WORD( "%s of this disc is too short." ), place->file );
         return;
     }
     r->counts->maps++;
@@ -942,7 +943,7 @@ static void DoMap( relay_t *r, const discFile_t *file, int number, const moduleP
     }
     if ( shift % 4 || shift < -FARTHEST || shift > FARTHEST ) {
         Log_Print( LOG_SYS, "%s begins at 0x%08X, %d bytes from its place", place->name, Word( &old, MAP_AT + MAP_ENTRY ), shift );
-        Refuse( r, "%s of this disc has a map that the port does not know.", place->file );
+        Refuse( r, PORT_WORD( "%s of this disc has a map that the port does not know." ), place->file );
         return;
     }
     r->counts->mapsChanged++;

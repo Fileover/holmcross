@@ -18,6 +18,7 @@
 #include <string.h>
 #include "port.h"
 #include "../include/controller.h"
+#include "../include/portwords.h"
 #include "lowertouch.h"
 #include "setmenu.h"
 
@@ -104,10 +105,18 @@ static int WhoRight( const lowerSheet_t *to )
     return to->w / to->by - WhoLeft() - ( list.order[0] ? ORDER_W + GAP : 0 ) - ( list.hasLast ? LAST_W + GAP : 0 );
 }
 
+// "Trade": wider when the word is a longer one in the player's language.
+static int TradeW( void )
+{
+    int needed = (int)strlen( PortWord( "Trade" ) ) * MENU_LETTER_STEP + 10;
+
+    return needed > TRADE_W ? needed : TRADE_W;
+}
+
 // How wide the help is, between the buttons.
 static int HelpW( const lowerSheet_t *to )
 {
-    return to->w / to->by - BACK_W - 3 * GAP - ( HasYes() ? YES_W + GAP : 0 ) - ( asked.canTrade ? TRADE_W + GAP : 0 );
+    return to->w / to->by - BACK_W - 3 * GAP - ( HasYes() ? YES_W + GAP : 0 ) - ( asked.canTrade ? TradeW() + GAP : 0 );
 }
 
 static void PutButton( layout_t *how, const lowerSheet_t *to, lowerOn_t what, int x, int y, int w, int h )
@@ -141,7 +150,7 @@ static layout_t LayOut( const lowerSheet_t *to )
     how.offset = how.offset < 0 ? 0 : how.offset;
     PutButton( &how, to, ON_BACK, GAP, foot, BACK_W, FOOT_H );
     if ( asked.canTrade ) {
-        PutButton( &how, to, ON_TRADE, BACK_W + 3 * GAP + HelpW( to ), foot, TRADE_W, FOOT_H );
+        PutButton( &how, to, ON_TRADE, BACK_W + 3 * GAP + HelpW( to ), foot, TradeW(), FOOT_H );
     }
     if ( HasYes() ) {
         PutButton( &how, to, ON_YES, to->w / by - YES_W - GAP, foot, YES_W, FOOT_H );
@@ -481,9 +490,9 @@ static void DrawHelp( const lowerSheet_t *to )
     char    text[LOWER_NAME + 2 + LOWER_HELP];
 
     if ( IsTold() ) {
-        snprintf( text, sizeof( text ), "Things change places only in the game's order." );
+        snprintf( text, sizeof( text ), PortWord( "Things change places only in the game's order." ) );
     } else if ( asked.isTrading ) {
-        snprintf( text, sizeof( text ), "%s", list.held < 0 ? "Tap the first one to move." : "Which one does it change places with?" );
+        snprintf( text, sizeof( text ), "%s", list.held < 0 ? PortWord( "Tap the first one to move." ) : PortWord( "Which one does it change places with?" ) );
     } else {
         snprintf( text, sizeof( text ), "%s%s%s", awayName, awayName[0] ? ": " : "", list.help );
     }
@@ -674,7 +683,7 @@ static void DrawOrder( const lowerSheet_t *to, const lowerButton_t *b )
 
     SetMenu_WriteWindow( to->dots, to->w, to->h, b->x, b->y, by, b->w / by, b->h / by );
     w = number ? SetMenu_WriteButton( to->dots, to->w, to->h, b->x + 5 * by, y, by, number ) + 3 * by : by;
-    Lower_Write( to, b->x + 5 * by + w, y, LETTERS_WHITE, "Order" );
+    Lower_Write( to, b->x + 5 * by + w, y, LETTERS_WHITE, PortWord( "Order" ) );
     Lower_Write( to, b->x + 6 * by, y + MENU_LETTER_H * by, BETTER, layout.list.order );
 }
 
@@ -684,7 +693,7 @@ static void DrawLast( const lowerSheet_t *to, const lowerButton_t *b )
     int                 by = to->by, y = b->y + 4 * by, below = y + MENU_LETTER_H * by, right = b->x + b->w - 6 * by, i;
 
     SetMenu_WriteWindow( to->dots, to->w, to->h, b->x, b->y, by, b->w / by, b->h / by );
-    Lower_Write( to, b->x + 6 * by, y, BETTER, "Last used" );
+    Lower_Write( to, b->x + 6 * by, y, BETTER, PortWord( "Last used" ) );
     if ( layout.list.lastRow >= 0 ) {
         for ( i = LOWER_PARTS - 1; i >= 0 && !of->parts[i].text[0]; i-- ) {
         }

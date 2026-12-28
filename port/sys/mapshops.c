@@ -13,6 +13,7 @@
 #include <string.h>
 #include "port.h"
 #include "mapshops.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 
 #define TILE            16
@@ -30,14 +31,14 @@ static const struct {
     unsigned    colour;
     const char  *glyph[GLYPH];
 } kinds[SERVICES] = {
-    [SERVICE_INN] = { "Inn", 0xFF2858C8, { "       ", "#      ", "# ##   ", "#######", "#######", "#     #", "#     #" } },
-    [SERVICE_ITEMS] = { "Items", 0xFFC82838, { "  ###  ", "   #   ", "  # #  ", " #   # ", "#######", "#######", " ##### " } },
-    [SERVICE_GEAR] = { "Weapons", 0xFF485868, { "     ##", "    ###", "#  ### ", " ###   ", "  ##   ", " # ##  ", "#      " } },
-    [SERVICE_GUILD] = { "Magic Guild", 0xFF8030B0, { "   #   ", "   #   ", "#######", " ##### ", "  ###  ", " ## ## ", "#     #" } },
-    [SERVICE_SMITH] = { "ARM smith", 0xFF885020, { " ##### ", "#######", " ##### ", "   #   ", "   #   ", "   #   ", "   #   " } },
-    [SERVICE_RELOAD] = { "Reload", 0xFFD07000, { " #   # ", "### ###", "### ###", "       ", "### ###", "### ###", "### ###" } },
-    [SERVICE_HEALER] = { "Healer", 0xFF188848, { "  ###  ", "  ###  ", "#######", "#######", "#######", "  ###  ", "  ###  " } },
-    [SERVICE_SAVE] = { "Save", 0xFF107888, { "###### ", "##   ##", "##   ##", "#######", "#     #", "#     #", "#######" } }
+    [SERVICE_INN] = { PORT_WORD( "Inn" ), 0xFF2858C8, { "       ", "#      ", "# ##   ", "#######", "#######", "#     #", "#     #" } },
+    [SERVICE_ITEMS] = { PORT_WORD( "Items" ), 0xFFC82838, { "  ###  ", "   #   ", "  # #  ", " #   # ", "#######", "#######", " ##### " } },
+    [SERVICE_GEAR] = { PORT_WORD( "Weapons" ), 0xFF485868, { "     ##", "    ###", "#  ### ", " ###   ", "  ##   ", " # ##  ", "#      " } },
+    [SERVICE_GUILD] = { PORT_WORD( "Magic Guild" ), 0xFF8030B0, { "   #   ", "   #   ", "#######", " ##### ", "  ###  ", " ## ## ", "#     #" } },
+    [SERVICE_SMITH] = { PORT_WORD( "ARM smith" ), 0xFF885020, { " ##### ", "#######", " ##### ", "   #   ", "   #   ", "   #   ", "   #   " } },
+    [SERVICE_RELOAD] = { PORT_WORD( "Reload" ), 0xFFD07000, { " #   # ", "### ###", "### ###", "       ", "### ###", "### ###", "### ###" } },
+    [SERVICE_HEALER] = { PORT_WORD( "Healer" ), 0xFF188848, { "  ###  ", "  ###  ", "#######", "#######", "#######", "  ###  ", "  ###  " } },
+    [SERVICE_SAVE] = { PORT_WORD( "Save" ), 0xFF107888, { "###### ", "##   ##", "##   ##", "#######", "#     #", "#     #", "#######" } }
 };
 
 void MapShops_Symbol( unsigned *dots, int w, int h, service_t service, int x, int z, int by )

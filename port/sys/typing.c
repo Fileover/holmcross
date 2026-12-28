@@ -9,6 +9,7 @@
 #include "port.h"
 #include "setmenu.h"
 #include "typing.h"
+#include "../include/portwords.h"
 
 #define COLUMNS         12
 #define LETTER_ROWS     4
@@ -238,7 +239,7 @@ static void DrawLine( int frame )
 void Typing_Draw( int frame )
 {
     static const char *const    pageNames[] = { "ABC", "#+=", "abc" };         // what comes next
-    const char                  *names[WIDE_KEYS] = { pageNames[page], "Space", "Erase", doneWord };
+    const char                  *names[WIDE_KEYS] = { pageNames[page], PortWord( "Space" ), PortWord( "Erase" ), doneWord };
     int                         i, j, width = 3 * KEY_W;
 
     DrawLine( frame );

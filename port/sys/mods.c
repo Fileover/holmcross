@@ -28,6 +28,7 @@
 #include "modfiles.h"
 #include "mods.h"
 #include "setmenu.h"
+#include "../include/portwords.h"
 
 #define MOST_MODS       64
 #define CHOICES_FILE    "mods.txt"
@@ -410,7 +411,7 @@ static int NeedsDisc( const mod_t *of )
 }
 
 // Each says where a longer text goes, and the other knows nothing of it.
-static const char   twoForDisc[] = "Another one that is on is a patch for this disc too, and only one of them works.";
+static const char   twoForDisc[] = PORT_WORD( "Another one that is on is a patch for this disc too, and only one of them works." );
 
 static int IsSecondForDisc( int number )
 {
@@ -450,10 +451,10 @@ const char *Mods_SetOn( int number, int on )
             return twoForDisc;
         }
         if ( of->content->isWhole && others ) {
-            return "It brings a whole disc of its own, so it only works alone. Switch the others off first.";
+            return PORT_WORD( "It brings a whole disc of its own, so it only works alone. Switch the others off first." );
         }
         if ( WholeOne( number ) >= 0 && NeedsDisc( of ) ) {
-            return "Another one that is on brings a whole disc of its own, and only works alone. Switch that off first.";
+            return PORT_WORD( "Another one that is on brings a whole disc of its own, and only works alone. Switch that off first." );
         }
     }
     of->isOn = on;
@@ -692,7 +693,7 @@ static void PutInForce( char *left, unsigned size )
         Mods_Look( i );
         wrong = *mods[i].content->wrong ? mods[i].content->wrong : NULL;
         if ( !wrong && Content_ChangesDisc( mods[i].content ) && ( ( mods[i].content->isWhole && inForceCount ) || hasWhole ) ) {
-            wrong = "It cannot be used together with the ones before it.";
+            wrong = PORT_WORD( "It cannot be used together with the ones before it." );
         }
         if ( !wrong && mods[i].content->given.pieces.count && GivenInForce() ) {
             wrong = twoForDisc;
@@ -715,7 +716,7 @@ static void PutInForce( char *left, unsigned size )
     memset( &joined, 0, sizeof( joined ) );
     if ( inForceCount && !Content_Join( inForce, inForceCount, &joined ) ) {
         Log_Always( "mods: together they change too much" );
-        snprintf( left, size, "All of them together change too much: there is no room for that in memory.\n\n" );
+        snprintf( left, size, PORT_WORD( "All of them together change too much: there is no room for that in memory." ) "\n\n" );
         while ( inForceCount ) {
             Content_Drop( inForce[--inForceCount] );
         }
@@ -762,15 +763,15 @@ static const char *StaysOff( int number )
     int         other;
 
     if ( mods[number].content->isWhole ) {
-        return "It brings a whole disc, and is off until you want it";
+        return PORT_WORD( "It brings a whole disc, and is off until you want it" );
     }
     if ( achievements && Content_ChangesProgram( mods[number].content ) ) {
-        return "With it there are no achievements, so it is off";
+        return PORT_WORD( "With it there are no achievements, so it is off" );
     }
     other = Mods_OverlapsWith( number );
     if ( other >= 0 ) {
         Mods_NameFor( &mods[other], name, sizeof( name ) );
-        snprintf( why, sizeof( why ), "It changes the same as %.30s, so it is off", name );
+        snprintf( why, sizeof( why ), PORT_WORD( "It changes the same as %.30s, so it is off" ), name );
         return why;
     }
     return Mods_SetOn( number, 1 );
@@ -781,10 +782,10 @@ static void Say( const char *heading, const mod_t *of, const char *more )
     char name[60], text[200], letters[200];
 
     Mods_NameFor( of, name, sizeof( name ) );
-    snprintf( text, sizeof( text ), "%.27s%s%s", name, *more ? ": " : ". ", *more ? more : "Settings, page Mods." );
+    snprintf( text, sizeof( text ), "%.27s%s%s", name, *more ? ": " : ". ", *more ? PortWords_Of( more ) : PortWord( "Settings, page Mods." ) );
     Achieve_Letters( letters, sizeof( letters ), text );
-    AchieveMessage_Say( heading, letters );
-    Log_Always( "mods: %s: %s", heading, text );
+    AchieveMessage_Say( PortWord( heading ), letters );
+    Log_Always( "mods: %s: %.27s%s%s", heading, name, *more ? ": " : ". ", *more ? more : "Settings, page Mods." );
 }
 
 // To put a mod into the folder is enough: it is on now. The player reads which one that is, and where to change it.
@@ -812,7 +813,7 @@ static void TakeNewOnes( void )
         Mods_Look( i );
         if ( *mods[i].content->wrong ) {
             if ( !mods[i].isTold ) {
-                Say( "A mod cannot be used", &mods[i], "page Mods of the settings says why." );
+                Say( PORT_WORD( "A mod cannot be used" ), &mods[i], PORT_WORD( "page Mods of the settings says why." ) );
             }
             mods[i].isTold = 1;
             continue;
@@ -820,19 +821,19 @@ static void TakeNewOnes( void )
         why = StaysOff( i );
         mods[i].isNew = 0;
         if ( why ) {
-            Say( "A new mod is off", &mods[i], why );
+            Say( PORT_WORD( "A new mod is off" ), &mods[i], why );
         } else {
             last = i;
             on++;
         }
     }
     if ( on == 1 && ModText_MissingDisc( mods[last].text ) ) {
-        Say( "A new mod is on", &mods[last], "it needs a disc of yours, see page Mods." );
+        Say( PORT_WORD( "A new mod is on" ), &mods[last], PORT_WORD( "it needs a disc of yours, see page Mods." ) );
     } else if ( on == 1 ) {
-        Say( "A new mod is on", &mods[last], "" );
+        Say( PORT_WORD( "A new mod is on" ), &mods[last], "" );
     } else if ( on ) {
-        snprintf( path, sizeof( path ), "%d new mods are on", on );
-        AchieveMessage_Say( path, "What you can choose is in the settings, page Mods." );
+        snprintf( path, sizeof( path ), PortWord( "%d new mods are on" ), on );
+        AchieveMessage_Say( path, PortWord( "What you can choose is in the settings, page Mods." ) );
     }
     if ( any || hasTakenOver ) {
         hasTakenOver = 0;
@@ -858,7 +859,8 @@ void Mods_Start( void )
     }
     PutInForce( left, sizeof( left ) );
     if ( *left ) {
-        Package_Warn( "The game goes on without these mods:\n\n%sThe page \"Mods\" of the settings menu (F1) says more, and switches them off.", left );
+        Package_Warn( PORT_WORD( "The game goes on without these mods:" ) "\n\n%s"
+                      PORT_WORD( "The page \"Mods\" of the settings menu (F1) says more, and switches them off." ), left );
     }
 }
 
@@ -890,7 +892,7 @@ void Mods_SayStop( char *text, unsigned size )
 
     Mods_NamesInForce( list, sizeof( list ) );
     if ( *list ) {
-        snprintf( text + at, size - at, "\n\nThese mods were on: %s\nOne of them may be the reason. To start without them take them out of this folder: %s",
+        snprintf( text + at, size - at, "\n\n" PORT_WORD( "These mods were on: %s\nOne of them may be the reason. To start without them take them out of this folder: %s" ),
                   list, folder );
     }
 }

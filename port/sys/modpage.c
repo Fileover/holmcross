@@ -13,6 +13,7 @@
 #include "modpage.h"
 #include "mods.h"
 #include "setmenu.h"
+#include "../include/portwords.h"
 
 #define VISIBLE         8
 #define LETTERS         37                      // in a row of the list
@@ -183,7 +184,7 @@ static int SayMissing( int option, char *to, int size )
     if ( !disc || disc->image ) {
         return 0;
     }
-    snprintf( to, size, "Put your image of %.30s (%.12s) into the folder \"mods\".", disc->title, disc->boot );
+    snprintf( to, size, PortWord( "Put your image of %.30s (%.12s) into the folder \"mods\"." ), disc->title, disc->boot );
     return 1;
 }
 
@@ -217,7 +218,7 @@ static void Keep( void )
     const char *wrong = Mods_Save();
 
     if ( wrong ) {
-        snprintf( said, sizeof( said ), "This cannot be kept for the next time: %s", wrong );
+        snprintf( said, sizeof( said ), PORT_WORD( "This cannot be kept for the next time: %s" ), wrong );
     }
 }
 
@@ -317,7 +318,7 @@ static void Listen( void )
         Preview( of );
     } else {
         if ( !SayMissing( rows[row].of, said, sizeof( said ) ) ) {
-            snprintf( said, sizeof( said ), "This one is the game's own, which you hear in the game." );
+            snprintf( said, sizeof( said ), PortWord( "This one is the game's own, which you hear in the game." ) );
         }
         Sound_Blip( TONE_NO );
     }
@@ -397,14 +398,22 @@ int ModPage_Press( unsigned pressed )
 
 /* ===== What there is to read ===== */
 
+// The words of a mod are its maker's, but for those of a switch.
+static const char *ValueOf( const modOption_t *of, int value )
+{
+    return of->isSwitch ? PortWord( value ? PORT_WORD( "On" ) : PORT_WORD( "Off" ) ) : of->values[value];
+}
+
 static void WriteName( int i, char *to, int size )
 {
-    static const char *const    names[] = { [ROW_ON] = "This mod", [ROW_ABOUT] = "About it", [ROW_UP] = "Move up in the list", [ROW_DOWN] = "Move down in the list",
-                                            [ROW_ANEW] = "Begin anew with this choice", [ROW_BACK] = "Back to the list" };
+    static const char *const    names[] = { [ROW_ON] = PORT_WORD( "This mod" ), [ROW_ABOUT] = PORT_WORD( "About it" ), [ROW_UP] = PORT_WORD( "Move up in the list" ),
+                                            [ROW_DOWN] = PORT_WORD( "Move down in the list" ), [ROW_ANEW] = PORT_WORD( "Begin anew with this choice" ),
+                                            [ROW_BACK] = PORT_WORD( "Back to the list" ) };
     const modOption_t           *options = Mods_Get( number )->text->options;
 
-    Achieve_Letters( to, size, rows[i].kind == ROW_HEADING ? rows[i].of < 0 ? "The mod" : options[rows[i].of].heading
-                               : rows[i].kind == ROW_OPTION ? options[rows[i].of].name : rows[i].kind == ROW_ANEW && sure ? "Press again" : names[rows[i].kind] );
+    Achieve_Letters( to, size, rows[i].kind == ROW_HEADING ? rows[i].of < 0 ? PortWord( "The mod" ) : options[rows[i].of].heading
+                               : rows[i].kind == ROW_OPTION ? options[rows[i].of].name
+                               : PortWord( rows[i].kind == ROW_ANEW && sure ? PORT_WORD( "Press again" ) : names[rows[i].kind] ) );
 }
 
 static void HelpOfMod( char *to, int size )
@@ -413,19 +422,19 @@ static void HelpOfMod( char *to, int size )
     const char  *disc = ModText_MissingDisc( of->text );
 
     if ( *of->content->wrong ) {
-        snprintf( to, size, "It cannot be used: %s", of->content->wrong );
+        snprintf( to, size, PortWord( "It cannot be used: %s" ), PortWords_Of( of->content->wrong ) );
     } else if ( disc ) {
-        snprintf( to, size, "It needs your own disc image of %.40s. See \"About it\".", disc );
+        snprintf( to, size, PortWord( "It needs your own disc image of %.40s. See \"About it\"." ), disc );
     } else if ( Mods_AreGiven() ) {
-        snprintf( to, size, "The command line sets these. A change here lasts until the next start." );
+        snprintf( to, size, PortWord( "The command line sets these. A change here lasts until the next start." ) );
     } else if ( *of->content->note || *of->content->musicNote ) {
-        snprintf( to, size, "%s", *of->content->note ? of->content->note : of->content->musicNote );
+        snprintf( to, size, "%s", PortWords_Of( *of->content->note ? of->content->note : of->content->musicNote ) );
     } else if ( Mods_OverlapsWith( number ) >= 0 ) {
-        snprintf( to, size, "It changes the same as another one that is on. See \"About it\"." );
+        snprintf( to, size, PortWord( "It changes the same as another one that is on. See \"About it\"." ) );
     } else if ( of->isOn ) {
-        snprintf( to, size, "Off: the game is as it is without it. What you chose here stays." );
+        snprintf( to, size, PortWord( "Off: the game is as it is without it. What you chose here stays." ) );
     } else {
-        snprintf( to, size, "It is off, and changes nothing. You can choose all the same." );
+        snprintf( to, size, PortWord( "It is off, and changes nothing. You can choose all the same." ) );
     }
 }
 
@@ -435,10 +444,10 @@ static void HelpOfOption( char *to, int size )
     const modOption_t   *option = &of->text->options[rows[row].of];
 
     if ( *of->content->wrong && !restIn ) {
-        snprintf( to, size, "With this choice it cannot be used: %s", of->content->wrong );
+        snprintf( to, size, PortWord( "With this choice it cannot be used: %s" ), PortWords_Of( of->content->wrong ) );
     } else if ( !SayMissing( rows[row].of, to, size ) ) {
-        const char *when = !Content_IsAtOnce( of->text, rows[row].of ) ? "It works when the game begins anew."
-                         : MusicOf( rows[row].of, -1 ) ? "You hear it at once." : "It counts from the next text on.";
+        const char *when = !Content_IsAtOnce( of->text, rows[row].of ) ? PortWord( "It works when the game begins anew." )
+                         : MusicOf( rows[row].of, -1 ) ? PortWord( "You hear it at once." ) : PortWord( "It counts from the next text on." );
 
         // the second line, where the maker has left it free, for when it works
         snprintf( to, size, "%s%s%s", option->help, *option->help && strlen( option->help ) <= HELP_LINE ? "\n" : "",
@@ -450,16 +459,16 @@ static void HelpOfOption( char *to, int size )
 static void WriteHelp( char *text, int size )
 {
     if ( *said ) {
-        snprintf( text, size, "%s", said );
+        snprintf( text, size, "%s", PortWords_Of( said ) );
     } else if ( rows[row].kind == ROW_ON ) {
         HelpOfMod( text, size );
     } else if ( rows[row].kind == ROW_OPTION ) {
         HelpOfOption( text, size );
     } else {
-        snprintf( text, size, "%s", rows[row].kind == ROW_ABOUT ? "What its maker says of it, and what it changes."
-                                    : rows[row].kind == ROW_ANEW ? "It goes to the choice of a save. What you have not saved is lost."
-                                    : rows[row].kind == ROW_BACK ? "To the other mods. What you changed is kept."
-                                                                 : "Where two mods change the same, the one further down in the list wins." );
+        snprintf( text, size, "%s", rows[row].kind == ROW_ABOUT ? PortWord( "What its maker says of it, and what it changes." )
+                                    : rows[row].kind == ROW_ANEW ? PortWord( "It goes to the choice of a save. What you have not saved is lost." )
+                                    : rows[row].kind == ROW_BACK ? PortWord( "To the other mods. What you changed is kept." )
+                                                                 : PortWord( "Where two mods change the same, the one further down in the list wins." ) );
     }
 }
 
@@ -471,16 +480,16 @@ static void MakeRight( char *text, int size, int *hasButton )
     *text = 0;
     *hasButton = 0;
     if ( state == PREVIEW_PLAYS || state == PREVIEW_OVER ) {
-        snprintf( text, size, "stop" );
+        snprintf( text, size, PortWord( "stop" ) );
         *hasButton = 1;
     } else if ( state == PREVIEW_FAILED ) {
-        snprintf( text, size, "It cannot be played" );
+        snprintf( text, size, PortWord( "It cannot be played" ) );
     } else if ( Made_Say( text, size ) || state == PREVIEW_WAITS ) {
         if ( !*text ) {
-            snprintf( text, size, "One moment" );
+            snprintf( text, size, PortWord( "One moment" ) );
         }
     } else if ( rows[row].kind == ROW_OPTION && MusicOf( rows[row].of, -1 ) ) {
-        snprintf( text, size, "listen" );
+        snprintf( text, size, PortWord( "listen" ) );
         *hasButton = 1;
     }
 }
@@ -515,8 +524,8 @@ static void ReadPage( viewPage_t *to )
     if ( i < rowCount ) {
         to->helpLines = 2;
         to->deedCount = 1;
-        to->deeds[0].name = state == PREVIEW_PLAYS || state == PREVIEW_OVER ? "Stop" : "Listen";
-        to->deeds[0].isDark = !IsMusic( row ) && *to->deeds[0].name == 'L';
+        to->deeds[0].name = state == PREVIEW_PLAYS || state == PREVIEW_OVER ? PortWord( "Stop" ) : PortWord( "Listen" );
+        to->deeds[0].isDark = !IsMusic( row ) && state != PREVIEW_PLAYS && state != PREVIEW_OVER;
     }
     lines = lines / ( to->deedCount ? 38 : 24 ) + 1;
     to->helpLines = lines > 7 ? 7 : lines > to->helpLines ? lines : to->helpLines;
@@ -544,7 +553,7 @@ static void ReadRow( int i, viewItem_t *to )
 
 static void WriteValue( int i, int value, char *to, int size )
 {
-    Achieve_Letters( to, size, Mods_Get( number )->text->options[rows[i].of].values[value] );
+    Achieve_Letters( to, size, ValueOf( &Mods_Get( number )->text->options[rows[i].of], value ) );
 }
 
 static int ChooseRow( int i )
@@ -624,9 +633,9 @@ static void DrawRow( int i, int y )
     }
     SetMenu_DrawText( LIST_X + 14, y, WHITE, letters );
     if ( rows[i].kind == ROW_ON ) {
-        DrawValue( y, of->isOn ? "On" : "Off", i == row );
+        DrawValue( y, of->isOn ? PortWord( "On" ) : PortWord( "Off" ), i == row );
     } else if ( rows[i].kind == ROW_OPTION ) {
-        DrawValue( y, of->text->options[rows[i].of].values[of->chosen[rows[i].of]], i == row );
+        DrawValue( y, ValueOf( &of->text->options[rows[i].of], of->chosen[rows[i].of] ), i == row );
     }
 }
 

@@ -5,6 +5,7 @@
 #include <string.h>
 #include "port.h"
 #include "lowerparts.h"
+#include "../include/portwords.h"
 
 #define NAME            "Wild Arms"
 #define TITLE_OF_IT     0x300                   // for lowerparts.c
@@ -24,8 +25,10 @@ static void DrawName( const lowerSheet_t *to, const pagePart_t *part, int x, int
 
 static void DrawButton( const lowerSheet_t *to, const pagePart_t *part, int x, int y )
 {
+    const char *name = PortWord( part->name );
+
     Parts_Window( to, part, x, y );
-    Lower_Write( to, x + ( part->w - (int)strlen( part->name ) * MENU_LETTER_STEP ) * to->by / 2, y + ( part->h - MENU_LETTER_H ) * to->by / 2, LETTERS_WHITE, part->name );
+    Lower_Write( to, x + ( part->w - (int)strlen( name ) * MENU_LETTER_STEP ) * to->by / 2, y + ( part->h - MENU_LETTER_H ) * to->by / 2, LETTERS_WHITE, name );
 }
 
 static void PutButton( int x, int y, int h, const char *name, unsigned button )
@@ -41,9 +44,9 @@ static unsigned Key( const lowerSheet_t *to )
     Parts_Clear( TITLE_OF_IT + hasButtons );
     Parts_Add( DrawName, hasButtons ? 1 : 2, 0, 0, w, h, &hasButtons, sizeof( hasButtons ) );      // the name in the middle, or higher
     if ( hasButtons ) {
-        PutButton( x, y, START_H, "Start", BUTTON_START );
+        PutButton( x, y, START_H, PORT_WORD( "Start" ), BUTTON_START );
         if ( settings ) {
-            PutButton( x, y + START_H + GAP, SETTINGS_H, "Settings", settings );
+            PutButton( x, y + START_H + GAP, SETTINGS_H, PORT_WORD( "Settings" ), settings );
         }
     }
     return Parts_Key();

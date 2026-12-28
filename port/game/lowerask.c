@@ -23,6 +23,7 @@
 #include "main/sys_main.h"
 #include "main/sys_pad.h"
 #include "../include/lower.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 #include "lowerask.h"
 #include "words.h"
@@ -723,7 +724,7 @@ static const char *HelpOf( lowerListKind_t kind, s32 number )
 
 void LowerAsk_PutList( lowerList_t *to )
 {
-    static const char *const    titles[] = { "Buy", "Sell", "Upgrade an ARM" };
+    static const char *const    titles[] = { PORT_WORD( "Buy" ), PORT_WORD( "Sell" ), PORT_WORD( "Upgrade an ARM" ) };
     lowerListKind_t             kind = LowerAsk_List();
     char                        word[LOWER_NAME];
 
@@ -742,7 +743,7 @@ void LowerAsk_PutList( lowerList_t *to )
         PutPiece( word, GUILDTEXT_MENU, shopChoice == GUILD_DISSOLVE ? 4 : 12, shopChoice == GUILD_DISSOLVE ? 8 : 10 );
         strncpy( to->title, word, LOWER_HELP - 1 );
     } else {
-        strncpy( to->title, titles[kind - LIST_BUY], LOWER_HELP - 1 );
+        strncpy( to->title, PortWord( titles[kind - LIST_BUY] ), LOWER_HELP - 1 );
     }
     if ( kind == LIST_BUY || kind == LIST_SELL ) {
         PutGella( to->beside );
@@ -780,7 +781,7 @@ void LowerAsk_PutWearers( lowerNotes_t *to )
         strncpy( to->notes[i].text, Words_Shown( charNames[id] ), LOWER_NAME - 1 );
         to->notes[i].look = Game_GetCharLook( id );
         to->notes[i].isGrey = isGear && fits == BUYFIT_CANT_WEAR;
-        strncpy( to->notes[i].more, !isGear ? "" : fits == BUYFIT_CANT_WEAR ? "Cannot" : fits == BUYFIT_WORN ? "Wears it" : "Can wear", LOWER_NAME - 1 );
+        strncpy( to->notes[i].more, !isGear ? "" : PortWord( fits == BUYFIT_CANT_WEAR ? PORT_WORD( "Cannot" ) : fits == BUYFIT_WORN ? PORT_WORD( "Wears it" ) : PORT_WORD( "Can wear" ) ), LOWER_NAME - 1 );
     }
 }
 
@@ -855,7 +856,7 @@ static void PutSmith( lowerAsk_t *to )
     s32                 i;
 
     LowerList_PutArm( menuListCounts[shopListWin.cursor[0]], arm );
-    strncpy( to->title, "Upgrade an ARM", LOWER_HELP - 1 );
+    strncpy( to->title, PortWord( "Upgrade an ARM" ), LOWER_HELP - 1 );
     if ( shopMode == SMITH_PRICE ) {
         PutGella( to->beside );
         PutTwo( to, ARMTEXT_YES );
@@ -877,7 +878,7 @@ static void PutGuild( lowerAsk_t *to )
     static const u8 works[] = { 4, 8, 10, 0 }, types[] = { 5, 5, 0 }, yesNo[] = { 3, 3, 0 };        // letters
 
     if ( shopMode == PICKS || shopMode > GUILD_ASKS ) {
-        strncpy( to->title, "Magic Guild", LOWER_HELP - 1 );
+        strncpy( to->title, PortWord( "Magic Guild" ), LOWER_HELP - 1 );
         snprintf( to->beside, LOWER_NAME, "%s: %d", Tight( Words_Shown( itemNames[ITEM_CREST_GRAPH]->name ) ), (int)Game_CountItem( ITEM_CREST_GRAPH ) );
         PutPieces( to, GUILDTEXT_MENU, works );
         return;
@@ -940,7 +941,7 @@ static void PutChoices( s32 screen, lowerAsk_t *to )
 
     switch ( screen ) {
     case MSCREEN_SHOP_BUY:
-        strncpy( to->title, "Buy", LOWER_HELP - 1 );
+        strncpy( to->title, PortWord( "Buy" ), LOWER_HELP - 1 );
         LowerList_PutItem( &to->thing, menuListIds[shopListWin.cursor[0]] );
         PutGella( to->beside );
         PutTwo( to, SHOPTEXT_YES );
@@ -952,7 +953,7 @@ static void PutChoices( s32 screen, lowerAsk_t *to )
         PutGuild( to );
         break;
     case MSCREEN_RELOAD:
-        strncpy( to->title, "Reload", LOWER_HELP - 1 );
+        strncpy( to->title, PortWord( "Reload" ), LOWER_HELP - 1 );
         if ( shopMode > RELOAD_SAYS ) {
             PutGella( to->beside );
         }

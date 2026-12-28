@@ -16,6 +16,7 @@
 #include <string.h>
 #include "port.h"
 #include "../include/controller.h"
+#include "../include/portwords.h"
 #include "mappage.h"
 
 #define ARROW           5                       // of the console's dots, from its point to its other side
@@ -62,9 +63,9 @@ int MapPage_Button( mapPage_t *page, int x, int y, int symbol )
 
 void MapPage_CloseButton( mapPage_t *page, int x, int y )
 {
-    static const char   word[] = "Close";
-    unsigned            uses = Actions_Buttons( page->uses );
-    int                 number = BUTTON_SELECT & uses ? Actions_Number( SYMBOL_CIRCLE ) : NUMBER_SELECT, i;
+    const char  *word = PortWord( "Close" );
+    unsigned    uses = Actions_Buttons( page->uses );
+    int         number = BUTTON_SELECT & uses ? Actions_Number( SYMBOL_CIRCLE ) : NUMBER_SELECT, i;
 
     for ( i = 1; i >= 0; i-- ) {
         if ( Input_ButtonOf( mapButtons[i] ) & ~uses ) {
@@ -72,7 +73,7 @@ void MapPage_CloseButton( mapPage_t *page, int x, int y )
         }
     }
     x += SetMenu_WriteButton( page->dots, page->w, page->h, x, y, page->by, number ) + 3 * page->by;
-    if ( x + ( (int)sizeof( word ) - 1 ) * MENU_LETTER_STEP * page->by <= page->w ) {      // with wide pictures before it there may be no room for it
+    if ( x + (int)strlen( word ) * MENU_LETTER_STEP * page->by <= page->w ) {      // with wide pictures before it there may be no room for it
         MapPage_Write( page, x, y, word );
     }
 }

@@ -25,6 +25,7 @@
 #include <string.h>
 #include "port.h"
 #include "../include/menuview.h"
+#include "../include/portwords.h"
 #include "lowerbar.h"
 #include "lowertouch.h"
 
@@ -114,14 +115,9 @@ void Lower_Write( const lowerSheet_t *to, int x, int y, int letters, const char 
 
 void Lower_WriteLines( const lowerSheet_t *to, int x, int y, int w, int h, const char *text )
 {
-    int     room = w / MENU_LETTER_STEP, cut = strlen( text );
+    int     room = w / MENU_LETTER_STEP, cut = PortWords_LineOf( text, room );
     char    line[96];
 
-    if ( cut > room ) {
-        for ( cut = room; cut > 0 && text[cut] != ' '; cut-- ) {
-        }
-        cut = cut ? cut : room;
-    }
     snprintf( line, sizeof( line ), "%.*s", cut, text );
     y += ( h - ( text[cut] ? 2 : 1 ) * MENU_LETTER_H ) * to->by / 2;
     Lower_Write( to, x, y, LETTERS_WHITE, line );

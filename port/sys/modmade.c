@@ -26,6 +26,7 @@
 #include "mods.h"
 #include "music.h"
 #include "soundfile.h"
+#include "../include/portwords.h"
 #include "../include/state.h"
 
 #define MADE_EDITION    1                       // another number when pieces come out otherwise than before
@@ -455,7 +456,7 @@ static int MakePiece( made_t *of )
     MakeRoom( sound.frames * 4LL );
     done = Keep( of, sound.samples );
     if ( !done ) {
-        snprintf( of->why, sizeof( of->why ), "it cannot be kept in the folder beside that of the mods: %s", strerror( errno ) );
+        snprintf( of->why, sizeof( of->why ), PORT_WORD( "it cannot be kept in the folder beside that of the mods: %s" ), strerror( errno ) );
     }
     free( sound.samples );
     return done && ReadKept( of );
@@ -578,9 +579,9 @@ int Made_Say( char *to, int size )
         left += of->state == MADE_NOT_YET && of->wanted;
     }
     if ( left && unpacked >= 0 ) {
-        snprintf( to, size, "Unpacking the image: %d%%", unpacked );
+        snprintf( to, size, PortWord( "Unpacking the image: %d%%" ), unpacked );
     } else if ( left ) {
-        snprintf( to, size, "Making music: %d to go", left );
+        snprintf( to, size, PortWord( "Making music: %d to go" ), left );
     }
     pthread_mutex_unlock( &lock );
     return left;
@@ -606,7 +607,7 @@ int Made_Why( const made_t *of, char *to, int size )
     if ( StateOf( of ) != MADE_FAILED ) {
         return 0;
     }
-    snprintf( to, size, "%.40s cannot be played: %s", of->name, of->why );
+    snprintf( to, size, PORT_WORD( "%.40s cannot be played: %s" ), of->name, of->why );
     return 1;
 }
 
