@@ -13,6 +13,9 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=6 
                 in the port's menu, not when it was held already. The setting changes with it, and the file: the next start has it
     given       a button of the game's is the game's on the field and not in a battle; the only one of an action stays that. L3 of fast
                 forward or of the map in an older settings.txt is theirs, and in "Controller Config." then too
+    hold        "Battle Speed mode" on "Hold": faster only while the button is down, and the setting stays; the sign then too; the other stick opens the
+                menu; a save state taken up; at 1 x nothing, and the button is the game's
+    borders     the button is down before the battle, in it and after it, in all four pairs of the two modes
     rows        its row in "Controller Config.": a button is taken from another row and given back, and the file has it; and it works
     signs       the sign at 4:3, 16:10 and 21:9, at 1 and 4 x: there in a battle at 2, 3 and 4 x, in the menus too, under a window not, for a moment
                 after the change to 1 x, and never on the field; fast forward's in its place; nothing else differs from the picture at 1 x
@@ -170,11 +173,12 @@ def courses():
 def course():
     usual = [()] * 3
     others = [('--battle-speed=%d' % speed,) for speed in (2, 3, 4, 4)]
+    others[3] += '--battle-speed-mode=hold', '--press=1:tab*10000000'
     found = list(POOL.map(lambda battle: course_of(battle, usual, others), courses()))
-    faster = [sum(speeds.get(by, 0) for one in found for speeds in one[i:i + 1]) for i, by in ((0, 2), (1, 3), (2, 4))]
+    faster = [sum(speeds.get(by, 0) for one in found for speeds in one[i:i + 1]) for i, by in ((0, 2), (1, 3), (2, 4), (3, 4))]
     frames = sum(sum(one[0].values()) for one in found)
     assert len(set(faster)) == 1 and faster[0] > frames / 3, 'faster: %s of %d frames' % (faster, frames)
-    return '%d battles the same at 1, 2, 3 and 4 x, %d of %d frames faster' % (len(found), faster[0], frames)
+    return '%d battles the same at 1, 2, 3 and 4 x and with the button held, %d of %d frames faster' % (len(found), faster[0], frames)
 
 
 def before():
@@ -246,6 +250,55 @@ def given():
         log = run('given-%d' % number, PLAYS + 'button.play', '--settings=%s' % file)
         assert changes(log) == want, '%s: %s' % (words.replace('\n', ', '), changes(log))
     return 'the game gets its own on the field, not in a battle; what is the map\'s stays that'
+
+
+def hold():
+    def one(job):
+        name, options = job
+        return run('hold-' + name, PLAYS + 'hold.play', *options), [read(OUT / ('hold-%s-%s.png' % (name, when))) for when in ('up', 'down', 'let')]
+
+    file = OUT / 'hold.txt'
+    file.write_text('battlespeed = 3\nbattlespeedmode = hold\n')
+    none = '--speed-button=none', '--speed-button2=none'
+    (log, signs_), (_, usual), (_, toggled) = POOL.map(one, (('3', ('--settings=%s' % file,)), ('usual', none), ('toggle', ('--battle-speed=3', *none))))
+    found = forward.parts_of(log)
+    want = {'menu': [1], 'sticks': [1], 'kept': [3], 'let go': [1], 'anew': [1, 3, 1]}
+    assert {part: found.get(part) for part in want} == want and set(found['turn']) == {1}, 'the speeds: %s' % found
+    assert found['taken'][-1] == 1 and 3 not in found['taken'][1:], 'after the save state: %s' % found
+    assert log.count('settings: the menu opens') == 1 and 'battle speed: ' not in log, 'the menu, or the setting'
+    assert lines(file) == ['battlespeed = 3', 'battlespeedmode = hold'], 'the file: %s' % lines(file)
+    corner = [[row[-60:] for row in rows[:18]] for rows in (*signs_, *usual, *toggled)]
+    up, down, let, plain, _, _, sign, _, _ = corner
+    assert up == let == plain and down == sign != plain, 'the sign is not there just while the button is down'
+    run('hold-given', PLAYS + 'given.play', '--speed-button=r2', '--battle-speed-mode=hold', bit=2, taken=0)
+    run('hold-taken', PLAYS + 'given.play', '--speed-button=r2', '--battle-speed-mode=hold', '--battle-speed=2', bit=2, taken=1)
+    return 'faster and with its sign only while the button is down; the setting stays; both sticks open the menu; a save state ends it; at 1 x the button is the game\'s'
+
+
+def borders():
+    """the key and the stick, down from the field to the field and from the battle to the field"""
+    says = dict((said, int(frame)) for frame, said in re.findall(r'\[ *(\d+)\] port play: (\w+)$', run('borders', PLAYS + 'border.play'), re.M))
+    whole, late = ('--press=%d:%%s*%d' % (at, says['later'] - at) for at in (says['field'] + 20, says['fight'] + 10))
+    # with both on "Toggle" a key counts again when the battle begins, as in every version so far
+    # (field, fight, what follows after the battle, when the button is up): what fast forward goes at, and the battle
+    want = {('hold', 'hold', 'tab', whole): (2, 3, 2, 1), ('hold', 'toggle', 'tab', whole): (2, 3, 2, 1),
+            ('toggle', 'hold', 'tab', whole): (2, 3, 2, 2), ('toggle', 'toggle', 'tab', whole): (2, 4, 2, 2),
+            ('hold', 'hold', 'r3', whole): (2, 3, 2, 1), ('hold', 'toggle', 'r3', whole): (2, 3, 2, 1),
+            ('toggle', 'hold', 'r3', whole): (1, 3, 1, 1), ('toggle', 'toggle', 'r3', whole): (1, 3, 1, 1),
+            ('hold', 'hold', 'r3', late): (1, 3, 2, 1), ('toggle', 'hold', 'tab', late): (1, 3, 1, 1), ('hold', 'toggle', 'tab', late): (1, 4, 2, 1)}
+
+    def one(job):
+        (field, fight, button_, press), speeds_ = job
+        title = 'borders-%s-%s-%s-%d' % (field, fight, button_, press == late)
+        log = run(title, PLAYS + 'border.play', '--fast-forward=2', '--battle-speed=3', '--forward-mode=' + field, '--battle-speed-mode=' + fight,
+                  press % button_)
+        found = forward.parts_of(log)
+        seen = 1 + (2 in found['field']), max(found['fight']), found['after'][0], found['later'][-1]
+        assert seen == speeds_, '%s: %s and not %s: %s' % (title, seen, speeds_, found)
+        assert log.count('battle speed: ') == (fight == 'toggle' and (press == late or (field, button_) == ('toggle', 'tab'))), title + ': the setting'
+
+    list(POOL.map(one, want.items()))
+    return 'a button that is down goes on in the way of the other mode, and is no press for "Toggle" (but the key, with both on it, as ever); %d ways' % len(want)
 
 
 def rows():
@@ -598,7 +651,7 @@ def pad():
     return 'the right stick of a controller goes 2, 3, 4, 1'
 
 
-CHECKS = course, before, button, given, rows, signs, numbers, edges, beside_forward, sixty, states, older, pace, pad
+CHECKS = course, before, button, given, hold, borders, rows, signs, numbers, edges, beside_forward, sixty, states, older, pace, pad
 
 
 def main():

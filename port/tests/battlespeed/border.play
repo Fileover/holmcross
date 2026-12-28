@@ -1,0 +1,26 @@
+# border.play -- the way into a battle, a turn and the way out, without a press of the speed's: the test holds it by --press:  slot=N
+include port/tests/load.play
+wait 40
+random 7
+say field
+wait 60
+battle 40 3
+menu max 2500
+say fight
+wait 20
+heal lasting
+order 2 3 26
+turn max 2500
+let i = 3
+loop 6
+    try health i 1
+    let i = i + 1
+end
+try fight max 6000
+until running !& 0x60000000 max 900
+wait 20
+say after
+wait 60
+say later
+wait 60
+stop

@@ -60,6 +60,8 @@ While in the field, you can hit a button to speed up the game, allowing you to w
 
 In combat, you can set your preferred battle speed. The game moves at that pace, without the menus getting overly sensitive because of the sped up game. Just like in Trails in the Sky or Octopath Traveler.
 
+For either one you can choose whether one press of the button is enough, or whether it only works while you hold it down.
+
 ![The same moment of a battle at 1x and at 4x](docs/pictures/battle-speed.jpg)
 
 ### Change encounter rate and exp/gella earned

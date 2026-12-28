@@ -60,7 +60,7 @@ SLOT, SEAL = 12, 1                                  # a save on a map with fight
 DEFAULTS = dict(screen=0, size=0, aspect=0, strips=0, fieldzoom=2, worldzoom=2, resolution=0, smooth=0, dithering=0, sixty=0, crt=0, curved=0, volume=10, buttons=0, keyboard=0,
                 smallmap=0, maplook=0, maprooms=0, mapchests=0, mapcount=0, mapcontents=0, mappeople=0, mapshops=0, maptrail=0, mapdark=0,
                 largemap=0, earlyworldmap=0, worldonmap=0, mapplaces=1,
-                battle=0, battlespeed=0, enemyhp=0, partyhp=0, enemyweakness=0, idleinmenus=0, sortlists=0, encounters=3, exp=2, gella=2, itemfix=0, forward=0, start=0, language=0)
+                battle=0, battlespeed=0, battlespeedmode=0, enemyhp=0, partyhp=0, enemyweakness=0, idleinmenus=0, sortlists=0, encounters=3, exp=2, gella=2, itemfix=0, forward=0, forwardmode=0, start=0, language=0)
 ROWS = list(DEFAULTS)                               # in the menu's order
 
 
@@ -78,9 +78,9 @@ OTHER = dict(screen=('full', 1), size=('whole', 1), aspect=('16:10', 1), strips=
              smallmap=('upperright', 1), largemap=('on', 1), earlyworldmap=('on', 1), worldonmap=('explored', 1), maplook=('flat', 1),
              maprooms=('whole', 1), mapchests=('hidden', 2), mapcount=('on', 1), mapplaces=('off', 0), mapcontents=('on', 1),
              mappeople=('on', 1), mapshops=('all', 2), maptrail=('on', 1), mapdark=('on', 1),
-             battle=('quick', 1), battlespeed=('3', 2), enemyhp=('always', 2), partyhp=('on', 1), enemyweakness=('analyzed', 1), idleinmenus=('on', 1), sortlists=('on', 1),
+             battle=('quick', 1), battlespeed=('3', 2), battlespeedmode=('hold', 1), enemyhp=('always', 2), partyhp=('on', 1), enemyweakness=('analyzed', 1), idleinmenus=('on', 1), sortlists=('on', 1),
              itemorder=('kind', 4), spellorder=('cost', 3), fastdraworder=('newest', 2), armorder=('power', 3), gearorder=('name', 1),
-             encounters=('3/2', 4), exp=('3', 5), gella=('2', 4), itemfix=('on', 1), forward=('2', 1), start=('saves', 1), language=('english', 1),
+             encounters=('3/2', 4), exp=('3', 5), gella=('2', 4), itemfix=('on', 1), forward=('2', 1), forwardmode=('hold', 1), start=('saves', 1), language=('english', 1),
              achievements=('on', 1), mapbutton=('touchpad', 19), mapbutton2=('r1', 4),
              speedbutton=('back2', 15), speedbutton2=('f', 21),
              quicksavebutton=('back1', 14), quicksavebutton2=('f9', 24), quickloadbutton=('back3', 16), quickloadbutton2=('f5', 23),
@@ -269,10 +269,10 @@ def file_order():
     options = dict(screen='--no-fullscreen', size='--scale=fit', aspect='--aspect=4:3', strips='--no-fill-strips',
                    fieldzoom='--field-zoom=original', worldzoom='--world-zoom=original', resolution='--resolution=1',
                    smooth='--smooth', dithering='--dither', sixty='--no-sixty', crt='--crt=off', curved='--no-curved', buttons='--buttons=playstation', volume='--volume=9',
-                   battle='--no-quick-battle', battlespeed='--battle-speed=1',
+                   battle='--no-quick-battle', battlespeed='--battle-speed=1', battlespeedmode='--battle-speed-mode=toggle',
                    enemyhp='--enemy-hp=off', partyhp='--no-party-hp', enemyweakness='--enemy-weakness=off',
                    idleinmenus='--no-idle-in-menus', sortlists='--no-sort-lists', itemorder='--item-order=game', spellorder='--spell-order=game',
-                   fastdraworder='--fast-draw-order=game', armorder='--arm-order=game', gearorder='--gear-order=game', encounters='--encounters=original', exp='--exp=original', gella='--gella=original', itemfix='--no-item-fix', forward='--fast-forward=off',
+                   fastdraworder='--fast-draw-order=game', armorder='--arm-order=game', gearorder='--gear-order=game', encounters='--encounters=original', exp='--exp=original', gella='--gella=original', itemfix='--no-item-fix', forward='--fast-forward=off', forwardmode='--forward-mode=toggle',
                    speedbutton='--speed-button=r3', speedbutton2='--speed-button2=tab', mapbutton='--map-button=select', mapbutton2='--map-button2=none',
                    quicksavebutton='--quick-save-button=l3', quicksavebutton2='--quick-save-button2=f5',
                    quickloadbutton='--quick-load-button=l3', quickloadbutton2='--quick-load-button2=f9',

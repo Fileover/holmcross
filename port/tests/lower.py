@@ -35,6 +35,8 @@ NAME picks checks by the start of their names; without one, all of them. JOBS=8 
     dead        one that lies at the rim, stays too long, slides away or comes where nothing is asked does nothing, and the buttons work beside it. In between the
                 port's own menu opens and closes
     buttons     the speed, the save states, quick save and quick load below, on a map and in a battle
+    hold        the same button where the mode is "Hold": as long as a finger is on it, wherever that slides, while another one uses the menu; it says so, and is
+                dark without a speed. Into a battle and out of it in the way of the other mode; a page of the port ends it
     encounters  the bar's button for random battles, on and off, on a map, on the world map and in a battle (sheet-encounters.png)
     bar         the bar at the top is the same, dot for dot, above every page, at every size, but for buttons that are dark there: "Quick load" without a quick save, and all of
                 them while a page of the port is open. Without "Extra buttons" it is a thin one with the battery, and without a battery there is none
@@ -61,6 +63,7 @@ sys.path[:0] = ['port/tests', 'port/tools']
 import compare                                      # noqa: E402
 import deck                                         # noqa: E402
 import buttons as others                            # noqa: E402
+import forward                                      # noqa: E402
 import resolution                                   # noqa: E402
 import settings                                     # noqa: E402
 from deck import PROGRAM                            # noqa: E402
@@ -494,6 +497,36 @@ def buttons():
     return 'fast forward although it was "Off", 3 x in a battle, the encounters off and on, saved, loaded, the page'
 
 
+def hold():
+    def one(job):
+        field, fight = job
+        title = 'hold-%s-%s' % job
+        found = run(title, 'hold', *ON, '--fast-forward=2', '--battle-speed=3', '--forward-mode=' + field, '--battle-speed-mode=' + fight, field=int(field == 'hold'),
+                    keep=True, **FOUR)
+        return found, forward.parts_of((OUT / (title + '.log')).read_text()), (OUT / (title + '.log')).read_text()
+
+    jobs = ('hold', 'hold'), ('hold', 'toggle'), ('toggle', 'hold')
+    results = dict(zip(jobs, POOL.map(one, jobs)))
+    for (field, fight), (found, speeds, log) in results.items():
+        where = '%s, %s' % (field, fight)
+        if field == 'hold':
+            want = {'down': [1, 2], 'another finger': [2], 'up': [2, 1], 'slid': [1, 2, 1], 'a page': [1, 2, 1], 'lifted': [1]}
+            assert {part: speeds.get(part) for part in want} == want, '%s: %s' % (where, speeds)
+            rows = {name: found[name + '-lower'][:BAR] for name in ('map', 'fast', 'usual')}
+            assert rows['map'] == rows['usual'] != rows['fast'], where + ': the button does not say it'
+        taps = [(line.split('play: ')[-1], change) for line, change in re.findall(r'(port play: [\w ]+)\n(?:(?!port play: ).)*?((?:battle speed|fast forward): \w+)', log, re.S)]
+        assert taps == ([('anew', 'battle speed: 4')] if fight == 'toggle' else []), '%s: taps %s' % (where, taps)      # only a new one is a tap there
+        look = {name: found[name + '-lower'][:BAR * 4] for name in ('battle', 'battleusual')}
+        assert (look['battle'] != look['battleusual']) == (fight == 'hold'), where + ': what the button says in a battle'
+    by = by_of('1240x1080')
+    light = results['hold', 'hold'][0]['map-lower']
+    off = run('hold-off', 'place', *ON, '--forward-mode=hold', **TOWN)['walked-lower']
+    found = dark_in(off, light, by[0], by[2], 'off')
+    assert found == 'speed', 'without a speed it is not dark, but ' + found
+    compare.sheet(OUT / 'sheet-hold.png', 2, *(OUT / ('hold-hold-hold-%s.png' % name) for name in ('fast', 'battle', 'fast-lower', 'usual-lower', 'battle-lower', 'battleusual-lower')))
+    return 'as long as the finger is there; another one opens the menu meanwhile; into a battle and out of it with each pair of modes; dark without a speed'
+
+
 def encounters():
     """on and off in a town, on the world map and in a battle: nothing of the bar differs but that button. sheet-encounters.png"""
     def one(size):
@@ -711,7 +744,7 @@ def desk():
     return 'two windows, the keyboard is the game\'s, the cross of either ends it; the second is %s' % re.findall(r'\d+x\d+', size)[-1]
 
 
-CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, dim, rests, dark, row, choices, sizes, touch, dead, buttons, encounters, bar, taps, battery, gone, title, pace, desk]
+CHECKS = [same_field, same_menus, same_battle, same_guardian, same_title, above, enemies, map_, walk, sides, party, dim, rests, dark, row, choices, sizes, touch, dead, buttons, hold, encounters, bar, taps, battery, gone, title, pace, desk]
 
 
 def main():

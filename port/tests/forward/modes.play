@@ -1,0 +1,49 @@
+# modes.play -- "Fast forward mode" changes while fast forward is on:  slot=N,name=PATH. The test reads the speeds between the words
+include port/tests/load.play
+wait 60
+press tab                                           # "Toggle": on
+wait 10
+state keep 0
+wait 10
+say there and back                                  # and all is as it was
+press l3+r3
+wait 10
+row Fast forward mode
+press right
+press right
+press circle
+wait 30
+say hold
+press l3+r3
+wait 10
+row Fast forward mode
+shot $name-toggle.png
+press right
+wait 4
+shot $name-hold.png
+press circle
+wait 30
+say a state from before
+state take 0
+wait 40
+say held
+hold tab
+wait 20
+say toggle
+press l3+r3
+wait 10
+row Fast forward mode
+hold tab
+wait 4
+hold tab+right
+wait 4
+hold tab+circle
+wait 4
+hold tab
+wait 30
+hold none
+wait 20
+say pressed
+press tab
+wait 20
+stop

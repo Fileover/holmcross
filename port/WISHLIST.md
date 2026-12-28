@@ -69,7 +69,8 @@ Done: 2, 3 or 4 times as fast, with a button that switches it on and off. How, w
 "Fast forward".
 
 - Decided (user, 2026-12-24) and done: the button on a controller is the right stick pressed; any other can be given in "Controller Config.". What R2 does in the original, and what is lost with it, is in `README.md`: only a page down in lists.
-- Decided (user, 2026-12-25) and done: one button that switches it, none to hold. In a battle the same one goes to the next "Battle Speed" and fast forward rests; afterwards it is as it was before. One row in "Controller Config." for both, "Speed".
+- Decided (user, 2026-12-28) and done: the player chooses whether that button switches or is to be held, for fast forward and for "Battle Speed" apart: "Fast forward mode" and "Battle Speed mode", "Toggle" at first.
+- Decided (user, 2026-12-25) and done: one button that switches it, none to hold (changed on 2026-12-28, above). In a battle the same one goes to the next "Battle Speed" and fast forward rests; afterwards it is as it was before. One row in "Controller Config." for both, "Speed".
 - Proposed while R2 was the button, not built: R2 turns the page while a window with a list is open, and is fast forward's everywhere else. Then nothing is lost but the
   fast forward in lists. It needs a list of the windows that turn pages, and a rule for a button that is held while one opens.
 - Pictures that are never shown are not drawn any more (user, 2026-12-25), for a real 4 x on a Steam Deck at a high resolution: `README.md`, "Fast forward".

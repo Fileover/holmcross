@@ -315,11 +315,15 @@ unsigned Clock_Drag( unsigned worked );             // --slow=N: waits for N - 1
 
 /* ===== Fast forward (forward.c) ===== */
 
+enum { SPEED_TOGGLE, SPEED_HOLD };                  // what the buttons do: a press changes it, or it lasts for as long as one is down
+
 extern int  forwardSpeed;                           // a setting: 0 off, 1 to 3 one less than the factor
+extern int  forwardMode;                            // another one: SPEED_TOGGLE, SPEED_HOLD
 extern int  speedButtons[2];                        // settings too: they switch it on and off, and in a battle go to its next speed (Input_ButtonOf)
 
 unsigned Forward_Look( unsigned held );             // the buttons now, on the game's thread; without those it keeps from the game
 unsigned Forward_Taken( void );                     // those it keeps from the game, held or not
+unsigned Forward_Held( void );                      // and those of them that are held
 typedef struct {
     unsigned    before;                             // held at the last look
     unsigned    sticks;                             // pressed since both were free
@@ -327,6 +331,8 @@ typedef struct {
 
 unsigned Speed_Buttons( void );                     // those of speedButtons that are neither the map's nor needed by the game, and BUTTON_SPEED
 int  Press_Counts( press_t *press, unsigned held, unsigned own );
+int  Speed_IsDown( unsigned held, unsigned own );   // for SPEED_HOLD: one of these is; not a stick when the other one was pressed too
+int  Speed_IsHold( void );                          // the mode that counts now: in a battle its own, else fast forward's
 int  Forward_FoundButton( void );                   // while "Controller Config." is open: a button the game does not know, or 0
 int  Forward_Speed( void );                         // the speed for the next vertical blank: 1 to 4
 int  Forward_IsOn( void );
@@ -345,9 +351,11 @@ void Forward_DrawInCorner( int (*isWhite)( int x, int y ), unsigned *dots, int r
 /* ===== The speed of battles (battlespeed.c) ===== */
 
 extern int  battleSpeed;                            // a setting: one less than the factor
+extern int  battleSpeedMode;                        // another one: SPEED_TOGGLE, SPEED_HOLD
 
 unsigned BattleSpeed_Look( unsigned held );         // the buttons now, on the game's thread; without those it keeps from the game
 int  BattleSpeed_Now( void );                       // the speed for the next vertical blank: 1 to 4
+int  BattleSpeed_OfFights( void );                  // the same without the menus and messages, which keep their pace
 int  BattleSpeed_InBattle( void );                  // at the last vertical blank
 void BattleSpeed_Next( void );                      // to the next speed
 void BattleSpeed_Frame( void );                     // the game waits for the screen: looks whether a window is in the sign's place
@@ -835,6 +843,7 @@ void Lower_SetBattery( int percent, int isCharging );        // the same; percen
 int  Lower_ParseBattery( const char *text );        // for tests: --battery=37 or 37,charging; 0 when it is wrong
 typedef enum { LOWER_DOWN, LOWER_MOVE, LOWER_UP, LOWER_AWAY } lowerFinger_t;       // away: it has become something else, as a gesture of the system
 unsigned Lower_Keys( void );                        // BUTTON_*, what they are on the port's pages: held on the pad there, or pressed since this was last asked (lowertouch.c)
+unsigned Lower_SpeedKey( void );                    // BUTTON_SPEED, while a finger holds the bar's "Speed" and the mode is SPEED_HOLD (lowertouch.c)
 void Lower_Finger( lowerFinger_t what, int id, int x, int y );         // from any thread, in the dots of the last picture (lowertouch.c)
 int  Lower_FindSpot( const char *what, int number, int *x, int *y );   // for tests: the middle of "icon", "line", "card", "back", ... (its list of names); 0: there is none
 // window.c: the newest picture, w x h of 0xRRGGBB; NULL when that has been taken. It stays until the next call. part: x, y, w, h of what is new since the last one

@@ -4,13 +4,15 @@
 // the bar is no part of a page. It has the first rows of the screen, and the pages have the rest (lower.c). It is at the top for what a page has for the hands
 // is at its foot: "Back", "OK", "Menu", "Tools". Whoever wants one of those is not to hit "Quick load".
 //
-//   "Speed"            what the Speed button does: fast forward on and off, in a battle the next speed. When fast forward is "Off" it becomes twice as fast
+//   "Speed"            what the Speed button does: fast forward on and off, in a battle the next speed. When fast forward is "Off" it becomes twice as fast.
+//                      Where its mode is "Hold" it is no tap: the speed lasts for as long as a finger is on it (lowertouch.c), and the button says it then
 //   "Encounters"       random battles off and on, and says which it is now (encounters.c)
 //   "States"           opens the page of the save states
 //   "Quick save", "Quick load"     want a second tap on the same button within three seconds, and say so. A finger on anything else, another page or the time takes it back
 //
 // A button that would do nothing now is dark and stays where it is: all of them on the logos, in a film and while a page of the port is open; the quick
-// save where the game cannot be kept, as in the screen of the memory cards; "Quick load" as long as there is no quick save.
+// save where the game cannot be kept, as in the screen of the memory cards; "Quick load" as long as there is no quick save; "Speed" on "Hold" with no
+// speed chosen.
 // On the title "States" alone does something: a state can be loaded there.
 //
 // The battery is asked for by window.c, on Android only. Where it is not known, as on a desktop, nothing is drawn, but its place stays empty. Without the
@@ -191,13 +193,20 @@ static int CannotKeep( int now )
     return now - cannotSince >= CANNOT_FOR;
 }
 
+// On "Hold" nothing changes the setting, so without a speed there is nothing to hold.
+static int HasNoSpeed( void )
+{
+    return Speed_IsHold() && !( BattleSpeed_InBattle() ? battleSpeed : forwardSpeed );
+}
+
 void LowerBar_Frame( void )
 {
     int now = Clock_HostVBlanks(), hasQuick = QuickSave_IsThere(), cannot = CannotKeep( now ), i;
     int isIdle = !Program_IsPlayed() || Screen_ShowsFilm() || setMenuOpen || controllerOpen, hasFolder = *StateFiles_Folder() != 0;
 
     for ( i = 0; i < BUTTONS; i++ ) {
-        isDark[i] = ( isIdle && !( what[i] == ON_STATES && StartLine_IsTitle() ) ) || ( what[i] == ON_SAVE && ( !hasFolder || cannot ) ) || ( what[i] == ON_LOAD && !hasQuick );
+        isDark[i] = ( isIdle && !( what[i] == ON_STATES && StartLine_IsTitle() ) ) || ( what[i] == ON_SAVE && ( !hasFolder || cannot ) ) || ( what[i] == ON_LOAD && !hasQuick )
+                    || ( what[i] == ON_SPEED && HasNoSpeed() );
         if ( armed == what[i] && ( isDark[i] || ( now - armedAt >= AGAIN_FOR && !LowerTouch_IsPressed( armed ) ) ) ) {
             armed = ON_NOTHING;
         }
@@ -271,16 +280,16 @@ void LowerBar_Tap( lowerOn_t on )
 
 static int SpeedNow( void )
 {
-    return BattleSpeed_InBattle() ? battleSpeed + 1 : Forward_IsOn() ? forwardSpeed + 1 : 1;
+    return BattleSpeed_InBattle() ? BattleSpeed_OfFights() : Forward_IsOn() ? forwardSpeed + 1 : 1;
 }
 
 unsigned LowerBar_Key( const lowerSheet_t *whole )
 {
     lowerSpot_t on = LowerTouch_Pressed();
-    int         all[] = { whole->w, whole->by, kind, battery, LowerBar_Has( on.what ) ? on.what : ON_NOTHING, SpeedNow(), armed, encounterRate != 0, 0 }, i;
+    int         all[] = { whole->w, whole->by, kind, battery, LowerBar_Has( on.what ) ? on.what : ON_NOTHING, SpeedNow(), armed, encounterRate != 0, LowerTouch_IsPressed( ON_SPEED ), 0 }, i;
 
     for ( i = 0; i < BUTTONS; i++ ) {
-        all[8] |= isDark[i] << i;
+        all[9] |= isDark[i] << i;
     }
     return Lower_Sum( LOWER_SUM, all, sizeof( all ) ) | 1;
 }

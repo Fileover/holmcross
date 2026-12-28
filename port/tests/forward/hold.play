@@ -1,0 +1,88 @@
+# hold.play -- fast forward on "Hold", in the field: a stick and a key, both sticks, the port's menu and map, a save state, the game's
+#              "Controller Config." and the way to the title:  slot=N own=1 (R1 is a button for it). The test reads the speeds between the words
+include port/tests/load.play
+wait 60
+let held : padHeld:4
+let fading : screenFade:2
+until fading == 0 max 600
+say stick
+hold r3 40
+wait 10
+say key
+hold tab 40
+wait 10
+say short
+hold tab 2
+wait 10
+say joined                                          # L3 comes to it, and is let go first
+hold r3
+wait 20
+hold l3+r3
+wait 6
+hold r3
+wait 20
+hold none
+wait 10
+press circle
+wait 20
+say together                                        # the other way round
+hold l3
+wait 6
+hold l3+r3
+wait 6
+hold l3
+wait 6
+hold none
+wait 20
+say inside                                          # in the menu it does nothing, and none that is still down when that closes
+hold tab
+wait 10
+hold tab+circle
+wait 4
+hold tab
+wait 30
+hold none
+wait 10
+say anew
+hold tab 20
+wait 10
+say map
+hold tab
+wait 20
+hold tab+select
+wait 4
+hold tab
+wait 20
+hold tab+circle
+wait 4
+hold tab
+wait 30
+hold none
+wait 10
+say after the map
+hold tab 20
+wait 10
+say state
+hold tab
+wait 20
+state keep 0
+wait 20
+state take 0
+wait 40
+hold none
+wait 10
+say after the state
+hold tab 20
+wait 10
+say title
+hold r1
+wait 20
+if own == 1
+    if held & 8
+        fail the game gets the button of fast forward
+    end
+end
+hold r1+r2+l1+l2+select+start 40
+program opening max 300
+wait 30
+stop

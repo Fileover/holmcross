@@ -146,9 +146,15 @@ static const choice_t battleSpeeds[] = {
     { "1", "1x", "--battle-speed=1" }, { "2", "2x", "--battle-speed=2" }, { "3", "3x", "--battle-speed=3" },
     { "4", "4x", "--battle-speed=4" }, {}
 };
+static const choice_t battleSpeedModes[] = {
+    { "toggle", "Toggle", "--battle-speed-mode=toggle" }, { "hold", "Hold", "--battle-speed-mode=hold" }, {}
+};
 static const choice_t speeds[] = {
     { "off", "Off", "--fast-forward=off" }, { "2", "2x", "--fast-forward=2" }, { "3", "3x", "--fast-forward=3" },
     { "4", "4x", "--fast-forward=4" }, {}
+};
+static const choice_t forwardModes[] = {
+    { "toggle", "Toggle", "--forward-mode=toggle" }, { "hold", "Hold", "--forward-mode=hold" }, {}
 };
 // by their numbers (Input_ButtonOf), with the names that input.c has for them
 static const choice_t buttonNames[] = {
@@ -295,7 +301,9 @@ static const setting_t settings[] = {
     { .name = "battle", .page = PAGE_SETTINGS, .label = "Battle transition", .value = &quickWipe, .choices = wipes,
       .help = { "Fast: the field fades into the battle,", "where everybody is ready." } },
     { .name = "battlespeed", .page = PAGE_SETTINGS, .label = "Battle Speed", .value = &battleSpeed, .choices = battleSpeeds,
-      .help = { "Fights go faster, menus and messages", "do not. R3 in a battle changes it." } },
+      .help = { "Fights go faster, menus and messages", "do not. R3 is the button for it." } },
+    { .name = "battlespeedmode", .page = PAGE_SETTINGS, .label = "Battle Speed mode", .value = &battleSpeedMode, .choices = battleSpeedModes,
+      .help = { "Toggle: R3 goes to the next speed.", "Hold: faster only while R3 is down." } },
     { .name = "enemyhp", .page = PAGE_SETTINGS, .label = "Enemy HP bars", .value = &enemyBars, .choices = hpBars,
       .help = { "A bar at each enemy with what is left.", "Or only once Analyze has told its HP." } },
     { .name = "partyhp", .page = PAGE_SETTINGS, .label = "Party HP bars", .value = &partyBars, .choices = partyHpBars,
@@ -315,7 +323,9 @@ static const setting_t settings[] = {
     { .name = "itemfix", .page = PAGE_SETTINGS, .label = "255 item fix", .value = &itemFix, .choices = itemFixes,
       .help = { "On: swapping items in a battle no", "longer turns one item into 255." } },
     { .name = "forward", .page = PAGE_SETTINGS, .label = "Fast forward", .value = &forwardSpeed, .choices = speeds,
-      .help = { "R3 switches it on and off, but not in", "a battle. The music keeps its pace." } },
+      .help = { "With R3 the game goes faster, but not", "battles. The music keeps its pace." } },
+    { .name = "forwardmode", .page = PAGE_SETTINGS, .label = "Fast forward mode", .value = &forwardMode, .choices = forwardModes,
+      .help = { "Toggle: R3 switches it on and off.", "Hold: it is on only while R3 is down." } },
     { .name = "start", .page = PAGE_SETTINGS, .label = "Boot", .value = &skipIntro, .choices = starts,
       .help = { "Logos, film and title, or straight to", "your saves. From the next start." } },
     { .name = "language", .page = PAGE_SETTINGS, .label = "Language", .value = &language, .choices = languages, .has = Translation_Has, .apply = Translation_Changed,

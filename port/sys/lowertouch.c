@@ -19,7 +19,8 @@
 //   the pad                 while a page is open above that has no other below (lowerpad.c): each of its buttons is that of the controller for as long as a finger is on it
 //   a page of the port's own    a tap on a thing does what a press does there; on a value, takes that; on a save state, puts the cursor there (lowerport.c)
 //   "Menu", "Tools"         on the map: they open the main menu and the game's menu with the tools
-// The bar at the top, with the speed and the save states, has its own rules (lowerbar.c).
+// The bar at the top, with the speed and the save states, has its own rules (lowerbar.c). Where the mode of the speed is "Hold", a finger on "Speed" is a hand on a
+// button: it counts from the moment it comes down until it is lifted, wherever it slides, and another one can use the rest of the screen meanwhile.
 //
 // What must not press anything: a finger that lies at the rim, where the hand holds the device (but no hand is above the bar); one that stays longer than a tap; one that has slid away; a second one;
 // one that was there before the window it is on; and one that wakes the screen from black. Everything counts when the finger is lifted.
@@ -105,6 +106,10 @@ static struct {
     unsigned        line;                       // what stood in the line then
 } finger;
 
+static struct {
+    int             isDown, id;
+} speedFinger;                                  // the one that holds "Speed"
+
 static unsigned pressedKeys;                     // of the pad, since somebody last asked: a short tap is not lost
 
 static int IsMenus( lowerOn_t what )
@@ -123,11 +128,27 @@ static int IsLine( lowerOn_t what )
     return what == ON_LINE || what == ON_ROW || what == ON_VALUE;
 }
 
+// A finger that is on "Speed" when a battle begins or ends goes on in the way of the other mode if that is "Hold". Otherwise it never becomes a tap again.
+static void HoldSpeed( void )
+{
+    if ( finger.isDown && !finger.isDead && finger.on.what == ON_SPEED && Speed_IsHold() ) {
+        speedFinger.isDown = 1;
+        speedFinger.id = finger.id;
+        finger.isDown = 0;
+    }
+}
+
+unsigned Lower_SpeedKey( void )
+{
+    return speedFinger.isDown && Speed_IsHold() ? BUTTON_SPEED : 0;
+}
+
 static void Down( const lowerSheet_t *to, const lowerPage_t *page, const event_t *e, int isBlack )
 {
     lowerAsked_t    asked;
     int             rim = RIM * to->w / 1240, isBar;
 
+    speedFinger.isDown &= speedFinger.id != e->id;
     if ( finger.isDown ) {
         return;                                 // one at a time
     }
@@ -148,6 +169,7 @@ static void Down( const lowerSheet_t *to, const lowerPage_t *page, const event_t
     if ( finger.on.what == ON_KEY && !finger.isDead ) {
         pressedKeys |= finger.on.number;
     }
+    HoldSpeed();
 }
 
 // The list follows the finger. Its speed is a mean of the last few moves, for a finger that rests before it is lifted leaves the list where it is.
@@ -306,7 +328,7 @@ static void Hold( int held )
 
 int LowerTouch_Frame( const lowerSheet_t *whole, const lowerPage_t *page, int isBlack )
 {
-    int             isThere = finger.isDown, held;
+    int             isThere = finger.isDown || speedFinger.isDown, held;
     event_t         e;
     lowerAsked_t    asked;
 #ifdef __wasm__
@@ -316,10 +338,13 @@ int LowerTouch_Frame( const lowerSheet_t *whole, const lowerPage_t *page, int is
         Lower_Finger( what, id, x, y );
     }
 #endif
+    HoldSpeed();
     while ( Next( &e ) ) {
         isThere = 1;
         if ( e.what == LOWER_DOWN ) {
             Down( whole, page, &e, isBlack );
+        } else if ( speedFinger.isDown && e.id == speedFinger.id ) {
+            speedFinger.isDown = e.what == LOWER_MOVE;
         } else if ( finger.isDown && e.id == finger.id ) {
             int fromY = finger.y;
 
@@ -352,6 +377,7 @@ int LowerTouch_Frame( const lowerSheet_t *whole, const lowerPage_t *page, int is
 void LowerTouch_Forget( void )
 {
     memset( &finger, 0, sizeof( finger ) );
+    speedFinger.isDown = 0;
     pressedKeys = 0;
 }
 
@@ -367,6 +393,9 @@ unsigned Lower_Keys( void )
 
 int LowerTouch_IsPressed( lowerOn_t what )
 {
+    if ( what == ON_SPEED && Lower_SpeedKey() ) {
+        return !LowerBar_IsDark( what );
+    }
     return finger.isDown && !finger.isDead && finger.on.what == what && Clock_HostVBlanks() - finger.beganAt < TAP_AT_MOST;
 }
 

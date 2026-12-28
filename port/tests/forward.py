@@ -20,6 +20,9 @@ NAME picks checks by the start of their names; without one, all of them.
                 sticks, what goes into the settings file; and with that file it works. Left with circle nothing changes. A button that
                 is the only one of an action in the save stays the game's
     before      only with BEFORE=FILE, the program as it was before this option: with it off all is the same (as quickbattle.py's)
+    hold        "Fast forward mode" on "Hold": on while the button is down, to the frame; the other stick ends it and opens the menu; what is still down
+                when a menu, a map or a save state is over does nothing; the way to the title; and with it "Off" the button is the game's
+    modes       the mode changes while it is on, there and back too, and a save state from before does not bring it back
     pictures    the sign in the field and in a menu, at every shape and resolution; none in a battle, in video memory, over the
                 settings or afterwards
 
@@ -28,6 +31,7 @@ By the real clock, one after the other:
     rates       vertical blanks in a second at 2, 3 and 4 x in the field, and as ever in a battle; the pictures the window gets
     letgo       the first frames after it is switched off, and after 40 seconds of it: no jump, no freeze, no burst
     buttons     a controller: the buttons of its row; both sticks open the menu and nothing else
+    hold_pad    "Hold" with a controller: both sticks, and pulled out while the button is down; how soon the usual pace is there
     menu        the settings menu in the middle of it: the game stands still, and goes on as it was
     sleep       stopped for some seconds in the middle of it
     slow        a machine that cannot draw that fast: as fast as it goes, and the music whole
@@ -37,6 +41,7 @@ These need a desktop, which the image wildarms-test has (port/tests/deck.py):
 
     desk_keys   the keyboard: each of the three keys, alone and beside a controller; Alt+Tab
     desk_focus  another window takes the keyboard: it ends
+    desk_hold   the same on "Hold", with the key or the stick still down
 
 What it writes goes to build/port/forward/ (never into git); signs.png and signs4x.png have the pictures.
 """
@@ -165,10 +170,11 @@ def compare_scene(title, usual, fast, others=()):
 
 
 def same(scenes):
-    """four runs of a kind each: words that hold the same address of this program's by chance would look like a difference"""
+    """four runs of a kind each: words that hold the same address of this program's by chance would look like a difference. The last one holds the button"""
     def one(job):
         scene, fast, number = job
-        found = look('same_%s-%d-%d' % job, scene, *(['--fast-forward=4', ON] if fast else []))
+        on = [ON] if number < 3 else ['--forward-mode=hold', '--press=100:tab*10000000']
+        found = look('same_%s-%d-%d' % job, scene, *(['--fast-forward=4', *on] if fast else []))
         assert ('speed: 4 x' in found[3]) == bool(fast), scene + ': not faster'
         return found
 
@@ -252,6 +258,58 @@ def off():
     text = compare_scene('field', [one[0] for one in found[::2]], [one[0] for one in found[1::2]])
     assert 'but' not in text, text
     return text + ', and its sound'
+
+
+def parts_of(log):
+    """what the script says: [the speeds from there on, the one that was there first]"""
+    found, part, speed = {}, None, 1
+    for said, now in re.findall(r'port play: (?!\w+\.play)(.*)|sys +speed: (\d) x', log):
+        if said:
+            part = said.strip()
+            found[part] = [speed]
+        else:
+            speed = int(now)
+            found.setdefault(part, []).append(speed)
+    return found
+
+
+def lasted(log):
+    """the frames of each stretch that is faster"""
+    at = [(int(frame), int(speed)) for frame, speed in re.findall(r'\[ *(\d+)\] sys +speed: (\d) x', log)]
+    return [end - begin for (begin, speed), (end, _) in zip(at, at[1:]) if speed > 1]
+
+
+def hold():
+    log = run('hold', '--skip-intro', '--play=%shold.play,slot=%d,own=0' % (PLAYS, FIELD), '--fast-forward=3', '--forward-mode=hold', '--large-map=on')
+    want = {'stick': [1, 3, 1], 'key': [1, 3, 1], 'short': [1, 3, 1], 'joined': [1, 3, 1], 'together': [1], 'inside': [1], 'anew': [1, 3, 1],
+            'map': [1, 3, 1], 'after the map': [1, 3, 1], 'state': [1, 3, 1], 'after the state': [1, 3, 1], 'title': [1]}
+    found = parts_of(log)
+    assert {part: found.get(part) for part in want} == want, 'the speeds: %s' % found
+    assert log.count('settings: the menu opens') == 2 and 'map: room' in log and 'state: taken up' in log, 'not all has been opened'
+    frames = lasted(log)
+    assert frames[:4] == [40, 40, 2, 20], 'how long it lasts: %s' % frames
+    assert re.search(r'program \d+: opening', log), 'the six buttons do not lead to the title'
+    log = run('hold-r1', '--skip-intro', '--play=%shold.play,slot=%d,own=1' % (PLAYS, FIELD), '--fast-forward=3', '--forward-mode=hold', '--speed-button2=r1',
+              '--large-map=on')
+    found = parts_of(log)
+    assert found['title'] == [1, 3, 1] and found['stick'] == [1, 3, 1] and found['key'] == [1], 'R1 for it: %s' % found
+    # with fast forward "Off" the game has the button, as ever
+    log = run('hold-off', '--skip-intro', '--play=%strigger.play,slot=%d,game=1' % (PLAYS, FIELD), '--forward-mode=hold', '--speed-button=r2')
+    assert 'speed: ' not in log, 'faster though it is off'
+    log = run('hold-r2', '--skip-intro', '--play=%strigger.play,slot=%d,game=0' % (PLAYS, FIELD), '--forward-mode=hold', '--speed-button=r2', '--fast-forward=2')
+    assert 'speed: 2 x' in log, 'not faster'
+    return 'on for as many frames as the button is down; ended by the other stick, the menu, the map and a save state; the way to the title'
+
+
+def modes():
+    file = OUT / 'modes.txt'
+    file.write_text('forward = 2\n')
+    log = run('modes', '--skip-intro', '--play=%smodes.play,slot=%d,name=%s' % (PLAYS, FIELD, OUT / 'modes'), '--settings=%s' % file)
+    want = {'there and back': [2, 1, 2], 'hold': [2, 1], 'a state from before': [1], 'held': [1, 2], 'toggle': [2, 1], 'pressed': [1, 2]}
+    found = parts_of(log)
+    assert {part: found.get(part) for part in want} == want, 'the speeds: %s' % found
+    assert lines(file) == ['forward = 2', 'forwardmode = toggle'], 'the file: %s' % lines(file)
+    return 'there and back it stays on; with "Hold" it ends, and no save state brings it back; a button that is down is no press for "Toggle"'
 
 
 def tune(title, *options, times, on=60, off=60, rest=0, fight=0, **more):
@@ -610,6 +668,40 @@ def rows():
     return 'taken, swapped, kept in the file, and they work; what was there to hold is gone; the only button of an action stays its own'
 
 
+def hold_pad():
+    game = beat('hold_pad', '--fast-forward=4', '--forward-mode=hold', '--speed-button2=back1', each=1)
+    try:
+        for on in 0.3, 0.05, 1:
+            push(game, 1)
+            expect(game, 4, 'the stick')
+            time.sleep(on)
+            worst = settle(game, push(game, 0), 'held for %.2f s' % on)
+        for order in (8, 7), (7, 8):                        # both sticks: the menu, and nothing stays on
+            begin = game.tell('button %d 1' % order[0])
+            expect(game, 4 if order[0] == 8 else 1, 'one stick')
+            game.tell('button %d 1' % order[1])
+            game.wait('the menu opens', begin, 2)
+            expect(game, 1, 'in the menu')
+            game.tell('button 7 0')                         # the other one stays down
+            game.tell('button 1 1')
+            game.wait('the game goes on', begin, 2)
+            game.tell('button 1 0')
+            expect(game, 1, 'after the menu', 0.4)
+            game.tell('button 8 0')
+            expect(game, 1, 'both let go')
+        game.tell('button 16 1')
+        expect(game, 4, 'one on the back')
+        begin = game.tell('unplug')
+        game.wait('speed: 1 x', begin, 1)
+        expect(game, 1, 'pulled out', 0.5)
+        game.wait('controller: ', game.tell('plug'))
+        expect(game, 1, 'and in again', 0.5)
+        game.end()
+    finally:
+        game.stop()
+    return 'as long as it is down, and the usual pace %.0f ms later; both sticks open the menu; pulled out it ends' % (1000 * worst[0])
+
+
 def menu():
     game = beat('menu', '--fast-forward=4', each=1)
     try:
@@ -763,8 +855,44 @@ def desk_focus():
     return 'by a key or a stick: it ends with the keyboard, and works again afterwards'
 
 
-CHECKS = clock, same_field, same_battle, same_way, same_clock, off, trigger, rows, music, title, ending, before, pictures
-ALONE = rates, letgo, buttons, menu, sleep, slow, film, desk_keys, desk_focus       # these measure time
+def desk_hold():
+    desk = deck.Desktop(53)
+    try:
+        for pad in 0, 1:
+            game = desk_game('desk_hold-%d' % pad, desk, '--forward-mode=hold')
+
+            def press(on):
+                push(game, on) if pad else desk.do('xdotool', 'keydown' if on else 'keyup', 'Tab')
+
+            try:
+                if pad:
+                    game.wait('controller: ', game.tell('plug'))
+                press(1)
+                expect(game, 2, 'down', 0.8)
+                press(0)
+                expect(game, 1, 'let go', 0.3)
+                press(1)
+                expect(game, 2, 'down again', 0.3)
+                window = subprocess.Popen(['xev', '-event', 'keyboard'], env=dict(os.environ, **desk.env), stdout=subprocess.DEVNULL)
+                expect(game, 1, 'without the keyboard', 1)
+                press(0)
+                window.terminate()
+                time.sleep(1)
+                expect(game, 1, 'with it again')
+                press(1)
+                expect(game, 2, 'pressed again', 0.3)
+                press(0)
+                expect(game, 1, 'and let go', 0.3)
+                game.end()
+            finally:
+                game.stop()
+    finally:
+        desk.close()
+    return 'by a key or a stick: it ends with the keyboard though the button is still down'
+
+
+CHECKS = clock, same_field, same_battle, same_way, same_clock, off, trigger, rows, hold, modes, music, title, ending, before, pictures
+ALONE = rates, letgo, buttons, hold_pad, menu, sleep, slow, film, desk_keys, desk_focus, desk_hold       # these measure time
 
 
 def main():

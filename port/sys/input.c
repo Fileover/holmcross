@@ -123,6 +123,7 @@ unsigned Input_Buttons( int port )
          | Play_Buttons();
     keys = Lower_Keys();
     held |= keys ? Actions_Buttons( keys ) : 0;         // of the pad on the second screen
+    held |= Lower_SpeedKey();
     for ( i = 0; i < pressCount; i++ ) {
         if ( frameCount >= presses[i].from && frameCount < presses[i].to ) {
             held |= presses[i].buttons;

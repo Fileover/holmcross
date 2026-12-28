@@ -1,0 +1,56 @@
+# hold.play -- the bar's "Speed" while its mode is "Hold", on a map and in a battle; $name-STEP-lower.png     slot=N name=PATH kind=N group=N
+#     field=1: that is its mode on the map; 0: there it is "Toggle", and the finger comes down just before the battle
+include port/tests/load.play
+wait 60
+shot-lower $name-map-lower.png
+if field == 1
+    say down
+    finger-lower rest speed
+    wait 40
+    shot-lower $name-fast-lower.png
+    shot $name-fast.png
+    say another finger                                  # it opens the menu meanwhile, and closes it
+    finger-lower menu
+    until running & 4 max 60
+    wait 30
+    finger-lower back
+    until running !& 4 max 60
+    wait 30
+    say up
+    finger-lower lift speed
+    wait 10
+    shot-lower $name-usual-lower.png
+    say slid
+    finger-lower at 80 70 600 700 30
+    wait 10
+    say a page
+    finger-lower rest speed
+    wait 10
+    press l3+r3
+    wait 20
+    press circle
+    wait 30
+    say lifted
+    finger-lower lift speed
+    wait 10
+end
+say into a battle
+finger-lower rest speed
+wait 10
+random 3
+battle kind group
+menu
+wait 8
+shot-lower $name-battle-lower.png
+shot $name-battle.png
+say out of it
+finger-lower lift speed
+wait 8
+shot-lower $name-battleusual-lower.png
+say anew
+finger-lower rest speed
+wait 8
+finger-lower lift speed
+wait 8
+say end
+stop

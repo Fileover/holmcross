@@ -84,6 +84,8 @@ it on and off, and the game runs that much faster while the music plays on as it
 button changes the speed of battles. Other buttons for both: Options, Controller, "Controller Config.", "Speed". Every
 button of your controller will do. R2, for one, then no longer turns a page down in lists. Two small triangles in a corner show
 it. Films and the title keep their speed. The time played in your saves counts along: ten minutes at 3 x are half an hour.
+Toggle or Hold: "Fast forward mode" and "Battle Speed mode" in Settings say what the button does, each for its own. With
+"Hold" the game goes faster only as long as you keep the button down.
 Maps: off until you switch them on in Settings, "Map". That page has two parts, for the place you are in and for the world.
 Location Map. "Minimap" puts a map into a corner while you walk about. "Map style": the game's own picture made small, or a
 silhouette of the ground you can walk on; that one can lack ground that you have not stood on yet. The maps show what you

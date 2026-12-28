@@ -34,7 +34,7 @@
 // Time for the player: a picture at the game's own speed has PICTURE of it, and one at 2, 3 or 4 x a whole number of it too.
 #define PICTURE         12
 
-extern int      battleSpeed;            // the option (port/sys/battlespeed.c)
+extern int      BattleSpeed_OfFights( void );       // port/sys/battlespeed.c
 
 typedef struct {
     btlNum_t    num;                    // as the game had it at the end
@@ -97,7 +97,7 @@ static s32 IsDrawn( s32 i )
 // How long this picture stays, for the player.
 static s32 TimeOfPicture( void )
 {
-    return battleSpeed && BattlePace_Now() == PACE_FASTER ? PICTURE / ( battleSpeed + 1 ) : PICTURE;
+    return BattleSpeed_OfFights() > 1 && BattlePace_Now() == PACE_FASTER ? PICTURE / BattleSpeed_OfFights() : PICTURE;
 }
 
 /* ===== The fighters ===== */

@@ -3,17 +3,19 @@
 // The game runs faster because its vertical blanks do (clock.c). The sound has a clock of its own (sound.c) and knows
 // nothing of it: the music plays on as it was, and a sound effect sounds as it always does.
 //
-// Three settings: how fast (0: not at all), and two buttons that switch it on and off. Those are the row "Speed" of the game's own
-// "Controller Config." (port/game/controller.c), so they have no line in the settings menu. input.c asks here at each look at
-// the buttons, on the game's thread.
+// Four settings: how fast (0: not at all), two buttons for it, and what they do ("Fast forward mode"). On "Toggle" a press switches it on and
+// off. On "Hold" it is on for as long as one of them is down. The buttons are the row "Speed" of the game's own "Controller Config."
+// (port/game/controller.c), so they have no line in the settings menu. input.c asks here at each look at the buttons, on the game's thread.
 //
 // The game has no use for the sticks pressed and for some keys, but any other button can be given to fast forward too, and then the game
 // does not get it, wherever fast forward works. Two exceptions. All six buttons of the way to the title together are always the
 // game's. And the buttons of "Controller Config." are in each save, and these are not: with an older save a button can be both, and
 // the only one of its action. Then it is the game's, or nobody could say yes any more.
 //
-// In a battle it rests: "Battle Speed" is for that (battlespeed.c), and the same buttons change that one there. After the battle it is on
-// again if it was before (decided by the user).
+// In a battle it rests: "Battle Speed" is for that (battlespeed.c), and the same buttons change that one there, in the way of a mode of its
+// own. After the battle it is on again if it was before (decided by the user). A button that is down when a battle begins or ends goes on in
+// the way of the other mode if that is "Hold", and is no press for it if that is "Toggle". (With both on "Toggle" a key does count again when a
+// battle begins, as it always has.)
 //
 // Only WILDARMS.EXE goes faster, the game itself. The films, the title that waits for the end of its music, the logos and the
 // demonstration keep their own time (Program_IsPlayed).
@@ -23,9 +25,11 @@
 #include "../include/state.h"
 
 int                     forwardSpeed;                   // 0: off, 1: twice, 2: three times, 3: four times as fast
+int                     forwardMode;                    // SPEED_TOGGLE, SPEED_HOLD
 int                     speedButtons[2] = { NUMBER_R3, NUMBER_TAB };
 
-static int              switched;
+static int              switched;                       // on "Toggle"
+static int              isHeld;                         // on "Hold": its button is down, and it is fast forward's
 static int              ended;                          // Forward_End
 static unsigned         taken;
 static press_t          press, touched;
@@ -95,6 +99,21 @@ int Press_Counts( press_t *press, unsigned held, unsigned own )
     return counts;
 }
 
+// For "Hold": whether one of these buttons is down. A stick counts at once, but once the other one has joined it neither does until both are
+// free: they open the settings menu.
+static unsigned         sticks;                         // pressed since both were free, at the last look
+
+int Speed_IsDown( unsigned held, unsigned own )
+{
+    return ( held & own & ~( sticks == BOTH_STICKS ? BOTH_STICKS : 0 ) ) != 0;
+}
+
+// What the button is now, outside battles or in one.
+int Speed_IsHold( void )
+{
+    return ( BattleSpeed_InBattle() ? battleSpeedMode : forwardMode ) == SPEED_HOLD;
+}
+
 unsigned Speed_Buttons( void )
 {
     unsigned    own = 0;
@@ -110,28 +129,31 @@ unsigned Speed_Buttons( void )
 
 unsigned Forward_Look( unsigned held )
 {
-    int isOthers = setMenuOpen || ( held & TO_TITLE ) == TO_TITLE;
+    int isOthers = setMenuOpen || ( held & TO_TITLE ) == TO_TITLE, isHold = forwardMode == SPEED_HOLD;
+    int isResting = controllerOpen || !Program_IsPlayed() || BattleSpeed_InBattle();
 
+    sticks = held & BOTH_STICKS ? sticks | ( held & BOTH_STICKS ) : 0;
     taken = 0;
     if ( controllerOpen ) {                             // there the buttons are given away
         Try( held );
-    } else if ( forwardSpeed && Program_IsPlayed() && !BattleSpeed_InBattle() ) {
+    } else if ( forwardSpeed && !isResting ) {
         taken = Speed_Buttons();
         if ( taken == BUTTON_SPEED && !Lower_IsOn() && !Touch_IsShown() ) {
             switched = 0;                               // nothing could end it
         }
         taken &= ~BUTTON_SPEED;
     }
-    if ( Press_Counts( &press, held, isOthers ? 0 : taken ) ) {
+    isHeld = isHold && forwardSpeed && !isOthers && !isResting && Speed_IsDown( held, taken | BUTTON_SPEED );
+    if ( Press_Counts( &press, held, isOthers || isHold ? 0 : taken ) ) {
         switched = !switched;
     }
-    if ( Press_Counts( &touched, held, isOthers || controllerOpen || !Program_IsPlayed() || BattleSpeed_InBattle() ? 0 : BUTTON_SPEED ) ) {
+    if ( Press_Counts( &touched, held, isOthers || isResting || isHold ? 0 : BUTTON_SPEED ) ) {
         Forward_Toggle();
     }
     return isOthers ? held : held & ~taken;
 }
 
-// The button for a finger, on the second screen or over the picture (touch.c). It has to do something when fast forward is "Off" too.
+// The button for a finger on "Toggle", on the second screen or over the picture (touch.c). It has to do something when fast forward is "Off" too.
 void Forward_Toggle( void )
 {
     switched = !switched || !forwardSpeed;
@@ -144,9 +166,15 @@ unsigned Forward_Taken( void )
     return taken;
 }
 
+// Of the buttons that are down, those that it kept at the last look.
+unsigned Forward_Held( void )
+{
+    return press.before & taken;
+}
+
 int Forward_IsOn( void )
 {
-    return switched && !controllerOpen && !BattleSpeed_InBattle();
+    return ( forwardMode == SPEED_HOLD ? isHeld : switched ) && !controllerOpen && !BattleSpeed_InBattle();
 }
 
 int Forward_Speed( void )
@@ -154,7 +182,10 @@ int Forward_Speed( void )
     int isOver = __atomic_exchange_n( &ended, 0, __ATOMIC_SEQ_CST ) && !BattleSpeed_InBattle();     // there it rests anyway
 
     if ( isOver || !forwardSpeed || !Program_IsPlayed() ) {
-        switched = 0;
+        switched = isHeld = 0;
+    }
+    if ( forwardMode == SPEED_HOLD ) {
+        switched = 0;                                   // from before the mode was changed, or from a save state
     }
     return Forward_IsOn() ? forwardSpeed + 1 : 1;
 }
@@ -211,5 +242,5 @@ void Forward_DrawSign( unsigned *dots, int row, int w, int h, int more, int by )
 /* ===== Save states (state.h) ===== */
 
 STATE_PART( 1, switched );
-STATE_OUT( "settings", forwardSpeed, speedButtons );
-STATE_OUT( "of the buttons that are held now", ended, taken, press, touched, tried, found );
+STATE_OUT( "settings", forwardSpeed, forwardMode, speedButtons );
+STATE_OUT( "of the buttons that are held now", ended, taken, press, touched, tried, found, isHeld, sticks );

@@ -27,7 +27,8 @@ page for each, with what it lets you choose. To make one yourself you need no mo
 it to try. Right-click the app, Show Package Contents, Contents/Resources/modding.
 
 Keys: arrows; Z or Enter = cross, X or Escape = circle, A = square, S = triangle, Q W 1 2 = L1 R1 L2 R2, Space = Start, Backspace = Select, Tab = fast
-forward on and off when it has a speed in the settings, and in a battle the next speed of battles. F5 = quick save, F9 = quick load; on a controller the left
+forward on and off when it has a speed in the settings, and in a battle the next speed of battles; the settings have
+"Hold" for each, then it is faster only while the button is down. F5 = quick save, F9 = quick load; on a controller the left
 stick for both: pressed it saves, held until the bar in the corner is full it loads.
 Command + comma (or F1): the settings. Option + Enter (or F11): full screen and back. F10: enlarge by whole numbers. Command + Q: ends the game. The F-keys
 need fn held on most Macs. Controllers of Xbox, PlayStation and Nintendo work over Bluetooth and USB; both sticks pressed open the settings.

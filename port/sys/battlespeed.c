@@ -8,10 +8,11 @@
 // At twice the speed a battle has 60 pictures a second by itself, so the pictures between of the option "60 fps" are left out (middle.c) and
 // come back whenever the pace is the usual one.
 //
-// The button that switches fast forward elsewhere goes to the next speed in a battle (forward.c). It changes the setting, so the next
-// battle has that speed too.
+// The button is fast forward's (forward.c), but what it does here has a setting of its own, "Battle Speed mode". On "Toggle" a press goes to
+// the next speed. That changes the setting, so the next battle has that speed too. On "Hold" a battle goes at its usual speed, and at the one
+// that is set for as long as the button is down; nothing is changed by it.
 //
-// The sign with the speed stands where fast forward's does, in a battle, and not over a window.
+// The sign with the speed stands where fast forward's does, in a battle, and not over a window. On "Hold" it is there while the button is down.
 #include "port.h"
 #include "../include/battlepace.h"
 #include "../include/controller.h"
@@ -22,6 +23,7 @@
 #define SIGN_STAYS      75                              // vertical blanks, after a change to the usual speed
 
 int             battleSpeed;                            // 0: as the game was made, 1: twice as fast, up to 3: four times
+int             battleSpeedMode;                        // SPEED_TOGGLE, SPEED_HOLD
 
 static int      pace;                                   // BattlePace_Now, at the last vertical blank
 static int      signTime;
@@ -29,6 +31,7 @@ static int      signTime;
 /* ===== The button ===== */
 
 static press_t  press;
+static int      isHeld;                                 // on "Hold": it is down
 
 void BattleSpeed_Next( void )
 {
@@ -37,26 +40,38 @@ void BattleSpeed_Next( void )
     Log_Print( LOG_SYS, "battle speed: %d x", battleSpeed + 1 );
 }
 
-// The buttons now, on the game's thread; without those it keeps from the game.
+// The buttons now, on the game's thread; without those it keeps from the game. Where the button could do nothing, it is the game's. After
+// Forward_Look, which knows about the sticks.
 unsigned BattleSpeed_Look( unsigned held )
 {
     int         isOthers = pace == PACE_NONE || rushing || setMenuOpen || controllerOpen || ( held & TO_TITLE ) == TO_TITLE;
-    unsigned    own = isOthers ? 0 : Speed_Buttons();
+    int         isHold = battleSpeedMode == SPEED_HOLD;
+    unsigned    own = isOthers || ( isHold && !battleSpeed ) ? 0 : Speed_Buttons();
 
-    if ( Press_Counts( &press, held, own ) ) {
+    isHeld = isHold && Speed_IsDown( held, own );
+    if ( Press_Counts( &press, held, isHold ? 0 : own ) ) {
         BattleSpeed_Next();
+    }
+    if ( forwardMode == SPEED_HOLD ) {
+        press.before |= Forward_Held();                 // fast forward has kept it from here: no new press when a battle begins
     }
     return held & ~own;
 }
 
 /* ===== The speed ===== */
 
+// What the fights go at now: 1 to 4.
+int BattleSpeed_OfFights( void )
+{
+    return battleSpeedMode == SPEED_HOLD && !isHeld ? 1 : battleSpeed + 1;
+}
+
 // For the next vertical blank.
 int BattleSpeed_Now( void )
 {
     pace = Program_IsPlayed() ? BattlePace_Now() : PACE_NONE;
     signTime -= signTime > 0;
-    return pace == PACE_FASTER ? battleSpeed + 1 : 1;
+    return pace == PACE_FASTER ? BattleSpeed_OfFights() : 1;
 }
 
 int BattleSpeed_InBattle( void )
@@ -83,7 +98,7 @@ static int IsWhite( int x, int y )
         return 0;
     }
     if ( x >= 1 && x <= DIGIT_W ) {
-        return digits[battleSpeed][y - 1] >> ( DIGIT_W - x ) & 1;
+        return digits[BattleSpeed_OfFights() - 1][y - 1] >> ( DIGIT_W - x ) & 1;
     }
     return x > DIGIT_W + 1 && x <= 2 * DIGIT_W + 1 && ( times[y - 1] >> ( 2 * DIGIT_W + 1 - x ) & 1 );
 }
@@ -122,11 +137,13 @@ void BattleSpeed_NextPicture( void )
 // Into one row of a picture for the screen, as Forward_DrawSign, whose place it has when that is not there.
 void BattleSpeed_DrawSign( unsigned *dots, int row, int w, int h, int more, int by )
 {
-    if ( pace != PACE_NONE && ( battleSpeed || signTime ) && !coverShown ) {
+    int isLate = signTime && battleSpeedMode == SPEED_TOGGLE;
+
+    if ( pace != PACE_NONE && ( BattleSpeed_OfFights() > 1 || isLate ) && !coverShown ) {
         Forward_DrawInCorner( IsWhite, dots, row, w, h, more, by );
     }
 }
 
-STATE_OUT( "settings", battleSpeed );
+STATE_OUT( "settings", battleSpeed, battleSpeedMode );
 STATE_OUT( "of this moment, looked at again at each vertical blank", pace, signTime, coverNext, coverReady, coverShown );
-STATE_OUT( "of the buttons that are held now", press );
+STATE_OUT( "of the buttons that are held now", press, isHeld );

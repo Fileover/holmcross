@@ -42,7 +42,8 @@
 //     finger-lower WHAT [N] [FRAMES]   a tap below on "icon", "line", "card", "back", "yes", "speed", "load", ..., number N of them, or so long a press
 //                                  ("speed", "encounters", "states", "save" and "load" are in the bar at the top; a dark one is not there)
 //     finger-lower at X Y [X2 Y2 [FRAMES]]   the same on a place, or from one to another. It fails when WHAT is not there
-//     finger-lower rest WHAT [N]   puts it down there and leaves it, while the script goes on; finger-lower lift
+//     finger-lower rest WHAT [N]   puts it down there and leaves it, while the script goes on; finger-lower lift. One that rests on "speed" is
+//                                  another finger than all these, and lifted by finger-lower lift speed
 //     battery N[,charging]         it has so many per cent from now on; battery off: that is not known
 //     display W H                  the second screen is another one now, of that size; 0 0: it is gone
 //     record FILE                  from now on a film of what the screen shows, FILE.wav its sound; record alone: its end (record.c)
@@ -406,6 +407,7 @@ static int PressLower( const char *p )
     static int  from[2], to[2], downAt;         // downAt: a frame, 0: not yet
     static long frames;
     static int  isLeft;                         // it stays there when the command is over
+    static int  speedAt[2];
     int         at, i;
     char        what[16];
     long        value = 0;
@@ -426,7 +428,11 @@ static int PressLower( const char *p )
         if ( !strcmp( what, "lift" ) ) {
             frames = 0;
             downAt = frameCount;
-            Lower_Finger( LOWER_UP, 1, from[0], from[1] );
+            if ( !strncmp( p, "speed", 5 ) ) {
+                Lower_Finger( LOWER_UP, 2, speedAt[0], speedAt[1] );
+            } else {
+                Lower_Finger( LOWER_UP, 1, from[0], from[1] );
+            }
             return 0;
         }
         if ( !strcmp( what, "at" ) ) {
@@ -448,8 +454,13 @@ static int PressLower( const char *p )
         if ( *p ) {
             TakeValue( p, &frames );
         }
-        Lower_Finger( LOWER_DOWN, 1, from[0], from[1] );
         downAt = frameCount;
+        if ( isLeft && !strcmp( what, "speed" ) ) {
+            memcpy( speedAt, from, sizeof( speedAt ) );
+            Lower_Finger( LOWER_DOWN, 2, from[0], from[1] );
+        } else {
+            Lower_Finger( LOWER_DOWN, 1, from[0], from[1] );
+        }
         return isLeft;
     }
     at = frameCount - downAt;

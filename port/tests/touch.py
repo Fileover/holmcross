@@ -8,6 +8,7 @@ NAME picks checks by the start of their names; without one, all of them.
     alone       port/tests/touch_test.c, without the game: on 13 screens in three sizes every button is on the free part, large enough and clear of the others; each
                 press, sliding round the directions and over the faces, a thumb that trembles or slips off, several fingers, one beside the buttons, 200000 any ones
     fingers     told fingers in the program's window (deck_shim.c): each button gets to the game, and lifting it too; slow and quick ones
+    hold        "Hold" of the speed: as long as the finger is on it, also when it slides or another thumb plays; not after a controller is connected
     comes       there without a controller, gone when one is connected, back when it is taken away; not gone for a remote control; "Always" and "Never"
     menu        the settings menu with a finger only: open it, go to a row, change a value, the next page, the save states, typing, close it
     same        off, or with a controller: the same picture in the window and the same console's memory as a program without them; and shown but not
@@ -179,6 +180,47 @@ def fingers():
     return 'ten buttons, each held for as long as the finger and at least for 50 ms; six ways, two thumbs, the speed and the quick save; one on the picture does nothing'
 
 
+def hold():
+    game = standing('hold', '--fast-forward=3', '--forward-mode=hold')
+    try:
+        places = game.places()
+        x, y = places['speed']
+        for _ in range(2):
+            start = game.finger('down', x, y)
+            game.wait('speed: 3 x', start, 1)
+            game.finger('move', x - 300, y + 300)                       # a thumb that slips off still holds it
+            game.tap(*places['cross'], 0.1, 2)
+            time.sleep(0.5)
+            assert not [line for when, line in game.lines if when > start and 'speed: 1 x' in line], 'it ends while the finger is there'
+            start = game.finger('up', x - 300, y + 300)
+            game.wait('speed: 1 x', start, 1)
+            time.sleep(0.3)
+        start = game.finger('down', x, y)
+        game.wait('speed: 3 x', start, 1)
+        picture_of(game, 'hold-field')
+        start = game.tell('plug')                                       # the buttons go
+        game.wait('speed: 1 x', start, 2)
+        time.sleep(0.5)
+        assert not [line for when, line in game.lines if when > start and 'speed: 3 x' in line], 'it goes on without a button'
+        game.end()
+    finally:
+        game.stop()
+    game = standing('hold-battle', '--battle-speed=3', '--battle-speed-mode=hold', scene=1)
+    try:
+        x, y = game.places()['speed']
+        picture_of(game, 'hold-battle-up')
+        game.finger('down', x, y)
+        time.sleep(0.3)
+        picture_of(game, 'hold-battle-down')
+        game.finger('up', x, y)
+        time.sleep(0.3)
+        assert not [line for _, line in game.lines if 'battle speed: ' in line], 'the setting has changed'
+        game.end()
+    finally:
+        game.stop()
+    return 'as long as the finger is there, wherever it slides, and beside another one; the setting of a battle stays; it ends when a controller comes'
+
+
 def comes():
     game = standing('comes')
     try:
@@ -332,7 +374,7 @@ def pictures():
     return '%d in %s' % (len(jobs), OUT)
 
 
-CHECKS = [alone, fingers, comes, menu, same, pictures]
+CHECKS = [alone, fingers, hold, comes, menu, same, pictures]
 
 
 def main():
