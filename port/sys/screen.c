@@ -3,10 +3,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include "port.h"
+#include "../psyq/film.h"
 #include "../psyq/middle.h"
 
 unsigned short          vram[VRAM_ALL][VRAM_W];   // what is in it stays when another program starts
 int                     noDither;
+int                     filmCut;                // setting: a film without the black bars of its own
 
 static displayArea_t    area;
 #define REPEAT              15                  // vertical blanks after which an unchanged picture is sent again
@@ -311,6 +313,22 @@ void Screen_LogMiddle( int x, int y )
     Log_Print( LOG_DOTS, "frame %d: the one between, %08x", frameCount, sum );
 }
 
+// The opening film has 192 rows, which the game puts in the middle of its 240; the ending has them all. What is left out here is only
+// what lies beside the film's pictures. A film of a mod may have another size.
+static void CutBars( displayArea_t *a )
+{
+    filmFrame_t frame;
+
+    if ( filmCut && a->on && a->rgb24 && Film_Frame( &frame ) && frame.x + frame.w <= a->w && frame.y + frame.h <= a->h
+         && ( frame.w < a->w || frame.h < a->h ) ) {
+        a->x += frame.x * 3 / 2;                // three bytes a dot, two in each of video memory
+        a->y += frame.y;
+        a->w = frame.w;
+        a->h = frame.h;
+        a->cut = 1;
+    }
+}
+
 void Screen_SetDisplay( const displayArea_t *shown )
 {
     shownRow = shown->y;
@@ -318,6 +336,7 @@ void Screen_SetDisplay( const displayArea_t *shown )
     area.w = area.w < 0 ? 0 : area.w > PICTURE_MAX_W ? PICTURE_MAX_W : area.w;
     area.h = area.h < 0 ? 0 : area.h > PICTURE_MAX_H ? PICTURE_MAX_H : area.h;
     Stage_Display( &area );
+    CutBars( &area );
     if ( Log_On( LOG_DOTS ) ) {
         Port_Apart( LogDots );
     }
@@ -370,6 +389,11 @@ void Screen_ShowBetween( int x, int down )
 int Screen_ShowsFilm( void )
 {
     return area.on && area.rgb24;
+}
+
+int Screen_IsCut( void )
+{
+    return area.cut && !instead;
 }
 
 int Screen_Read( unsigned *dots, int *w, int *h, int *more, int *by )

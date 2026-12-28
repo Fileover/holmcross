@@ -102,6 +102,9 @@ static const choice_t touchSizes[] = {
 static const choice_t touchGlasses[] = {
     { "low", "Low", "--touch-transparency=low" }, { "normal", "Normal", "--touch-transparency=normal" }, { "high", "High", "--touch-transparency=high" }, {}
 };
+static const choice_t filmBars[] = {
+    { "original", "Original", "--film-bars" }, { "nobars", "Without bars", "--no-film-bars" }, {}
+};
 static const choice_t wipes[] = {
     { "original", "Original", "--no-quick-battle" }, { "quick", "Fast", "--quick-battle" }, {}
 };
@@ -233,6 +236,8 @@ static const setting_t settings[] = {
       .help = { "Wider than 4:3 shows more at the", "sides of maps and battles." } },
     { .name = "strips", .page = PAGE_SCREEN, .label = "Black strips", .value = &stripsFilled, .choices = strips,
       .help = { "Original game cropped the top and", "bottom, this removes those strips." } },
+    { .name = "openingfilm", .page = PAGE_SCREEN, .label = "Opening film", .value = &filmCut, .choices = filmBars,
+      .help = { "Without its own black bars it is drawn", "as large as fits. Nothing is cut off." } },
     { .name = "fieldzoom", .page = PAGE_SCREEN, .label = "Location zoom", .value = &fieldZoom, .choices = zooms,
       .help = { "Towns and dungeons from farther off or", "nearer. Small rooms do not go farther." } },
     { .name = "worldzoom", .page = PAGE_SCREEN, .label = "World map zoom", .value = &worldZoom, .choices = worldZooms,

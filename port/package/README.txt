@@ -41,6 +41,8 @@ sides. The game itself goes on exactly as in 4:3, so somebody far at the side ma
 In battles and in the menu the windows stand at the sides of the wider picture.
 Black strips: the original keeps a narrow black strip above and below its picture. "Filled" draws maps and battles up to the
 edge there. Films, the title and the choice of a save have nothing there and stay as they are.
+Opening film: "Without bars" cuts off the black bars that the film itself has above and below, and draws it as large as
+fits. Nothing of its picture is lost.
 Location zoom, World map zoom: towns and dungeons, and the world, from farther off (1/2 x, 2/3 x) or nearer (4/3 x to 2 x). A
 room that is too small for a farther view keeps the original's, and so do scenes in which the game moves the view. The game
 itself goes on exactly as before. So that all dots stay the same size, 2/3 x and 4/3 x are drawn at 3 x, 1/2 x and 3/2 x

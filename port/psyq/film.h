@@ -14,8 +14,16 @@ void Film_Start( int sector );              // the disc plays a film from there 
 void Film_Stop( void );                     // it does something else
 int  Film_IsPlaying( void );
 void Film_DecodeFrame( void );              // the frame read last goes to the picture decoder
+void Film_Placed( int x, int y );           // the first part of its picture goes there in the video memory
 void Film_ShowFrame( void );                // the frame that was decoded is on the display
 void Film_AddTime( unsigned microseconds ); // unpacking and decoding took that long
 unsigned Film_TakeTime( void );             // all of it since the last call
+
+// Where the film's pictures are on the display and how large, in dots.
+typedef struct {
+    int x, y, w, h;
+} filmFrame_t;
+
+int  Film_Frame( filmFrame_t *frame );      // 0 before the first one
 
 #endif

@@ -188,6 +188,7 @@ static void Usage( void )
         "These win over the file of the settings:\n"
         "  --fullscreen, --no-fullscreen   the full screen (the default in a package) or a window (F11)\n"
         "  --scale=fit, --scale=whole      as high as the screen, or a whole multiple of the original (F10)\n"
+        "  --film-bars, --no-film-bars     the opening film with its black bars, or without them and larger\n"
         "  --dither, --no-dither           the console's dot pattern in smooth colours\n"
         "  --aspect=W:H                    4:3 (the console's), 16:10, 16:9 or screen: wider shows more at the sides\n"
         "  --field-zoom=Z, --world-zoom=Z  1/2, 2/3 (farther), original, 4/3, 3/2 or 2 (nearer): towns and dungeons, and the world map\n"
@@ -279,6 +280,7 @@ static void Usage( void )
         "  --twins=N        do every Nth call of each handwritten function also as the original does, and compare\n"
         "  --sound-twins    with --fast and --skip-intro: do every call of the sound library also as the original does, and compare\n"
         "  --film-twins=FILE  unpack a film of the disc (\\\\STR\\\\WAOP.STR;1) also as the original does, and compare\n"
+        "  --film-edges=FILE  say which rows and columns of a film are black in all of its pictures\n"
         "  --state-test=FRAME:N[:EVERY]  with --fast: keep a save state, play N pictures, take it up, play them again and\n"
         "                   compare; again every EVERY pictures\n"
         "  --state-record=FILE   with it: write the state and what came after it to a file, and end\n"
@@ -380,6 +382,7 @@ int main( int argc, char **argv )
                     && !( !strncmp( a, "--cover=", 8 ) && Cover_Start( a + 8 ) )
                     && !( !strncmp( a, "--twins=", 8 ) && Twins_Start( a + 8 ) )
                     && !( !strncmp( a, "--film-twins=", 13 ) && FilmTwins_Choose( a + 13 ) )
+                    && !( !strncmp( a, "--film-edges=", 13 ) && FilmEdges_Choose( a + 13 ) )
                     && !( !strncmp( a, "--achievements-server=", 22 ) && Achievements_ChooseServer( a + 22 ) )
                     && !( !strncmp( a, "--own-language=", 15 ) && PortWords_Force( a + 15 ) )
                     && !( !strncmp( a, "--states=", 9 ) && StateFiles_Choose( a + 9 ) )

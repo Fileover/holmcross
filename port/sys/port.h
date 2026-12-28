@@ -219,6 +219,9 @@ void SoundTwins_Report( void );
 int  FilmTwins_Choose( const char *path );          // --film-twins=FILE, the unpacking of a film (filmtwins.c)
 int  FilmTwins_On( void );
 void FilmTwins_Run( void ) __attribute__(( noreturn ));
+int  FilmEdges_Choose( const char *path );          // --film-edges=FILE, where a film's picture begins (port/psyq/filmedges.c)
+int  FilmEdges_On( void );
+void FilmEdges_Run( void ) __attribute__(( noreturn ));
 
 int  MusicList_Choose( const char *path );          // --list-music, and with a folder also their sound (musiclist.c); path: "" for none
 int  MusicList_On( void );
@@ -714,6 +717,7 @@ int  Stage_Move( int x, int y, int w, int h, int toX, int toY );    // a copy; 1
 extern unsigned short   vram[VRAM_ALL][VRAM_W];    // video memory (screen.c)
 
 extern int  noDither;                               // --no-dither: leave out the pattern in smooth colours
+extern int  filmCut;                                // --no-film-bars: the opening film without its black bars, and larger
 
 // the part of video memory the display shows
 typedef struct displayArea_s {
@@ -723,6 +727,7 @@ typedef struct displayArea_s {
     int     staged;                                 // it lies on the stage
     int     rgb24;                                  // three bytes a dot
     int     on;                                     // else the screen is black
+    int     cut;                                    // a film without the black bars of its own (filmCut): there is nothing above and below it
 } displayArea_t;
 
 void Screen_SetDisplay( const displayArea_t *shown );
@@ -731,6 +736,7 @@ void Screen_LogMiddle( int x, int y );               // for tests: a sum of one,
 void Screen_NextComes( void );                       // before the vertical blank after which the game shows its next picture
 void Screen_VBlank( int nextComes );                 // nextComes: the game shows its next picture right after it
 int  Screen_ShowsFilm( void );
+int  Screen_IsCut( void );                          // what the window gets now is a film without its bars
 // A picture is w x h of the console's dots, and by times as many across and down: at most PICTURE_DOTS, 0xRRGGBB.
 // more: as in displayArea_t.
 int  Screen_Read( unsigned *dots, int *w, int *h, int *more, int *by );     // the game's; 0 when there is none

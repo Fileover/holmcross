@@ -1,0 +1,4 @@
+# film.play -- the opening film, for as long as one looks
+include begin.play
+say it plays
+wait 1000000

@@ -1,0 +1,5 @@
+# begin.play -- to be included: the opening film plays, and some seconds of it are over
+include port/tests/start/names.play
+program opening max 900
+until step == 129 max 60
+wait 300

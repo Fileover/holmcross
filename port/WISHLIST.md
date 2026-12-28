@@ -361,8 +361,9 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
 - Then: somebody who plays such a disc from beginning to end: tests do not read the conversations.
 - Other forms of an image (CHD) are not wanted.
 
-**Settings for the opening film** (GitHub #1, marked by the user, 2026-12-28). To find out first: which films have black bars of their own in the picture (the opening has, it is said), and where exactly the picture begins.
-- Fill the screen: on a wide screen the bars of the film's own are cut off and the picture is drawn as large as it goes, without cutting anything of the picture itself. Off by default. What is drawn over a film, as a sign or a message, stays whole.
+**Settings for the opening film** (GitHub #1, marked by the user, 2026-12-28).
+- Done: "Opening film: Without bars" on the page "Screen", off by default: the film's own black bars are cut off and the picture is drawn as large as it goes, with nothing of the picture itself cut; see `README.md`, "Films". Only the opening has such bars, 24 rows above
+  and 24 below on every disc; the ending uses the whole picture.
 - The logo of the Japanese title screen: **not now** (user, 2026-12-28). It would only make sense if the port played the Japanese disc, and that one is an earlier and different build of the game.
 
 **The music of Alter Code: F** (user, 2026-12-25; the last of the list). The music of the remake for the PlayStation 2 in place of the original's. Built in, or a mod? Proposed: both halves where they belong.

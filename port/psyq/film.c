@@ -21,6 +21,7 @@
 #define DATA                24
 
 #define PICTURES_ID         0x0160          // of StHEADER
+#define PICTURES_APART      240             // rows, in the video memory
 #define MOST_LOGS           8               // frames left out, said one by one
 
 int             StCdIntrFlag;               // the game reads its own; ours is never set: nothing is put off
@@ -36,9 +37,12 @@ static u_long   firstFrame, lastFrame;      // the ones the game wants
 // for the log and the tests
 typedef struct {
     int     number, sector;                 // the first of its sectors
+    int     w, h;
 } frame_t;
 static frame_t  readFrame, decodedFrame;
 static int      lastShown;                  // its number
+static filmFrame_t onScreen;                // of its pictures; w is 0 before the first one
+static int      isPlacing;                  // one was decoded, and nothing of it is in the video memory yet
 static int      shown, leftOut, leastLag, mostLag, mostLagAt;
 
 /* ===== Reading ===== */
@@ -162,6 +166,7 @@ void Film_Start( int sector )
     nextSector = sector;
     searched = -1;
     lastShown = shown = leftOut = mostLag = 0;
+    onScreen.w = 0;
     leastLag = 1 << 30;
 }
 
@@ -183,6 +188,25 @@ int Film_IsPlaying( void )
 void Film_DecodeFrame( void )
 {
     decodedFrame = readFrame;
+    isPlacing = playing;
+}
+
+// The game has two pictures, one below the other, and puts each strip of 16 dots there from the left to the right.
+void Film_Placed( int x, int y )
+{
+    if ( isPlacing ) {
+        onScreen.x = x * 2 / 3;             // three bytes a dot, two in each of video memory
+        onScreen.y = y % PICTURES_APART;
+        onScreen.w = decodedFrame.w;
+        onScreen.h = decodedFrame.h;
+        isPlacing = 0;
+    }
+}
+
+int Film_Frame( filmFrame_t *frame )
+{
+    *frame = onScreen;
+    return onScreen.w > 0;
 }
 
 void Film_ShowFrame( void )
@@ -273,6 +297,8 @@ u_long StGetNext( u_long **addr, u_long **header )
     }
     ready = 0;
     readFrame.number = head->frameCount;
+    readFrame.w = head->width;
+    readFrame.h = head->height;
     frameOut = 1;
     *header = (u_long *)head;
     *addr = (u_long *)data;

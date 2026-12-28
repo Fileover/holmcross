@@ -87,6 +87,7 @@ typedef struct {
     int         blank;                  // the vertical blank it belongs to
     int         w, h, by;               // by dots for each of the console's, across and down
     int         more;                   // so many of w are more than the 4:3 of a television has
+    int         isCut;                  // a film without its black bars: the picture is all there is, not the television's 240 lines
     unsigned    *dots;                  // each picture has room of its own; the pictures change hands, not the dots
 } picture_t;
 
@@ -139,6 +140,7 @@ static void Describe( int blank, int w, int h, int more, int by )
     next.h = h;
     next.more = more;
     next.by = by;
+    next.isCut = Screen_IsCut();
 }
 
 // With the lock, as the next two. When the screen is behind, the oldest one goes.
@@ -528,6 +530,22 @@ static void DrawTouch( void )
 
 /* ===== The picture ===== */
 
+// How high the television's lines are on the screen, all 240 or 480, when the picture is as large as fits. Of a film without its bars only
+// the picture itself has to fit, so they may be higher than the screen.
+static int LinesHigh( const picture_t *p, int lines, int outW, int outH, int isCut )
+{
+    int h = outW * 3 * ( p->w - p->more ) / ( 4 * p->w );
+
+    outH = isCut ? ( outH * lines + p->h - 1 ) / p->h : outH;
+    if ( h > outH || ( p->more && h + h / 200 >= outH ) ) {     // a whole number of dots is not quite the screen's shape
+        h = outH;
+    }
+    if ( windowWhole && h >= lines ) {
+        h -= h % lines;
+    }
+    return h;
+}
+
 // The television's picture is 4:3 and 240 lines high, or 480; fewer lines leave a black bar above and below. A wider picture
 // (stage.c) has its dots in the same proportion. When all of it does not fit the screen, it is made smaller. The dots
 // are first enlarged a whole number of times, to at least the size on the screen and less than twice that, and then
@@ -545,19 +563,16 @@ static void DrawPicture( const picture_t *p )
     screenW = outW;
     screenH = outH;
     usual = p->w - p->more;
-    h = outW * 3 * usual / ( 4 * p->w );
-    if ( h > outH || ( p->more && h + h / 200 >= outH ) ) {     // a whole number of dots is not quite the screen's shape
-        h = outH;
-    }
-    if ( windowWhole && h >= lines ) {
-        h -= h % lines;
-    }
+    h = LinesHigh( p, lines, outW, outH, p->isCut );
     w = h * 4 * p->w / ( 3 * usual );
     if ( w > outW ) {
         w = outW;
     }
     to.w = w;
     to.h = h * p->h / lines;
+    if ( to.h > outH ) {
+        to.h = outH;
+    }
     to.x = ( outW - to.w ) / 2;
     to.y = ( outH - to.h ) / 2;
 
@@ -583,7 +598,7 @@ static void DrawPicture( const picture_t *p )
     if ( filter ) {
         crtGlass_t glass = { filter, windowCurved && CanCurve(), to, to, p->h };
 
-        if ( glass.curved ) {
+        if ( glass.curved && !p->isCut ) {
             glass.at.y = ( outH - h ) / 2;
             glass.at.h = h;
         }
@@ -592,6 +607,11 @@ static void DrawPicture( const picture_t *p )
         sdl.RenderCopy( renderer, enlarged ? enlarged : source, NULL, &to );
     }
     if ( Touch_IsPossible() ) {
+        if ( p->isCut ) {                       // the buttons stay where they are beside every other picture
+            h = LinesHigh( p, lines, outW, outH, 0 );
+            to.w = h * 4 / 3;
+            to.x = ( outW - to.w ) / 2;
+        }
         w = to.w * usual / p->w;                // without what a wider one has at its sides: there the port's menus are, 240 lines high
         Touch_SetPicture( ( outW - w ) / 2, ( outH - h ) / 2, w, h, to.x );
         DrawTouch();

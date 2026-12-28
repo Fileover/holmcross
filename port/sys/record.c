@@ -137,6 +137,10 @@ static void Write( void )
     if ( Screen_ReadShown( shown, &w, &h, &more, &by ) ) {
         width = PICTURES_W * factor * w / ( w - more );     // what is as wide as a television's picture without more
         height = h > 256 ? h * factor / 2 : h * factor;
+        if ( Screen_IsCut() ) {
+            width = filmW < filmH * w / h ? filmW : filmH * w / h;      // as large as it fits, as in the window
+            height = width * h / w;
+        }
         left = ( filmW - width ) / 2;
         top = ( filmH - height ) / 2;
         for ( y = 0; y < filmH; y++ ) {

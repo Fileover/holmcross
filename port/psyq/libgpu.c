@@ -201,6 +201,7 @@ int LoadImage( RECT *rect, u_long *p )
 
     Log_Print( LOG_GPU, "LoadImage( %d, %d, %d x %d, %p )", rect->x, rect->y, rect->w, rect->h, p );
     if ( !sidesRunning && CheckRect( "LoadImage", rect ) ) {
+        Film_Placed( rect->x, rect->y );
         Tell( Laid_Change, rect );
         for ( y = 0; y < rect->h; y++ ) {
             for ( x = 0; x < rect->w; x++ ) {

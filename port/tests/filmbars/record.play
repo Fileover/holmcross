@@ -1,0 +1,6 @@
+# record.play -- some pictures of the opening film into a film of the port's:  file=FILE
+include begin.play
+record $file
+wait 4
+record
+stop

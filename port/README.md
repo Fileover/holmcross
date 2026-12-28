@@ -84,9 +84,11 @@ the opening film, the title. Options, most of them for tests:
 | `--no-sound` | does not use the sound device; the music still runs and ends |
 | `--wav=FILE` | writes what sounds to a file, also without a device or a window; with `--fast` the same file every time |
 | `--sound-twins` | with `--fast` and `--skip-intro`: runs the original's sound library beside the port's, see "Sound" |
+| `--film-edges=FILE` | says which rows and columns of a film of the disc ever have anything in them, and ends; see "Films" |
 | `--film-twins=FILE` | unpacks a film of the disc also with the original's code, compares, and ends; see "Films" |
 | `--resolution=N` | 1 (the console's, the default) to 8: so many times the dots across and down, see "A higher resolution" |
 | `--aspect=SHAPE` | `4:3` (the default), `16:10`, `16:9` or `screen`: a wider picture, see "A wider picture" |
+| `--no-film-bars`, `--film-bars` | the opening film without its own black bars, as large as fits, see "Films" |
 | `--fill-strips`, `--no-fill-strips` | the 8 rows above and below that the original leaves black are drawn too, see "The black strips above and below" |
 | `--field-zoom=N`, `--world-zoom=N` | `1/2`, `2/3`, `original` (the default), `4/3`, `3/2` or `2`: the places, and the world map, from farther off or nearer, see "How near the view is" |
 | `--screen=WxH` | without a window: the screen that `--aspect=screen` follows |
@@ -691,6 +693,7 @@ The menu writes a factor as 1.5x (user, 2026-12-26; 2/3 and 4/3 as 0.67x and 1.3
 | | Picture size | `size = fill` or `whole` | fill |
 | | Aspect ratio | `aspect = 4:3`, `16:10`, `16:9` or `screen` | 4:3 |
 | | Black strips | `strips = original` or `filled` | original: black above and below the picture |
+| | Opening film | `openingfilm = original` or `nobars` | original: with the black bars of its own |
 | | Location zoom | `fieldzoom = 1/2`, `2/3`, `original`, `4/3`, `3/2` or `2` | original |
 | | World map zoom | `worldzoom =` the same | original |
 | | Resolution | `resolution = 1` to `8` | 1: as the original |
@@ -2780,6 +2783,19 @@ With `--log=cd` every picture shown is a line with its sector and the disc's, an
 distance, in which those lumps show as well.
 The film's count takes 60 blanks for a second; fast forward does not touch the films and the title.
 
+**Without its black bars** ("Opening film: Without bars", `--no-film-bars`; off by default). Measured over every picture (`--film-edges`): the discs have
+two films, the same pictures on all six, and only one has bars.
+- *The opening* has pictures of 320 x 192, and the game puts them in the middle of its 240 rows: 24 black rows above and 24 below. Its own first and last row and
+  column have something in them in nine of ten pictures, so there is nothing else to cut.
+- *The ending* has 320 x 240 and uses all of them in many of its pictures. Others are smaller ones on black, each of its own size, a few seconds long: cutting
+  those would make the film jump in and out. It stays as it is.
+
+So what is cut is what lies beside the pictures of the film that plays, whatever their size (`CutBars` in `screen.c`; `Film_Frame` in `film.c` knows it from the film
+itself, also from one that a mod brings). The 320 x 192 are 5 to 3 on a television, and the window shows them as large as they fit: on a Deck 1280 x 768 of its
+1280 x 800, before 1067 x 640; on 1920 x 1080 1800 x 1080, before 1440 x 864. "Picture size: Integer scale" takes the largest that fits then, and the CRT filter has
+as many lines as the picture. A curved screen bulges around the picture alone, not around the bars. Messages are written over the picture that is left, and the
+buttons for fingers stay where they were. The aspect ratio, the black strips and the resolution do nothing to films, with or without bars.
+
 **What it costs.** About 1 ms a picture (2 ms in the ending) and 5 at most; 19 was the most on a processor shared with five programs
 that never rest. There are 66 for each.
 
@@ -2873,6 +2889,7 @@ time. The tests need memory cards with saves; `saves.sh` runs a play from every 
 | `mapsheet.py` | draws the rooms of every map, and sheets to look at; no test |
 | `battle60.sh` | battles at 60 on a player's machine, in the real window at the game's pace, two minutes: pictures a second, how many of those between came in time, late or not at all, what they took, the processor's clock meanwhile. `battle60.sh pack` makes `build/port/wildarms-battle60.tar.gz` to take along |
 | `speed.sh` | milliseconds a frame at each resolution (`ASPECT=16:9`: of a wider picture, `FACTORS=3`: at that one only), here or on another machine (`speed.sh pack`) |
+| `filmbars.py` | "Opening film" without its bars: where the pictures of both films begin; the same dots with and without, and only black is missing; the ending, the logos and the title untouched; by what the window really shows, as large as fits at eleven shapes and options, and "Original" the same to the dot as an older program (`BEFORE=FILE`); with the CRT filters and the curved screen; a message over the film; a film of the port's (`--record`); its scripts are in `filmbars/`; needs the image with a desktop |
 | `crt.py` | "CRT filter", by what the window really shows: off, the same to the dot as an older program (`BEFORE=FILE`) at eight sizes and shapes; the lines evenly spaced, equally strong everywhere and without bands; how much light there is; the television's stripes, glow and bulge; none of it on the buttons for fingers, the second screen, save states, pictures and films; its rows in the settings menu; lost graphics, an older SDL2; in a minute and a quarter. Named only: `looks`, pictures to look at, and `cost`; its scripts are in `crt/`; needs the image with a desktop |
 | `settings.py` | the settings menu, the line that shows it on the title and at the saves, "Quit game", the icons in the main menu, its pages behind the entries of the Options window with the way on to the original's, and its file, in a minute; needs the image with a desktop for all of it; its scripts are in `settings/` |
 | `achieve.py` | RetroAchievements against a server of our own on this machine (`achieve_server.py`), with a set made up for it: logging in with a wrong and a right password, earning once only, no connection at the start and in the middle, answers without sense, slow ones by the real clock, save states, name and password and key in no file; the game's memory is the same with it and without. With the real curl and a real keyboard where the image has them, and the program for Windows in the one with Wine. **No test asks the real server** |
@@ -2971,7 +2988,7 @@ Ideas for after that, all optional: `WISHLIST.md`.
   files (`screen.c`), the finer picture (`fine.c`), shapes that wait to be drawn (`laid.c`), work shared out over the cores (`rows.c`), the wider one (`stage.c`, and `before.S`, which gets in before a few functions of the game), the window (`window.c`), an old television's glass over it (`crt.c`), the memory cards' images (`card.c`), files written so that nothing is lost (`files.c`), save states (`state.c`, their files `statefile.c`, packed by `pack.c`, their page `statemenu.c`, quick save and quick load `quicksave.c`), the
   settings (`settings.c`) and their menu (`setmenu.c`, drawn with `menudraw.c`), another language's disc (`languagedisc.c`, which text stands for which `language.c`, its counts `languagecheck.c`, its texts and letters in the game `translation.c`), the line on the title and at the saves (`startline.c`), the player's buttons for the game's actions and what they are on the port's pages (`actions.c`), RetroAchievements (`achieve.c`, its page `achievemenu.c` with the drawn keyboard `typing.c`, its messages `achievemessage.c`, the questions `net.c` and `http.c`), the mods (`mods.c`, the page of all `modmenu.c` and that of one `modpage.c`, `mod.txt` in `modtext.c`, what is in one `modcontent.c`, its folder or `.zip` `modfiles.c` with `zipfile.c` and `inflate.c`, whether it can work `modcheck.c`, the readers `modppf.c`, `modips.c`, `modvcdiff.c` and `unxz.c`, `layer.c`, which `disc.c` reads through, what is made from another disc `modmade.c`, other words in `modwords.c`, and for makers `modmaker.c` with `--new-mod` and `discfiles.c` with `--disc-files`), the button symbols (`buttons.c`, their drawings in `buttonart.c`), fast forward (`forward.c`), the speed of battles (`battlespeed.c`), random battles off and on (`encounters.c`), a stretch of the game that is not shown (`rush.c`), holding the game for the port's own screens (`pause.c`), the bars for the enemies' HP and the marks of their weaknesses (`hpbars.c`, the drawings in `weakmarks.c`), the maps for the player (`minimap.c`, the small one and when a large one opens; `largemap.c`, that of a room, `maprooms.c`, of all rooms, whose places are from `roomplan.c`, and `mapworld.c`, of the world, all three on `mappage.c`; all drawn by `mapdraw.c`; `maplabels.c`, the names on them; `mapshops.c`, the symbols for shops and inns; `maplegend.c`, the legend; `seen.c`, what has been seen, and its file; `trail.c`, the last steps; `mapsheet.c` writes them to files), the scripted player (`play.c`), the
   one that explores (`explore.c`), and some for tests: which code has run (`cover.c`), save states (`statetest.c`), pictures between beside their neighbours (`middletest.c`), the original beside the port (`twins.c` for drawing, `soundtwins.c`
-  for sound, `filmtwins.c` for films, `mips.c` the interpreter of all three). The sound's files: see "Sound".
+  for sound, `filmtwins.c` for films (and `port/psyq/filmedges.c`, where their pictures begin), `mips.c` the interpreter of all three). The sound's files: see "Sound".
 - `port/rcheevos/`: the library of RetroAchievements, not ours and unchanged (`PORT.txt` says which version, and what was left out).
 - `port/stb/`: stb_vorbis, which reads Ogg Vorbis, not ours and unchanged as well (`PORT.txt`).
 - `port/sys/windows/`: what Windows does differently; see "For Windows". The icon, there and on every other system, is drawn by `port/tools/makeicon.py`: the name cut into sandstone, in the manner of the game's title (user, 2026-12-26). Letters and stone are our own, nothing of the game's picture is in it. Below 48 dots it is the first letter alone.

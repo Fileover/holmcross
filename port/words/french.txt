@@ -375,6 +375,11 @@ room 17
 en: Fast
 fr: Rapide
 
+# the opening film, without its black bars
+room 17
+en: Without bars
+fr: Sans bandes
+
 # Analyze is a spell of the game, and has that name on every disc
 room 17
 en: After Analyze
@@ -511,6 +516,11 @@ fr: Format d'image
 room 18
 en: Black strips
 fr: Bandes noires
+
+# the film at the start of the game
+room 18
+en: Opening film
+fr: Film d'ouverture
 
 room 18
 en: Location zoom
@@ -724,6 +734,10 @@ fr: Au-delà de 4:3, on voit plus loin sur les côtés, carte et combats.
 room 38 x 2
 en: Original game cropped the top and bottom, this removes those strips.
 fr: Le jeu coupait l'image en haut et en bas : ces bandes disparaissent.
+
+room 38 x 2
+en: Without its own black bars it is drawn as large as fits. Nothing is cut off.
+fr: Sans ses bandes noires, il est aussi grand que possible. Rien n'est coupé.
 
 room 38 x 2
 en: Towns and dungeons from farther off or nearer. Small rooms do not go farther.

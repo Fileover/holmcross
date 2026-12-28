@@ -1,0 +1,14 @@
+# ending.play -- the script's command for the end, in a save, and a good part of the last film (as port/tests/start/ending.play):  slot=N
+include port/tests/start/title.play
+include port/tests/start/begin.play
+include port/tests/load.play
+wait 60
+poke scriptBlock+0x50:4 = 0x24
+poke fldMap:4 = scriptBlock+0x50
+poke fldMap+8:4 = -1
+poke runFlags:4 = running + 2
+program opening max 100
+until step == 129 max 60
+say the ending
+wait 1500
+stop

@@ -121,7 +121,7 @@ void Windows_TakeOptions( int argc, char **argv )
     int i;
 
     for ( i = 1; i < argc; i++ ) {                  // paths with /, but not the names of files on the disc
-        if ( strncmp( argv[i], "--film-twins=", 13 ) ) {
+        if ( strncmp( argv[i], "--film-twins=", 13 ) && strncmp( argv[i], "--film-edges=", 13 ) ) {
             Windows_TurnSlashes( argv[i] );
         }
     }

@@ -374,6 +374,11 @@ room 17
 en: Fast
 de: Schnell
 
+# the opening film, without its black bars
+room 17
+en: Without bars
+de: Ohne Streifen
+
 # Analyze is a spell of the game, and has that name on every disc
 room 17
 en: After Analyze
@@ -510,6 +515,11 @@ de: Seitenverhältnis
 room 18
 en: Black strips
 de: Schwarze Streifen
+
+# the film at the start of the game
+room 18
+en: Opening film
+de: Eröffnungsfilm
 
 room 18
 en: Location zoom
@@ -723,6 +733,10 @@ de: Breiter als 4:3 zeigt an den Seiten mehr von Karten und Kämpfen.
 room 38 x 2
 en: Original game cropped the top and bottom, this removes those strips.
 de: Das Original schnitt oben und unten etwas ab. Das füllt die Streifen.
+
+room 38 x 2
+en: Without its own black bars it is drawn as large as fits. Nothing is cut off.
+de: Ohne seine schwarzen Streifen so groß wie möglich. Es fehlt nichts vom Bild.
 
 room 38 x 2
 en: Towns and dungeons from farther off or nearer. Small rooms do not go farther.

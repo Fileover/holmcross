@@ -301,6 +301,9 @@ void Program_RunAll( void )
         LoadProgram( OPENING_PROGRAM );         // for its tables
         FilmTwins_Run();
     }
+    if ( FilmEdges_On() ) {
+        FilmEdges_Run();
+    }
     Module_WriteJump( (unsigned char *)BIOS_RESET, (unsigned)Reset );
     if ( skipIntro ) {
         DoBootWork();

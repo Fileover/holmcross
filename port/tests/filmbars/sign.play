@@ -1,0 +1,6 @@
+# sign.play -- in the film the player asks for a save state, and is told that there is none now
+include begin.play
+press f5
+wait 4                                               # the message stays for 90 vertical blanks
+say it is told
+wait 1000000
