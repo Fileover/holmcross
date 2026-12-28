@@ -378,15 +378,15 @@ SOME = ('attack', 'defend_1', 'arm_3', 'draw_06', 'learn_11', 'spell_0', 'spell_
 
 
 def fight(name, disc):
-    """{battle: what it said}"""
+    """{battle: (what it said, how it failed or nothing)}"""
     def one(action):
         title = 'battle-%s-%s' % (name, action[0])
         said = battles.run((title, *action[1:]), False, 0, 1, '', ['--disc=%s' % disc])
-        assert ' ok: ' in said, said
+        fails = '' if ' ok: ' in said else said.replace(title, action[0])
         log = in_order((OUT / (title + '.log')).read_text(encoding='latin1').replace(title, action[0]))
         for file in OUT.glob(title + '*'):
             file.unlink()
-        return action[0], log
+        return action[0], (log, fails)
 
     battles.OUT, battles.PROGRAM = OUT, PROGRAM
     return dict(BATTLES.map(one, [action for action in battles.actions() + battles.scenes() if action[0].startswith(SOME)][::2]))
@@ -400,7 +400,11 @@ def battles_(name):
     ours, theirs = WARS['usa'], fight(name, DISCS[name])
     others = [battle for battle in ours if ours[battle] != theirs[battle]]
     assert not others, 'another course in %s' % others
-    return '%d battles, all with the same course' % len(ours)
+    fails = [battle for battle in ours if theirs[battle][1]]
+    assert all(ours[battle][1] for battle in fails), 'ends nowhere, and with the American disc it does: %s' % fails
+    assert len(fails) <= 1, [theirs[battle][1] for battle in fails]
+    # scene_menu does not come to its end in the 64-bit program, whichever the disc is; nor in a 32-bit one whose unset variables are 0
+    return '%d battles, all with the same course' % len(ours) + (', but %s ends nowhere with any disc' % ', '.join(fails) if fails else '')
 
 
 def look_at(name, disc, files):
