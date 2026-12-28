@@ -68,7 +68,7 @@ static void SeeText( float x, float y, float w, float h, const char *text, int i
     } else if ( textCount < (int)( sizeof( texts ) / sizeof( texts[0] ) ) && ( *text != ' ' || text[1] ) ) {
         text_t *to = &texts[textCount++];
 
-        *to = (text_t){ x, y, w, h, isCut };
+        *to = (text_t){ x, y, w, h, isCut, "" };
         snprintf( to->text, sizeof( to->text ), "%s", text );
     }
 }

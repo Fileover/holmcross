@@ -643,7 +643,8 @@ static void PutSaid( char *to, s32 size )
 }
 
 // So many letters of a text that has several words behind each other: the game draws it once and then shows pieces of that. The columns are the same on every disc,
-// but only the American words fill nearly all of them: elsewhere there are blanks before a word, behind it, and more than one in the middle.
+// but only the American words fill nearly all of them: elsewhere there are blanks before a word, behind it, and more than one in the middle. Where a word is cut short, the disc
+// has it so, and the game's own window too.
 static void PutPiece( char to[LOWER_NAME], s32 text, s32 at, s32 length )
 {
     char    all[96];
