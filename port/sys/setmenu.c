@@ -35,6 +35,7 @@ int SetMenu_PageJump( int at, int by, int rows, int page )
 }
 
 #define VISIBLE         8                       // rows at most; more than that move along with the cursor
+#define FILTERS_VISIBLE 5                       // on the page of the filters: over them the game is to be seen, with what they do to it
 #define VALUE_X         152
 #define REPEAT_AFTER    20                      // frames a direction is held before it repeats
 #define REPEAT_EVERY    4
@@ -49,6 +50,7 @@ typedef enum {
     ROW_ACCOUNT,                                // that of who is logged in for them
     ROW_MODS,                                   // that of the mods
     ROW_FILES,                                  // the app's own page, on Android
+    ROW_FILTERS,                                // the page of the filters, from that of the screen and from the whole menu
     ROW_SECOND,                                 // the page of the second screen, from that of the screen
     ROW_PAGE,                                   // of: that page, a tile of its own below
     ROW_DEFAULTS,
@@ -64,6 +66,7 @@ static const struct {
 } pages[PAGES] = {
     [PAGE_ALL] = { PORT_WORD( "Settings" ) },
     [PAGE_SCREEN] = { PORT_WORD( "Screen" ), PORT_WORD( "Position" ), 0, { "The original's: moves the picture and", "the small windows of the field." } },
+    [PAGE_FILTERS] = { PORT_WORD( "Filters" ) },
     [PAGE_SECOND] = { PORT_WORD( "Second screen" ) },
     [PAGE_SOUND] = { PORT_WORD( "Sound" ), PORT_WORD( "Stereo or mono" ), 0, { "The original's: how the game mixes", "its sound." } },
     [PAGE_CONTROLLER] = { PORT_WORD( "Controller" ), PORT_WORD( "Controller Config." ), 1, { "The original's: what the buttons do,", "those of fast forward too." } },
@@ -160,7 +163,7 @@ static void MakeRows( void )
         }
     }
     for ( part = PAGE_ALL + 1; part < PAGE_STATES; part++ ) {
-        if ( ( page != PAGE_ALL && page != part ) || ( part == PAGE_SECOND && !Lower_IsPossible() ) ) {
+        if ( ( page != PAGE_ALL && page != part ) || ( part == PAGE_SECOND && !Lower_IsPossible() ) || ( page == PAGE_ALL && part == PAGE_FILTERS ) ) {
             continue;
         }
         if ( page == PAGE_ALL && !HasSubheadings( part ) ) {
@@ -178,6 +181,9 @@ static void MakeRows( void )
                 }
                 AddRow( ROW_OPTION, i );
             }
+        }
+        if ( part == PAGE_SCREEN ) {
+            AddRow( ROW_FILTERS, part );        // in the whole menu too: only on that page the game is to be seen beside them
         }
         if ( page == PAGE_SCREEN && Lower_IsPossible() && !isPart ) {
             AddRow( ROW_SECOND, part );
@@ -200,7 +206,8 @@ static void MakeRows( void )
     if ( !isBelow ) {                           // there it has a place of its own
         AddRow( ROW_BACK, 0 );
     }
-    visible = rowCount < VISIBLE ? rowCount : VISIBLE;
+    visible = page == PAGE_FILTERS ? FILTERS_VISIBLE : VISIBLE;
+    visible = rowCount < visible ? rowCount : visible;
     top = 0;
     row = IsHeading( 0 );
 }
@@ -356,6 +363,8 @@ static int Press( unsigned pressed )
         OpenWithin( PAGE_ACCOUNT );
     } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_MODS ) {
         OpenWithin( PAGE_MODS );
+    } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_FILTERS ) {
+        OpenWithin( PAGE_FILTERS );
     } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_SECOND ) {
         OpenWithin( PAGE_SECOND );
     } else if ( pressed & BUTTON_CROSS && rows[row].kind == ROW_PAGE ) {
@@ -417,7 +426,7 @@ static const char *NameOf( int i )
 {
     static const char *const names[] = { [ROW_DEFAULTS] = PORT_WORD( "All defaults" ), [ROW_QUIT] = PORT_WORD( "Quit game" ), [ROW_BACK] = PORT_WORD( "Back" ),
                                          [ROW_STATES] = "Save states", [ROW_ACHIEVEMENTS] = "Achievements", [ROW_ACCOUNT] = "RetroAchievements",
-                                         [ROW_MODS] = "Mods", [ROW_FILES] = PORT_WORD( "Files and saves" ), [ROW_SECOND] = "Second screen" };
+                                         [ROW_MODS] = "Mods", [ROW_FILES] = PORT_WORD( "Files and saves" ), [ROW_FILTERS] = "Filters", [ROW_SECOND] = "Second screen" };
 
     switch ( rows[i].kind ) {
     case ROW_HEADING:    return TitleOf( rows[i].of );
@@ -441,6 +450,7 @@ static const char *const *HelpOf( int i )
         [ROW_ACCOUNT] = { "Achievements, on the internet: on or", "off, and your name there." },
         [ROW_MODS] = { "Changes of the game that others have", "made, from the folder \"mods\"." },
         [ROW_FILES] = { "Your saves out of this app or into it,", "the disc image, and the log." },
+        [ROW_FILTERS] = { "Like an old television, and other", "colours: brightness, contrast .." },
         [ROW_SECOND] = { "What is on the lower screen, and which", "menus." }
     };
     static const char *const parts[PAGES][2] = {
@@ -490,10 +500,32 @@ static const char *ChoiceText( const choice_t *choice )
 
 /* ===== Drawing ===== */
 
+// Bars, filled from the left. Of a number with a middle they are filled from there to where it is, and a line marks it.
+static void DrawNumber( const setting_t *s, int y )
+{
+    int     value = *s->value, from = value < s->middle ? value : s->middle, to = value < s->middle ? s->middle : value, bar, x, h;
+    char    number[12];
+
+    if ( !s->middle ) {
+        from = 0;
+    }
+    for ( bar = 0; bar < s->most; bar++ ) {
+        for ( x = 0; x < 5; x++ ) {
+            for ( h = 0; h < 9; h++ ) {
+                SetMenu_Dot( LIST_X + VALUE_X + bar * 7 + x, y + 1 + h, bar >= from && bar < to ? 0xF8F8F8 : 0x404040, bar >= from && bar < to ? PUT : DARKEN );
+            }
+        }
+    }
+    for ( h = 0; h < 13 && s->middle; h++ ) {
+        SetMenu_Dot( LIST_X + VALUE_X + s->middle * 7 - 1, y - 1 + h, 0xF8F8F8, PUT );
+    }
+    snprintf( number, sizeof( number ), value > s->middle && s->middle ? "%+d" : "%2d", value - s->middle );
+    SetMenu_DrawText( LIST_X + VALUE_X + s->most * 7 + 4, y, WHITE, number );
+}
+
 static void DrawRow( int i, int y )
 {
     const setting_t *s = OptionOn( i );
-    char            number[] = "10";
 
     if ( IsHeading( i ) ) {
         SetMenu_DrawHeading( NameOf( i ), y );
@@ -515,21 +547,7 @@ static void DrawRow( int i, int y )
     if ( s->choices ) {
         SetMenu_DrawText( LIST_X + VALUE_X, y, WHITE, ChoiceText( ChoiceOn( i ) ) );
     } else {
-        int bar;
-
-        for ( bar = 0; bar < s->most; bar++ ) {
-            int x, h;
-
-            for ( x = 0; x < 5; x++ ) {
-                for ( h = 0; h < 9; h++ ) {
-                    SetMenu_Dot( LIST_X + VALUE_X + bar * 7 + x, y + 1 + h, bar < *s->value ? 0xF8F8F8 : 0x404040,
-                         bar < *s->value ? PUT : DARKEN );
-                }
-            }
-        }
-        number[0] = *s->value >= 10 ? '0' + *s->value / 10 : ' ';
-        number[1] = '0' + *s->value % 10;
-        SetMenu_DrawText( LIST_X + VALUE_X + s->most * 7 + 4, y, WHITE, number );
+        DrawNumber( s, y );
     }
 }
 
@@ -550,14 +568,17 @@ static void DrawHelpLine( int y, const char *text )
     SetMenu_DrawText( x, y, WHITE, text );
 }
 
+#define FILTERS_Y       ( 240 - 4 - 40 - 4 - FILTERS_VISIBLE * ROW_H - 16 )     // the list of the filters stands as low as it can,
+#define FILTERS_UP      64                      // and the game's picture so much higher that its middle is over it: there is the one who plays
+
 static void Draw( int frame )
 {
     char                help[2][64];
     const setting_t     *s = OptionOn( row );
-    int                 i, helpY = LIST_Y + visible * ROW_H + 16 + 4;
+    int                 i, listY = page == PAGE_FILTERS ? FILTERS_Y : LIST_Y, helpY = listY + visible * ROW_H + 16 + 4;
 
-    MenuDraw_Begin();
-    SetMenu_DrawWindow( LIST_X, 4, LIST_W, 28 );
+    MenuDraw_Begin( page == PAGE_FILTERS ? FILTERS_UP : 0 );
+    SetMenu_DrawWindow( LIST_X, 4, page == PAGE_FILTERS ? strlen( TitleOf( page ) ) * MENU_LETTER_STEP + 28 : LIST_W, 28 );
     SetMenu_DrawText( LIST_X + 14, 12, WHITE, page == PAGE_MODS ? ModMenu_Title() : TitleOf( page ) );
     if ( page == PAGE_STATES ) {
         StateMenu_Draw( frame );
@@ -579,16 +600,16 @@ static void Draw( int frame )
         SetMenu_DrawSymbol( LIST_X + LIST_W - 84, 12, SYMBOL_L1 );
         SetMenu_DrawSymbol( LIST_X + LIST_W - 46, 12, SYMBOL_R1 );
     }
-    SetMenu_DrawWindow( LIST_X, LIST_Y, LIST_W, visible * ROW_H + 16 );
-    SetMenu_DrawCursor( LIST_X + 8, LIST_Y + 10 + ( row - top ) * ROW_H, LIST_W - 16, frame );
+    SetMenu_DrawWindow( LIST_X, listY, LIST_W, visible * ROW_H + 16 );
+    SetMenu_DrawCursor( LIST_X + 8, listY + 10 + ( row - top ) * ROW_H, LIST_W - 16, frame );
     for ( i = top; i < rowCount && i < top + visible; i++ ) {
-        DrawRow( i, LIST_Y + 11 + ( i - top ) * ROW_H );
+        DrawRow( i, listY + 11 + ( i - top ) * ROW_H );
     }
     if ( top > 0 ) {
-        SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + 3, 1 );
+        SetMenu_DrawArrow( LIST_X + LIST_W / 2, listY + 3, 1 );
     }
     if ( top + visible < rowCount ) {
-        SetMenu_DrawArrow( LIST_X + LIST_W / 2, LIST_Y + visible * ROW_H + 9, 0 );
+        SetMenu_DrawArrow( LIST_X + LIST_W / 2, listY + visible * ROW_H + 9, 0 );
     }
     SetMenu_DrawWindow( LIST_X, helpY, LIST_W, 40 );
     ReadHelp( help );
@@ -728,6 +749,7 @@ static void ReadRow( int i, viewItem_t *to )
         to->kind = s->choices ? VIEW_CHOICE : VIEW_NUMBER;
         to->value = Settings_Rank( rows[i].of );
         to->most = s->has ? Settings_Ranks( rows[i].of ) - 1 : Settings_Most( rows[i].of );
+        to->middle = s->middle;
     }
 }
 

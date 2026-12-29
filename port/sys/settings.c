@@ -22,6 +22,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "port.h"
+#include "colours.h"
 #include "touch.h"
 #include "translation.h"
 #include "../include/controller.h"
@@ -86,6 +87,11 @@ static const choice_t filters[] = {
 };
 static const choice_t curves[] = {
     { "off", "Off", "--no-curved" }, { "on", "On", "--curved" }, {}
+};
+static const choice_t colourStyles[] = {
+    { "original", "Original", "--colours=original" }, { "vivid", "Vivid", "--colours=vivid" }, { "warm", "Warm", "--colours=warm" }, { "cool", "Cool", "--colours=cool" },
+    { "soft", "Soft", "--colours=soft" }, { "television", "Old television", "--colours=television" }, { "sepia", "Sepia", "--colours=sepia" },
+    { "blackandwhite", "Black and white", "--colours=blackandwhite" }, {}
 };
 static const choice_t symbols[] = {
     { "playstation", "PlayStation", "--buttons=playstation" }, { "ps5", "PlayStation 5", "--buttons=ps5" },
@@ -227,6 +233,8 @@ static const choice_t languages[] = {
     { "german", "German", "--language=german" }, { "italian", "Italian", "--language=italian" }, { "spanish", "Spanish", "--language=spanish" }, {}
 };
 
+#define COLOUR_ROW      .most = 2 * COLOUR_MIDDLE, .middle = COLOUR_MIDDLE
+
 static const setting_t settings[] = {
     { .name = "screen", .page = PAGE_SCREEN, .label = "Screen", .value = &windowFull, .choices = screens,
       .help = { "Fullscreen or windowed. F11 does the", "same." } },
@@ -250,10 +258,22 @@ static const setting_t settings[] = {
       .help = { "The console's fine dot pattern in", "smooth colours, as in battles." } },
     { .name = "sixty", .page = PAGE_SCREEN, .label = "60 fps", .value = &sixty, .choices = rates,
       .help = { "Renders battles at 60 fps, using", "interpolation." } },
-    { .name = "crt", .page = PAGE_SCREEN, .label = "CRT filter", .value = &windowFilter, .choices = filters,
+    { .name = "crt", .page = PAGE_FILTERS, .label = "CRT filter", .value = &windowFilter, .choices = filters,
       .help = { "Like an old television: only its dark", "lines, or its colours and glow too." } },
-    { .name = "curved", .page = PAGE_SCREEN, .label = "Curved screen", .value = &windowCurved, .choices = curves,
+    { .name = "curved", .page = PAGE_FILTERS, .label = "Curved screen", .value = &windowCurved, .choices = curves,
       .help = { "The picture bulges like the glass of", "that television. Needs a CRT filter." } },
+    { .name = "colours", .page = PAGE_FILTERS, .label = "Colour style", .value = &colourStyle, .choices = colourStyles,
+      .help = { "Other colours for the whole picture.", "The rows below work on top of them." } },
+    { .name = "brightness", .page = PAGE_FILTERS, .label = "Brightness", .value = &colourBrightness, COLOUR_ROW, .option = "--brightness=",
+      .help = { "How light the whole picture is. Black", "stays black." } },
+    { .name = "contrast", .page = PAGE_FILTERS, .label = "Contrast", .value = &colourContrast, COLOUR_ROW, .option = "--contrast=",
+      .help = { "How far light and dark lie apart. Less", "makes the picture softer." } },
+    { .name = "saturation", .page = PAGE_FILTERS, .label = "Saturation", .value = &colourSaturation, COLOUR_ROW, .option = "--saturation=",
+      .help = { "How strong the colours are. At -5", "nothing of them is left." } },
+    { .name = "gamma", .page = PAGE_FILTERS, .label = "Gamma", .value = &colourGamma, COLOUR_ROW, .option = "--gamma=",
+      .help = { "Makes dark places lighter or darker.", "Black and white stay as they are." } },
+    { .name = "temperature", .page = PAGE_FILTERS, .label = "Colour temperature", .value = &colourTemperature, COLOUR_ROW, .option = "--temperature=",
+      .help = { "To the right warmer, like the light of", "a lamp. To the left cooler." } },
     // This page is there only where there is a second screen: on some devices with Android (setmenu.c).
     { .name = "secondscreen", .page = PAGE_SECOND, .label = "Second screen", .value = &secondScreen, .choices = seconds,
       .help = { "The map on the lower screen, and in a", "battle the enemies and the party." } },
@@ -469,13 +489,18 @@ void Settings_Set( int i, int value )
     }
 }
 
-// The number a text stands for, or -1.
-static int ParseNumber( const char *text, int most )
+// The number a text stands for, or -1. One with a middle is written as it is shown: -5 to +5.
+static int ParseNumber( const char *text, const setting_t *s )
 {
-    char *end;
-    long number = strtol( text, &end, 10 );
+    const char  *digits = text + ( s->middle && ( *text == '-' || *text == '+' ) );
+    char        *end;
+    long        number = strtol( digits, &end, 10 );
 
-    return *text >= '0' && *text <= '9' && !*end && number <= most ? number : -1;
+    if ( *digits < '0' || *digits > '9' || *end || number > s->most ) {
+        return -1;
+    }
+    number = s->middle + ( *text == '-' ? -number : number );
+    return number >= 0 && number <= s->most ? number : -1;
 }
 
 // The value a word of the file stands for, or -1.
@@ -484,7 +509,7 @@ static int FindWord( int i, const char *word )
     int value;
 
     if ( !settings[i].choices ) {
-        return ParseNumber( word, settings[i].most );
+        return ParseNumber( word, &settings[i] );
     }
     for ( value = Settings_Most( i ); value >= 0; value-- ) {
         const choice_t *c = &settings[i].choices[value];
@@ -734,14 +759,14 @@ static void PrintSetting( FILE *to, int i )
     if ( s->choices ) {
         snprintf( text, sizeof( text ), "%s = %s", s->name, s->choices[*s->value].word );
     } else {
-        snprintf( text, sizeof( text ), "%s = %d", s->name, *s->value );
+        snprintf( text, sizeof( text ), *s->value > s->middle && s->middle ? "%s = +%d" : "%s = %d", s->name, *s->value - s->middle );
     }
     fprintf( to, "%-24s # ", text );
     for ( value = 0; s->choices && value <= Settings_Most( i ); value++ ) {
         fprintf( to, "%s%s", value ? ", " : "", s->choices[value].word );
     }
     if ( !s->choices ) {
-        fprintf( to, "0 to %d", s->most );
+        fprintf( to, s->middle ? "%d to +%d" : "%d to %d", -s->middle, s->most - s->middle );
     }
     fputc( '\n', to );
 }

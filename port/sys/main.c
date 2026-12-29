@@ -198,6 +198,8 @@ static void Usage( void )
         "  --crt=KIND                      as an old television: off (the default), lines (its dark lines), television (also its\n"
         "                                  colour mask, soft edges and a little glow)\n"
         "  --curved, --no-curved           with one of these: the picture bulges like its glass, or is flat\n"
+        "  --colours=STYLE                 original (the default), vivid, warm, cool, soft, television, sepia or blackandwhite\n"
+        "  --brightness=N, --contrast=N, --saturation=N, --gamma=N, --temperature=N   -5 to +5, 0 as the original: on top of that style\n"
         "  --buttons=SET                   the button symbols the game shows: playstation (the default), ps5, xbox,\n"
         "                                  deck, nintendo, keyboard, or auto: those of the controller that plays\n"
         "  --volume=N                      0 to 10 (the default)\n"

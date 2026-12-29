@@ -26,7 +26,7 @@ typedef struct {
     int             isSpecial;                  // it stands apart from the others: the quick save
     int             isArmed;                    // pressed once: a second press does it. Of a place for a button: it waits for one
     int             opens;                      // a switch that has a page as well
-    int             value, most;
+    int             value, most, middle;        // middle: of a number that is shown as 0 there and with a minus before it
     int             buttons[2];                 // by number (controller.h), 0 none
     char            name[64], word[32];         // word: at the right, or ""
     char            text[400];                  // below the name

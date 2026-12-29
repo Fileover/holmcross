@@ -34,6 +34,7 @@ port/sys/achievemessage.c what is said to the player now
 port/sys/buttons.c       symbols over the game's video memory; the state has that without them, and they come back by themselves (Buttons_TakenUp)
 port/sys/card.c          the player's memory cards: a state never touches those
 port/sys/clock.c         this computer's time; the game's goes on from the state's (Clock_GoOnFrom)
+port/sys/colours.c       tables for the window's colours, made from the settings
 port/sys/crt.c            how light a dot of the television's glass is, used while one is made
 port/sys/cover.c         for tests
 port/sys/crash.c         for messages

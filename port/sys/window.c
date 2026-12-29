@@ -23,6 +23,7 @@
 #include "../include/controller.h"
 #include "../include/portwords.h"
 #include "sdl.h"
+#include "colours.h"
 #include "crt.h"
 #include "touch.h"
 #ifdef __wasm__
@@ -584,7 +585,7 @@ static void DrawPicture( const picture_t *p )
     } else {
         MakeTextures( p->w * p->by, p->h * p->by, 0, 0 );
     }
-    sdl.UpdateTexture( source, NULL, p->dots, p->w * p->by * sizeof( *p->dots ) );
+    sdl.UpdateTexture( source, NULL, Colours_Of( p->dots, p->w * p->by * p->h * p->by ), p->w * p->by * sizeof( *p->dots ) );
     if ( enlarged ) {
         sdl.SetRenderTarget( renderer, enlarged );
         sdl.RenderCopy( renderer, source, NULL, NULL );
@@ -1628,14 +1629,26 @@ static void OnEvent( const SDL_Event *event )
     SendButtons();
 }
 
+// The filters were changed since the last call. While the settings are on the second screen the game's picture stands still above, and nothing new comes that would show them.
+static int LooksOtherwise( void )
+{
+    static int  last[8];
+    const int   now[8] = { windowFilter, windowCurved, colourStyle, colourBrightness, colourContrast, colourSaturation, colourGamma, colourTemperature };
+    int         does = memcmp( now, last, sizeof( now ) ) != 0;
+
+    memcpy( last, now, sizeof( now ) );
+    return does;
+}
+
 // On the first thread, until the window is closed. The events come first, all of them: a slow screen must not keep the
 // buttons waiting behind its pictures.
-#define TOUCH_WAITS     40000               // microseconds without a new picture: then the last one is shown again with a finger's button lit
+#define OTHERS_WAIT     40000               // microseconds without a new picture: then the last one is shown again, with a finger's button lit or by another filter
 
 void Window_Run( void )
 {
     static picture_t    picture;
     static unsigned     drawnAt;
+    static int          looksOld;
     SDL_Event           event;
 
     for ( ;; ) {
@@ -1648,12 +1661,15 @@ void Window_Run( void )
         FollowShape();
         KeepSound();
         KeepTouch();
+        looksOld |= LooksOtherwise();
         if ( TakePicture( &picture ) ) {
             DrawPicture( &picture );
             CountPicture( &picture );
             drawnAt = Clock_Microseconds();
-        } else if ( touchIsOld && picture.dots && Clock_Microseconds() - drawnAt > TOUCH_WAITS ) {
+            looksOld = 0;
+        } else if ( ( touchIsOld || looksOld ) && picture.dots && Clock_Microseconds() - drawnAt > OTHERS_WAIT ) {
             DrawPicture( &picture );
+            looksOld = 0;
             drawnAt = Clock_Microseconds();
         }
         DrawLower();

@@ -4,6 +4,9 @@ until cardState == 1 and screens == 1 max 2000
 say it stands
 press l3+r3
 wait 5
+row Filters
+press cross
+wait 5
 row CRT filter
 press right
 press right
@@ -11,5 +14,7 @@ row Curved screen
 press right
 wait 4
 say changed
+press circle
+wait 5
 press circle
 wait 1000000

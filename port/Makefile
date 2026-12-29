@@ -150,7 +150,7 @@ $(OUT)/game/%.o: port/game/%.c $(OUT)/main/names $(HEADERS) $(wildcard port/game
 $(OUT)/psyq/finer.o: PSYQ_CFLAGS += -O3 -fomit-frame-pointer -msse2 -mfpmath=sse -mstackrealign
 $(OUT)/sys/fine.o $(OUT)/sys/screen.o: SYS_CFLAGS += -O3 -msse2 -mstackrealign
 # the same rounding as the 64-bit program has, so that both draw the same marks
-$(OUT)/sys/weakmarks.o $(OUT)/sys/crt.o: SYS_CFLAGS += -msse2 -mfpmath=sse -mstackrealign
+$(OUT)/sys/weakmarks.o $(OUT)/sys/crt.o $(OUT)/sys/colours.o: SYS_CFLAGS += -msse2 -mfpmath=sse -mstackrealign
 
 $(OUT)/psyq/%.o: port/psyq/%.c $(PORT_H) $(OUT)/psyq.names port/Makefile
 	@mkdir -p $(@D)

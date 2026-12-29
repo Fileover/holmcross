@@ -114,7 +114,7 @@ typedef struct {
     int             page;                           // of the menu: PAGE_SCREEN .. (port/include/option.h); 0: it has no line there
     int             *value;                         // the variable; what it holds at the start is the default
     const choice_t  *choices;
-    int             most;
+    int             most, middle;                   // middle: of a number that has one, that place is shown as 0, and those before it as -1, -2 ..
     const char      *option;                        // on the command line: of a number, "--volume=", or of choices that have none
     const char      *oldName, *oldOption;           // what they were once, still understood
     void            (*apply)( void );               // called on the game's thread after a change; most variables need none

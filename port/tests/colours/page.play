@@ -1,0 +1,30 @@
+# page.play -- the page "Filters" over what the game shows, in a town and in a battle: $name-NN.png, one for each row   slot=N battle=0|1 name=PATH
+include port/tests/load.play
+wait 60
+if battle == 1
+    battle 1 1
+    menu max 2500
+end
+press l3+r3
+wait 10
+row Filters
+wait 4
+shot $name-menu.png
+press cross
+wait 10
+let n = 0
+loop 9
+    shot $name-$n.png
+    press down
+    let n = n + 1
+end
+row Brightness
+press left 4
+wait 4
+shot $name-left.png
+press right 4
+press right 4
+press right 4
+wait 4
+shot $name-right.png
+stop

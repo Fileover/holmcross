@@ -632,9 +632,12 @@ void SetMenu_DrawPicture( int x, int y, int wide, int high, const unsigned char 
 
 /* ===== One picture of a page ===== */
 
-void MenuDraw_Begin( void )
+void MenuDraw_Begin( int up )
 {
-    memcpy( canvas, behind, CANVAS_W * HEIGHT * scaleY * sizeof( *canvas ) );
+    int rows = HEIGHT - up;
+
+    memcpy( canvas, &behind[up * scaleY * CANVAS_W], rows * scaleY * CANVAS_W * sizeof( *canvas ) );
+    memset( &canvas[rows * scaleY * CANVAS_W], 0, up * scaleY * CANVAS_W * sizeof( *canvas ) );
     memset( menuArrows, 0, sizeof( menuArrows ) );
     menuCursor.w = 0;
 }

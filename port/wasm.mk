@@ -105,7 +105,7 @@ $(OUT)/sys/%.o: port/sys/%.c $(PORT_H) $(WASMTOOL) $(MAKEFILES)
 $(OUT)/sys/achieve.o: SYS_CFLAGS += -DRC_DISABLE_LUA -DRC_HASH_NO_ROM -DRC_HASH_NO_ENCRYPTED -DRC_HASH_NO_ZIP -Iport/rcheevos/include
 $(OUT)/sys/fine.o $(OUT)/sys/screen.o: SYS_CFLAGS += -O3
 # four floats at once would have a constant that is no number, and clang's assembler cannot read what clang writes for one
-$(OUT)/sys/crt.o: SYS_CFLAGS += -fno-vectorize -fno-slp-vectorize
+$(OUT)/sys/crt.o $(OUT)/sys/colours.o: SYS_CFLAGS += -fno-vectorize -fno-slp-vectorize
 
 $(OUT)/wasm/inside/%.o: port/wasm/inside/%.c $(PORT_H) $(WASMTOOL) $(MAKEFILES)
 	@mkdir -p $(@D)

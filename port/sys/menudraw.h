@@ -13,7 +13,7 @@ int  MenuDraw_Load( void );                     // the game's pictures, once; 0:
 int  MenuDraw_Unpack( const unsigned char *file, int size, int number, unsigned char (*to)[256], int width, int rows );     // one of such a file's, of 16 colours; 0: it is none
 int  MenuDraw_TakePicture( void );              // the game's, which is behind the pages from now on; 0: there is none
 void MenuDraw_ChooseFrame( void );              // of the windows: the player's own
-void MenuDraw_Begin( void );                    // each page begins with the game's picture
+void MenuDraw_Begin( int up );                  // each page begins with the game's picture, so many rows of the drawing further up
 void MenuDraw_Show( void );
 void MenuDraw_End( void );                      // no page is open any more
 void MenuDraw_Symbol( int x, int y, int symbol );       // of one of the game's own buttons, whatever it is for

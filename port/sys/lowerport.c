@@ -431,9 +431,14 @@ static void DrawNumber( const lowerSheet_t *to, const viewItem_t *of, const valu
         }
     }
     for ( i = 0; i < of->most; i++ ) {
-        Lower_Fill( to, x + i * step, y + 2 * by, step - by, 8 * by, i < of->value ? 0xF8F8F8 : 0x404048 );
+        int isFull = of->middle && of->value < of->middle ? i >= of->value && i < of->middle : i >= of->middle && i < of->value;
+
+        Lower_Fill( to, x + i * step, y + 2 * by, step - by, 8 * by, isFull ? 0xF8F8F8 : 0x404048 );
     }
-    snprintf( text, sizeof( text ), "%d", of->value );
+    if ( of->middle ) {
+        Lower_Fill( to, x + of->middle * step - by, y + by, by, 10 * by, 0xF8F8F8 );
+    }
+    snprintf( text, sizeof( text ), of->value > of->middle && of->middle ? "%+d" : "%d", of->value - of->middle );
     Lower_Write( to, x + ( w - WidthOf( text ) * by ) / 2, y - 12 * by, LETTERS_WHITE, text );
 }
 
