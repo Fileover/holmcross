@@ -38,9 +38,7 @@ end
 wait 10
 press l3+r3
 wait 5
-loop 28                                              # to "Better World Map"
-    press down
-end
+row Better World Map
 press right
 wait 4
 shot $name-settings.png
