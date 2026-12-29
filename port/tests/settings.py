@@ -57,16 +57,18 @@ OUT = Path('build/port/settings')
 PLAYS = 'port/tests/settings/'
 OWN = Path('build/port/cards/wild-arms.72.mcd'), 14   # a save with a window its player has drawn
 SLOT, SEAL = 12, 1                                  # a save on a map with fights, and one on a seal
-DEFAULTS = dict(screen=0, size=0, aspect=0, strips=0, openingfilm=0, fieldzoom=2, worldzoom=2, resolution=0, smooth=0, dithering=0, sixty=0, crt=0, curved=0, volume=10, buttons=0, keyboard=0,
+DEFAULTS = dict(screen=0, size=0, aspect=0, strips=0, openingfilm=0, fieldzoom=2, worldzoom=2, resolution=0, smooth=0, dithering=0, sixty=0,
+                crt=0, curved=0, colours=0, brightness=5, contrast=5, saturation=5, gamma=5, temperature=5, volume=10, buttons=0, keyboard=0,
                 smallmap=0, maplook=0, maprooms=0, mapchests=0, mapcount=0, mapcontents=0, mappeople=0, mapshops=0, maptrail=0, mapdark=0,
                 largemap=0, earlyworldmap=0, worldonmap=0, mapplaces=1,
                 battle=0, battlespeed=0, battlespeedmode=0, enemyhp=0, partyhp=0, enemyweakness=0, idleinmenus=0, sortlists=0, encounters=3, exp=2, gella=2, itemfix=0, forward=0, forwardmode=0, start=0, language=0)
-ROWS = list(DEFAULTS)                               # in the menu's order
+FILTERS = 'crt', 'curved', 'colours', 'brightness', 'contrast', 'saturation', 'gamma', 'temperature'       # on their own page
+ROWS = [name if name != 'crt' else 'filters' for name in DEFAULTS if name not in FILTERS[1:]]                                # in the menu's order; "Filters" opens that page
 
 
 def line_of(name):
-    """how often down it is to that option from the first line: "Achievements" and "Save states" are before all of them"""
-    return ROWS.index(name) + 2
+    """how often down it is to that option from the first line, of the menu or of the page "Filters": in the menu "Achievements" and "Save states" are before all of them"""
+    return FILTERS.index(name) if name in FILTERS else ROWS.index(name) + 2
 
 
 # numbers of buttons; these have no line there
@@ -74,7 +76,8 @@ DEFAULTS.update(itemorder=0, spellorder=0, fastdraworder=0, armorder=0, gearorde
                 speedbutton=11, speedbutton2=20, quicksavebutton=10, quicksavebutton2=23, quickloadbutton=10, quickloadbutton2=24, encountersbutton=0, encountersbutton2=0, encountersbefore=3)
 OTHER = dict(screen=('full', 1), size=('whole', 1), aspect=('16:10', 1), strips=('filled', 1), openingfilm=('nobars', 1), fieldzoom=('4/3', 3), worldzoom=('2', 5),
              resolution=('2', 1), smooth=('off', 1),
-             dithering=('off', 1), sixty=('on', 1), crt=('lines', 1), curved=('on', 1), volume=('3', 3), buttons=('ps5', 1), keyboard=('beside', 1),
+             dithering=('off', 1), sixty=('on', 1), crt=('lines', 1), curved=('on', 1),
+             colours=('sepia', 6), brightness=('+2', 7), contrast=('+3', 8), saturation=('+4', 9), gamma=('+5', 10), temperature=('+1', 6), volume=('3', 3), buttons=('ps5', 1), keyboard=('beside', 1),
              smallmap=('upperright', 1), largemap=('on', 1), earlyworldmap=('on', 1), worldonmap=('explored', 1), maplook=('flat', 1),
              maprooms=('whole', 1), mapchests=('hidden', 2), mapcount=('on', 1), mapplaces=('off', 0), mapcontents=('on', 1),
              mappeople=('on', 1), mapshops=('all', 2), maptrail=('on', 1), mapdark=('on', 1),
@@ -138,7 +141,8 @@ def file_read():
         'twice': ('volume = 2\nvolume = 4\n', dict(quiet, volume=4), 0),
         'unknown': ('widescreen = 16:9\nvolume = 4\nhello\n= 3\n===\n', dict(quiet, volume=4), 4),
         'wrong': ('volume = 11\nvolume = -1\nvolume = loud\nvolume = 7up\nvolume =\nvolume\nsize = 3\nscreen = 1\n'
-                  'volume = 99999999999999999999\ndithering = off\n', dict(quiet, dithering=1), 9),
+                  'volume = 99999999999999999999\ndithering = off\nbrightness = 6\ncontrast = -6\ngamma = +\nsaturation = 5-\n', dict(quiet, dithering=1), 13),
+        'numbers': ('brightness = 3\ncontrast = -3\nsaturation = +5\ngamma = 0\n', dict(quiet, brightness=8, contrast=2, saturation=10), 0),
         'long': ('volume = ' + '4' * 5000 + '\n' + 'x' * 5000 + ' = 1\nvolume = 5', dict(quiet, volume=5), 2),
         'before': ('mapchests = on           # off, on\nmappeople = on\n', dict(quiet, mapchests=1, mappeople=1), 0),  # it had two choices
         'darker': ('maplook = dark\n', quiet, 0),                                             # a look that is no more
@@ -182,8 +186,8 @@ def file_read():
 
 
 def change(title, row, steps, path, *options, **more):
-    return run(title, *options, play='change.play,row=%d,steps=%d,picture=build/port/settings/%s' % (row, steps, title),
-               settings=path, **more)
+    filters = title.rpartition('-')[2] in FILTERS
+    return run(title, *options, play='change.play,row=%d,steps=%d,filters=%d,picture=build/port/settings/%s' % (row, steps, filters, title), settings=path, **more)
 
 
 def file_write():
@@ -201,12 +205,13 @@ def file_write():
             assert now[:3] == before[:3] and re.match(r'volume = 7 +# 0 to 10$', now[3]) and now[4:] == before[4:5], now
         else:
             word = 'intro' if name == 'start' else OTHER[name][0]       # it was at "saves", by the command line
-            assert now[:-1] == before and re.match(r'%s = %s +# [\w:/]+(, [\w:/]+)+$' % (name, word), now[-1]), now
+            assert now[:-1] == before and re.match(r'%s = %s +# ([\w:/]+(, [\w:/]+)+|-5 to \+5)$' % (name, re.escape(word)), now[-1]), now
         found = in_effect(run('file_write-again', settings=path, save_log=False))
         assert found == dict(DEFAULTS, start=1, volume=7 if name == 'volume' else 6,
                              **({name: value} if name not in ('volume', 'start') else {})), found
 
-    list(POOL.map(one, ROWS))
+    every = [name for name in ROWS if name != 'filters'] + FILTERS
+    list(POOL.map(one, every))
     # all the way round is no change, and nothing is written
     path = OUT / 'write-round.txt'
     path.write_text(mine)
@@ -217,7 +222,7 @@ def file_write():
     path.write_text(mine + ''.join('%s = %s\n' % (n, w) for n, (w, _) in OTHER.items()))
     run('file_write-defaults', play='defaults.play', settings=path)
     assert path.read_text() == '# my own remarks\nwidescreen = 16:9\n\ngarbage\n', path.read_text()
-    return '%d options written, each alone; remarks and unknown lines stay; "All defaults" takes them all out' % len(ROWS)
+    return '%d options written, each alone; remarks and unknown lines stay; "All defaults" takes them all out' % len(every)
 
 
 def file_place():
@@ -268,7 +273,8 @@ def file_order():
     text = path.read_text()
     options = dict(screen='--no-fullscreen', size='--scale=fit', aspect='--aspect=4:3', strips='--no-fill-strips', openingfilm='--film-bars',
                    fieldzoom='--field-zoom=original', worldzoom='--world-zoom=original', resolution='--resolution=1',
-                   smooth='--smooth', dithering='--dither', sixty='--no-sixty', crt='--crt=off', curved='--no-curved', buttons='--buttons=playstation', volume='--volume=9',
+                   smooth='--smooth', dithering='--dither', sixty='--no-sixty', crt='--crt=off', curved='--no-curved', colours='--colours=original', brightness='--brightness=0', contrast='--contrast=0', saturation='--saturation=0',
+                   gamma='--gamma=0', temperature='--temperature=-0', buttons='--buttons=playstation', volume='--volume=9',
                    battle='--no-quick-battle', battlespeed='--battle-speed=1', battlespeedmode='--battle-speed-mode=toggle',
                    enemyhp='--enemy-hp=off', partyhp='--no-party-hp', enemyweakness='--enemy-weakness=off',
                    idleinmenus='--no-idle-in-menus', sortlists='--no-sort-lists', itemorder='--item-order=game', spellorder='--spell-order=game',
@@ -290,10 +296,10 @@ def file_order():
     assert found == dict({name: value for name, (_, value) in OTHER.items()}, mapbutton=10, mapbutton2=0), found
     # changed in the menu it is written, and the command line's other options are not
     log = run('file_order-change', *options.values(), settings=path,
-              play='change.play,row=%d,steps=1,picture=build/port/settings/file_order' % line_of('volume'))
+              play='change.play,row=%d,steps=1,filters=0,picture=build/port/settings/file_order' % line_of('volume'))
     assert 'volume is 10 now' in log, 'not changed'
     assert re.sub(' +#.*', '', path.read_text()) == text.replace('volume = 3', 'volume = 10'), path.read_text()
-    for wrong in '--volume=11', '--volume=', '--scale=2', '--resolution=9', '--aspect=4:4', '--field-zoom=3', '--screen=16:9', '--settings=':
+    for wrong in '--volume=11', '--volume=', '--brightness=6', '--gamma=-6', '--colours=grey', '--scale=2', '--resolution=9', '--aspect=4:4', '--field-zoom=3', '--screen=16:9', '--settings=':
         code = subprocess.run([PROGRAM, '--headless', wrong], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
         assert code == 1, wrong + ' is taken'
     return 'the command line, then the file, then the defaults; only what the menu changes is written'

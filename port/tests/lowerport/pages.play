@@ -19,6 +19,16 @@ shot-lower $name-screen2-lower.png
 press r1
 wait 8
 shot-lower $name-screen3-lower.png
+row Filters
+wait 6
+finger-lower row 255
+wait 12
+shot-lower $name-filters-lower.png
+press r1
+wait 8
+shot-lower $name-filters2-lower.png
+finger-lower leave
+wait 12
 finger-lower leave
 wait 12
 finger-lower row 4

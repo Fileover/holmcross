@@ -78,6 +78,10 @@ en: Screen
 es: Pantalla
 
 room 19
+en: Filters
+es: Filtros
+
+room 19
 en: Second screen
 es: Segunda pantalla
 
@@ -303,6 +307,35 @@ es: Líneas
 room 17
 en: Television
 es: Televisor
+
+# a style of colours; what stands before it is "Colour style"
+room 17
+en: Vivid
+es: Vivo
+
+room 17
+en: Warm
+es: Cálido
+
+room 17
+en: Cool
+es: Frío
+
+room 17
+en: Soft
+es: Suave
+
+room 17
+en: Old television
+es: Televisor antiguo
+
+room 17
+en: Sepia
+es: Sepia
+
+room 17
+en: Black and white
+es: Blanco y negro
 
 room 17
 en: PlayStation
@@ -555,6 +588,30 @@ en: Curved screen
 es: Pantalla curva
 
 room 18
+en: Colour style
+es: Estilo de color
+
+room 18
+en: Brightness
+es: Brillo
+
+room 18
+en: Contrast
+es: Contraste
+
+room 18
+en: Saturation
+es: Saturación
+
+room 18
+en: Gamma
+es: Gamma
+
+room 18
+en: Colour temperature
+es: Temp. de color
+
+room 18
 en: Battle menus
 es: Menús de lucha
 
@@ -771,6 +828,30 @@ en: The picture bulges like the glass of that television. Needs a CRT filter.
 es: La imagen se curva como el cristal de la tele. Requiere el filtro CRT.
 
 room 38 x 2
+en: Other colours for the whole picture. The rows below work on top of them.
+es: Otros colores para toda la imagen. Las filas de abajo se suman a ellos.
+
+room 38 x 2
+en: How light the whole picture is. Black stays black.
+es: Lo clara que es toda la imagen. El negro sigue negro.
+
+room 38 x 2
+en: How far light and dark lie apart. Less makes the picture softer.
+es: La distancia entre claro y oscuro. Menos suaviza la imagen.
+
+room 38 x 2
+en: How strong the colours are. At -5 nothing of them is left.
+es: La fuerza de los colores. Con -5 no queda nada de ellos.
+
+room 38 x 2
+en: Makes dark places lighter or darker. Black and white stay as they are.
+es: Aclara u oscurece las zonas oscuras. Blanco y negro no cambian.
+
+room 38 x 2
+en: To the right warmer, like the light of a lamp. To the left cooler.
+es: A la derecha más cálido, como una lámpara. A la izquierda más frío.
+
+room 38 x 2
 en: The map on the lower screen, and in a battle the enemies and the party.
 es: El mapa en la pantalla inferior y, en las luchas, enemigos y grupo.
 
@@ -984,6 +1065,10 @@ es: Sacar o meter partidas en la app, la imagen del disco y el registro.
 room 38 x 2
 en: What is on the lower screen, and which menus.
 es: Qué hay en la pantalla inferior y qué menús.
+
+room 38 x 2
+en: Like an old television, and other colours: brightness, contrast ..
+es: Como un televisor viejo, y otros colores: brillo, contraste ..
 
 room 38 x 2
 en: The picture: its size, its shape and how sharp it is.

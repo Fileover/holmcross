@@ -1,4 +1,4 @@
-# change.play -- on the page "Filters" the buttons set every row of the colours; "All defaults" puts them back when it is told to     back=0|1
+# change.play -- on the page "Filters" the buttons set every row of the colours; "All defaults" puts them back when it is told to; $name: a picture of the page     back=0|1 name=PATH
 include port/tests/names.play
 until cardState == 1 and screens == 1 max 2000
 press l3+r3
@@ -23,9 +23,10 @@ row Colour temperature
 loop 7                                              # five is the end: it does not go round
     press right
 end
-wait 4
+wait 20
+shot $name
 say it stands
-wait 60
+wait 100
 if back == 1
     press circle
     wait 5

@@ -299,7 +299,14 @@ def spoken(name):
 
 def rows():
     import settings
-    return settings.line_of('language') + 6             # with the first one, and RetroAchievements, Mods, "All to default", "Quit game", "Back"
+    return settings.line_of('language') + 6 + len(settings.FILTERS) + 1     # with the first one, and RetroAchievements, Mods, "All to default", "Quit game", "Back"; "Back" there
+
+
+def shown(title, *options, **more):
+    """a picture of each"""
+    import settings
+    own = len(settings.FILTERS) + 1
+    return run(title, 'port/tests/ownwords/rows.play', '--settings=none', *options, count=rows() - own, filters=own, **more)
 
 
 def pages():
@@ -307,7 +314,7 @@ def pages():
 
     def one(name, shape):
         title = 'pages-%s-%s' % (name, shape.replace(':', 'x'))
-        found = run(title, 'port/tests/ownwords/rows.play', '--settings=none', '--aspect=' + shape, *spoken(name), count=rows())
+        found = shown(title, '--aspect=' + shape, *spoken(name))
         assert len({path.read_bytes() for path in found}) == len(found) == rows(), '%s: %d different pictures' % (title, len({path.read_bytes() for path in found}))
         return found
 
@@ -343,7 +350,7 @@ def before():
         return 'left out: no BEFORE=FILE'
     count = 0
     for shape in '4:3', '16:9':
-        ways = [run('before-%s-%s' % (which, shape.replace(':', 'x')), 'port/tests/ownwords/rows.play', '--settings=none', '--aspect=' + shape, program=one, count=rows())
+        ways = [shown('before-%s-%s' % (which, shape.replace(':', 'x')), '--aspect=' + shape, program=one)
                 for which, one in (('new', None), ('old', program))]
         differ = [new.name for new, old in zip(*ways) if new.read_bytes() != old.read_bytes()]
         assert not differ and len(ways[0]) == len(ways[1]), 'other pictures: %s' % differ[:8]

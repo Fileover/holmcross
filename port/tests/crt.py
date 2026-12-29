@@ -363,7 +363,8 @@ def curved():
     return 'near the corners the edge is %d dots further in and %d down; without SDL_RenderGeometry it is flat, and the log says so' % (corner[0][0], corner[1][0])
 
 
-def free():
+def free(kind='television-curved', said='CRT filter'):
+    """also for the colours (colours.py), with another line of KINDS"""
     def sides(kind):
         name = 'free-%s' % kind
         game = Shown(name, '2400x1080', 'town', '--touch=always', '--touch-screen=400,90,0,0,0', *KINDS[kind])
@@ -389,12 +390,12 @@ def free():
         assert game.program.returncode == 0, log[-300:]
         files = [Path(str(base) + end) for end in ('.png', '-lower.png', '.film')] + sorted(path for path in folder.rglob('*') if path.is_file())
         assert len(files) > 3, 'no save state'
-        return [path.read_bytes() for path in files], 'CRT filter' in log
+        return [path.read_bytes() for path in files], said in log
 
-    plain, filtered = POOL.map(sides, ('off', 'television-curved'))
+    plain, filtered = POOL.map(sides, ('off', kind))
     assert any(any(row) for row in plain), 'no buttons there'
     assert plain == filtered, 'the black sides with the buttons differ'
-    (plain, _), (filtered, was) = POOL.map(made, ('off', 'television-curved'))
+    (plain, _), (filtered, was) = POOL.map(made, ('off', kind))
     assert was, 'it was not on'
     same = [a == b for a, b in zip(plain, filtered)]
     assert all(same), 'differ: %s of picture, second screen, film, state' % same

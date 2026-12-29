@@ -1,0 +1,23 @@
+# below.play -- the page "Filters" on the second screen, by a finger: black and white, and back      slot=N
+include port/tests/load.play
+wait 60
+press l3+r3
+wait 20
+finger-lower row 3
+wait 12
+row Filters
+wait 6
+finger-lower row 255
+wait 12
+row Colour style
+wait 6
+say it stands
+wait 200
+finger-lower value 65287                        # of the row with the cursor the last
+wait 10
+say it is grey
+wait 200
+finger-lower value 65280
+wait 10
+say it is as before
+wait 1000000

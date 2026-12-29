@@ -88,7 +88,8 @@ def pages():
     return '%s pages at %d sizes; look at build/port/lowerport/pages-*-lower.png' % (max(POOL.map(one, SIZES)), len(SIZES))
 
 
-GROUPS = {'SCREEN': 3, 'SECOND': 4, 'SOUND': 5, 'CONTROLLER': 6, 'MAP': 7, 'SETTINGS': 8}
+GROUPS = {'SCREEN': 3, 'FILTERS': 3, 'SECOND': 4, 'SOUND': 5, 'CONTROLLER': 6, 'MAP': 7, 'SETTINGS': 8}
+NUMBERS = 'volume', 'brightness', 'contrast', 'saturation', 'gamma', 'temperature'
 AWAY = 'secondscreen', 'mainmenu', 'language'       # with the first two the page itself goes; see "leaving". A language is there only with its disc: translation.py
 
 
@@ -98,7 +99,7 @@ def table():
     found, texts = {}, {}
     for name, body in re.findall(r'^static const choice_t (\w+)\[\] = \{\n(.*?)^\};', text, re.M | re.S):
         texts[name] = re.findall(r'\{ "[^"]*", "([^"]*)"', body)
-    for name, group, label, choices in re.findall(r'\.name = "(\w+)", \.page = PAGE_(\w+),.*?\.label = "([^"]+)".*?(?:\.choices = (\w+)|\.most)', text):
+    for name, group, label, choices in re.findall(r'\.name = "(\w+)", \.page = PAGE_(\w+),.*?\.label = "([^"]+)".*?(?:\.choices = (\w+)|\.most|COLOUR_ROW)', text):
         found.setdefault(group, []).append((name, label, texts.get(choices, ['-', '+'])))
     return {group: found[group] for group in GROUPS}
 
@@ -116,6 +117,8 @@ def values():
         script = 'include port/tests/load.play\nwait 60\npress l3+r3\nwait 20\n'
         for group, options in groups.items():
             script += 'finger-lower row %d\nwait 8\n' % GROUPS[group]
+            if group == 'FILTERS':                          # a page within that of the screen
+                script += 'row Filters\nwait 6\nfinger-lower row 255\nwait 8\n'
             for name, label, texts in options:
                 if name not in AWAY and not name.startswith('touch'):
                     script += 'row %s\nwait 6\n' % label
@@ -126,7 +129,7 @@ def values():
                     elif k < len(texts):
                         script += 'finger-lower value %d\n' % (0xFF00 + k)
                     script += 'wait 6\n'
-            script += 'finger-lower leave\nwait 8\n'
+            script += 'finger-lower leave\nwait 8\n' * (2 if group == 'FILTERS' else 1)
         path = OUT / ('values-%s.play' % k)
         path.write_text(script + 'finger-lower leave\nwait 30\nstop\n')
         run('values-%s' % k, path)
@@ -136,7 +139,7 @@ def values():
     count = 0
     for options in groups.values():
         for name, _, texts in options:
-            if name in AWAY or name.startswith('touch') or name == 'volume':
+            if name in AWAY or name.startswith('touch') or name in NUMBERS:
                 continue
             words = next((of[name][1] for of in runs.values() if name in of), None)
             assert words, name + ': nothing changes it'
@@ -150,6 +153,10 @@ def values():
             assert not wrong and got.count('its default') < 2, '%s: %s and not %s' % (name, got, words)
             count += len(words)
     assert runs[0]['volume'][0] != runs['controller'].get('volume', '10')[0] or runs[0]['volume'][0] == '9', runs[0]['volume']
+    for name in NUMBERS[1:]:
+        got = [runs[k].get(name, ('its default',))[0] for k in (0, 1, 'controller', 2)]
+        assert got == ['-1', '+1', '+1', 'its default'], '%s: %s' % (name, got)
+        count += 2
     return '%d values of %d settings' % (count, sum(map(len, groups.values())))
 
 

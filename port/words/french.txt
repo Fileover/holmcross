@@ -79,6 +79,10 @@ en: Screen
 fr: Écran
 
 room 19
+en: Filters
+fr: Filtres
+
+room 19
 en: Second screen
 fr: Second écran
 
@@ -304,6 +308,35 @@ fr: Lignes
 room 17
 en: Television
 fr: Télévision
+
+# a style of colours; what stands before it is "Colour style"
+room 17
+en: Vivid
+fr: Vif
+
+room 17
+en: Warm
+fr: Chaud
+
+room 17
+en: Cool
+fr: Froid
+
+room 17
+en: Soft
+fr: Doux
+
+room 17
+en: Old television
+fr: Vieille télé
+
+room 17
+en: Sepia
+fr: Sépia
+
+room 17
+en: Black and white
+fr: Noir et blanc
 
 room 17
 en: PlayStation
@@ -556,6 +589,30 @@ en: Curved screen
 fr: Écran bombé
 
 room 18
+en: Colour style
+fr: Style de couleurs
+
+room 18
+en: Brightness
+fr: Luminosité
+
+room 18
+en: Contrast
+fr: Contraste
+
+room 18
+en: Saturation
+fr: Saturation
+
+room 18
+en: Gamma
+fr: Gamma
+
+room 18
+en: Colour temperature
+fr: Température
+
+room 18
 en: Battle menus
 fr: Menus de combat
 
@@ -772,6 +829,30 @@ en: The picture bulges like the glass of that television. Needs a CRT filter.
 fr: L'image est bombée comme le verre de cette télé. Avec filtre cathodique.
 
 room 38 x 2
+en: Other colours for the whole picture. The rows below work on top of them.
+fr: D'autres couleurs pour toute l'image. Les lignes du bas s'y ajoutent.
+
+room 38 x 2
+en: How light the whole picture is. Black stays black.
+fr: La clarté de toute l'image. Le noir reste noir.
+
+room 38 x 2
+en: How far light and dark lie apart. Less makes the picture softer.
+fr: L'écart entre clair et sombre. Moins adoucit l'image.
+
+room 38 x 2
+en: How strong the colours are. At -5 nothing of them is left.
+fr: La force des couleurs. À -5, il n'en reste rien.
+
+room 38 x 2
+en: Makes dark places lighter or darker. Black and white stay as they are.
+fr: Zones sombres plus claires ou foncées. Noir et blanc ne changent pas.
+
+room 38 x 2
+en: To the right warmer, like the light of a lamp. To the left cooler.
+fr: À droite plus chaud, comme une lampe. À gauche plus froid.
+
+room 38 x 2
 en: The map on the lower screen, and in a battle the enemies and the party.
 fr: La carte sur l'écran du bas et, en combat, les ennemis et le groupe.
 
@@ -985,6 +1066,10 @@ fr: Sortir ou entrer des sauvegardes, l'image du disque et le journal.
 room 38 x 2
 en: What is on the lower screen, and which menus.
 fr: Ce que montre l'écran du bas, et quels menus.
+
+room 38 x 2
+en: Like an old television, and other colours: brightness, contrast ..
+fr: Comme une vieille télé, et autres couleurs : luminosité, contraste ..
 
 room 38 x 2
 en: The picture: its size, its shape and how sharp it is.
