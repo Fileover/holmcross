@@ -1152,7 +1152,9 @@ transparent, so there is nothing to leave out, and the page "Filters" shows with
 
 **What it costs.** With everything in the middle nothing: the picture goes to the card as before, without a copy. Otherwise, on the Ryzen, for each picture: 0.07 ms at 1 x, 0.6 at 3 x in
 4:3 and 0.9 in 16:9. The whole program goes from 1.4 to 2.0 ms a picture at 3 x in a town, and from 2.6 to 3.0 in a battle; at 1 x there is no difference to speak of. It is the same for every style and with all rows set. That is so cheap because the console has only 32768 colours,
-which are worked out once, in 1.5 ms, when a row changes. Other colours are in films (at most 1.6 ms a picture), and in pictures that fade into each other: they are worked out one by one and kept, 1.7 ms at 3 x. None of it was measured on a Steam Deck or a phone yet.
+which are worked out once, in 1.5 ms, when a row changes. Other colours are in films (at most 1.6 ms a picture), and in pictures that fade into each other: they are worked out one by one and kept, 1.7 ms at 3 x. On other
+devices, `colours.c` alone at 3 x (`colours_test.c`, `cost`): a Steam Deck takes 2.0 ms a picture in 16:10 and 5.1 while pictures fade, an AYN Thor 1.3 and 2.1 in 16:9. It is the thread of the window that does this, not that of the game,
+and it has 16.7 ms for each picture. At 6 x in 16:10 the Deck takes 8 ms, and 19 while pictures fade: there some pictures of a fade can come late.
 
 ## A wider picture
 
