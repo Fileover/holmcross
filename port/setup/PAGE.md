@@ -11,8 +11,10 @@ source and a compiler, and builds the program on your own device, in a few minut
 
 ## New in 1.0.1
 
-- **European discs.** The game plays from your own European disc, in its language: English, French, German, Italian or Spanish. That one disc is enough. The port's menus are in that language too, and Setup and the Android app are in that of your system.
-  All five have been tested, but nobody has played one from beginning to end yet, and the translations of the port's own menus were not made by native speakers. Corrections are welcome.
+- **European discs.** The game plays from your own European disc, in its language: English, French, German, Italian or Spanish. That one disc is enough. All five have been tested, but nobody has played one from beginning to end yet.
+- **Menus in French, German, Italian and Spanish.** Holmcross's own menus are in the language of your disc, and Setup and the Android app in that of your system.
+  **These translations are machine-made and have not been proofread by native speakers yet**, so expect some odd or wrong words. The story and the game's own menus are not affected: those are the official translations on your disc.
+  **Your feedback is very welcome:** open an [issue](https://github.com/basvroegop/holmcross/issues) with the language, the text as it is now and how it should be. A screenshot helps.
 - **CRT filter** (Settings, Screen): scanlines, or a whole television with its colours and glow, and a curved screen if you like.
 - **Fast forward and Battle Speed** each have a choice between a button that you press once and one that you hold down.
 - **Opening film without its own black bars** (Settings, Screen), as large as fits on your screen.
