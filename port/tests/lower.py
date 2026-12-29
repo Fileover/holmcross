@@ -417,7 +417,7 @@ def row():
     text = re.sub(' +#.*', '', path.read_text())
     assert text == 'volume = 4\n' + theirs, text
     assert (OUT / 'row-theirs.png').read_bytes() == (OUT / 'row-without.png').read_bytes(), 'another menu because of the lines in the file'
-    return 'no line for it without one, and what the file has of it stays there; with one its page is behind "60 fps" and gets into the file'
+    return 'no line for it without one, and what the file has of it stays there; with one its page is behind "Filters" and gets into the file'
 
 
 def middle(rows):
