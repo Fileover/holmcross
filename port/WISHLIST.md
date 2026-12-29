@@ -366,6 +366,9 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
   and 24 below on every disc; the ending uses the whole picture.
 - The logo of the Japanese title screen: **not now** (user, 2026-12-28). It would only make sense if the port played the Japanese disc, and that one is an earlier and different build of the game.
 
+**Colours** (GitHub #3, taken up by the user, 2026-12-29): styles that are ready (vivid, warm, sepia ...) and rows for brightness, contrast, saturation, gamma and temperature, off by default. Our own arithmetic, no shader of anybody else's:
+the licences of libretro's differ from one to the next, and many are GPL, which our downloads cannot carry. With it the filters get a page of their own within "Screen": it was getting full. Not wanted for now: colour tables of a player's own (`.cube`).
+
 **The music of Alter Code: F** (user, 2026-12-25; the last of the list). The music of the remake for the PlayStation 2 in place of the original's. Built in, or a mod? Proposed: both halves where they belong.
 - *The port* has learned one general thing: **done** (2026-12-26). A mod may bring a sound file for a piece of music, by its name (`README.md`, "Music of your own"). It serves every other arrangement as well, and nothing of it is about this game or
   that one. FLAC was left out.
