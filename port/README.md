@@ -653,7 +653,7 @@ A game that Setup has built before it wrote lists cannot be removed so, but "Upd
 | Windows 11 on the same PC, 6 at a time, its virus scanner on | 55 MB | 66 to 84 s | 46 to 65 s | 1.65 GB | 710 MB |
 | Mac, Apple's processor (M2) / Intel | 47 / 52 MB | 54 s / not run | | | |
 
-The game itself takes 5 to 6 MB with SDL2 beside it, and the disc image if it is copied. `room.txt` asks for 900 MB while it builds. A Steam Deck has not been measured.
+The game itself takes 5 to 6 MB with SDL2 beside it, and the disc image if it is copied. `room.txt` asks for 900 MB while it builds. A Steam Deck needs 95 seconds (1.0.1, on its battery).
 
 **The same game?** Setup's program for Linux against the 32-bit one, `wasm.py`: 5 of 5 the same. The one that Setup built on the real Windows, played there with `windows.py 64`: 19 of 19 the same as Setup's one for Linux. Against
 the 64-bit one that `make` builds 16 of 19, and in the other three one or two words of memory: addresses in the program itself (`attackFrames`, which points at a local variable, and the tags of two primitives),
@@ -1105,7 +1105,10 @@ What is bright gains a little by the glow and what is dark loses some; a tenth i
 
 **What it costs.** The program itself takes as long as without: 1.4 to 1.7 ms a picture on the Ryzen at 3 x, with any filter and size and within 0.1 ms of each other. Making the glass happens once for a size, 0.3 ms for "Scanlines"; for "Television" 3 ms at 1280 x 800, 5 at 1920 x 1080 and 21
 at 3840 x 2160, curved twice that. The graphics card covers the picture on the screen twice ("Television": three times) in place of once, but for "Television" enlarges it less before. When the processor has to do the card's work (OpenGL without a card), a picture takes, off / Scanlines / Television / curved,
-24 / 29 / 34 / 41 ms of all cores together at 1280 x 800 and 31 / 40 / 51 / 62 at 1920 x 1080: so a quarter more to twice as much for the card. How long a real card takes, a Deck's or a phone's, has not been measured.
+24 / 29 / 34 / 41 ms of all cores together at 1280 x 800 and 31 / 40 / 51 / 62 at 1920 x 1080: so a quarter more to twice as much for the card.
+
+On real ones it is hardly anything. A Steam Deck's own screen, 16:10 at 3 x, by the kernel's count of the card's time for a sixtieth of a second (it runs at 370 of its 1600 MHz then), off / Scanlines / Television curved: a town 1.78 / 1.90 / 1.94 ms, a battle 0.88 / 0.95 / 1.00 ms;
+60 pictures a second, and of 600 none to two left out. An AYN Thor, 16:9 at 3 x with the second screen: 60 pictures a second with and without, the card at 1 to 3 per cent of its lowest speed. A glass takes 17 ms there and on the Deck, once.
 
 ## A wider picture
 
