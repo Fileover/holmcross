@@ -10,7 +10,8 @@
 // what there is, so no shades fall together at either end, and white never comes near black: whatever is set, the menu can be read.
 //
 // WHAT IT COSTS. The console has 32768 colours, and nearly every dot has one of them: those are worked out once, when something is set, and looked up. The others are of
-// films, of pictures that fade into each other, and of what the port draws with softer edges; they are worked out one by one.
+// films, of pictures that fade into each other, and of what the port draws with softer edges; they are worked out one by one, and kept: a fade has some thousands of them,
+// and at a high resolution each of them many times.
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -139,6 +140,12 @@ static float            light[256];             // of a number
 static float            mix[3][3];
 static unsigned char    curve[CURVE];           // by the root of the light: so dark places have as many steps as they need
 static unsigned         table[1 << 15];         // of the console's colours
+static struct {
+    unsigned    dot, is;
+}                       kept[1 << 15];          // of others: each has one place, where the last one that came is
+
+#define PLACE( dot )    ( ( dot ) * 2654435761u >> 17 )
+#define NO_DOT          0xFFFFFFFF
 
 static unsigned Number( float is )
 {
@@ -171,6 +178,17 @@ static unsigned Dot( unsigned dot )
     return Number( to[0] ) << 16 | Number( to[1] ) << 8 | Number( to[2] );
 }
 
+static unsigned Other( unsigned dot )
+{
+    unsigned place = PLACE( dot );
+
+    if ( kept[place].dot != dot ) {
+        kept[place].dot = dot;
+        kept[place].is = Dot( dot );
+    }
+    return kept[place].is;
+}
+
 static void Make( const look_t *look )
 {
     const style_t   *s = &styles[look->style];
@@ -201,6 +219,7 @@ static void Make( const look_t *look )
         unsigned five = ( i & 0x7C00 ) << 9 | ( i & 0x3E0 ) << 6 | ( i & 0x1F ) << 3;
 
         table[i] = Dot( five | ( five >> 5 & 0x070707 ) );
+        kept[i].dot = NO_DOT;
     }
     Log_Print( LOG_SYS, "colours: made in %u us", Clock_Microseconds() - start );
 }
@@ -224,7 +243,7 @@ const unsigned *Colours_Of( const unsigned *dots, int count )
         unsigned dot = dots[i];
 
         // the console's five bits of a colour are eight here, with its upper three once more below: whatever is not so is none of its colours
-        to[i] = ( dot >> 5 ^ dot ) & 0x070707 ? Dot( dot ) : table[( dot >> 9 & 0x7C00 ) | ( dot >> 6 & 0x3E0 ) | ( dot >> 3 & 0x1F )];
+        to[i] = ( dot >> 5 ^ dot ) & 0x070707 ? Other( dot ) : table[( dot >> 9 & 0x7C00 ) | ( dot >> 6 & 0x3E0 ) | ( dot >> 3 & 0x1F )];
     }
     return to;
 }

@@ -1150,7 +1150,9 @@ So no two shades of grey become one, and nothing makes the screen black: at "Bri
 **What it does not touch.** As with the CRT filter: save states, their pictures, `--shot`, films (`--record`), the second screen and the buttons for fingers know nothing of it. The port's own pages, messages and bars are part of the picture and have it: they lie over the game half
 transparent, so there is nothing to leave out, and the page "Filters" shows with its own letters what a row does to letters. The opening film has it too. The CRT filter comes after it: the glass is over the coloured picture.
 
-**What it costs.** With everything in the middle nothing: the picture goes to the card as before, without a copy. @COST@
+**What it costs.** With everything in the middle nothing: the picture goes to the card as before, without a copy. Otherwise, on the Ryzen, for each picture: 0.07 ms at 1 x, 0.6 at 3 x in
+4:3 and 0.9 in 16:9. The whole program goes from 1.4 to 2.0 ms a picture at 3 x in a town, and from 2.6 to 3.0 in a battle; at 1 x there is no difference to speak of. It is the same for every style and with all rows set. That is so cheap because the console has only 32768 colours,
+which are worked out once, in 1.5 ms, when a row changes. Other colours are in films (at most 1.6 ms a picture), and in pictures that fade into each other: they are worked out one by one and kept, 1.7 ms at 3 x. None of it was measured on a Steam Deck or a phone yet.
 
 ## A wider picture
 

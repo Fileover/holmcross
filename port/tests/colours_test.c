@@ -1,7 +1,7 @@
 // colours_test.c -- port/sys/colours.c alone, without the game (port/tests/colours.py)
 //
 //     test pictures        for each line "FROM TO STYLE BRIGHTNESS CONTRAST SATURATION GAMMA TEMPERATURE" (the rows -5 to 5) the picture FROM in other colours, both PPM
-//     test cost W H        microseconds for a picture of that size: of the console's colours, and of others; and for making the tables
+//     test cost W H        microseconds for a picture of that size: of the console's colours, of 4000 others, as in a fade, and of any; and for making the tables
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -69,8 +69,9 @@ static unsigned Took( int count )
 
 static void Cost( int count )
 {
-    unsigned    at = 1, start, own, others;
-    int         i;
+    static unsigned some[4000];
+    unsigned        at = 1, start, own, fade, others;
+    int             i;
 
     for ( i = 0; i < count; i++ ) {
         unsigned five = ( at = at * 69069 + 1 ) >> 8 & 0xF8F8F8;
@@ -79,6 +80,13 @@ static void Cost( int count )
     }
     colourStyle = COLOURS_VIVID;
     own = Took( count );
+    for ( i = 0; i < 4000; i++ ) {
+        some[i] = ( at = at * 69069 + 1 ) >> 8;
+    }
+    for ( i = 0; i < count; i++ ) {
+        dots[i] = some[( at = at * 69069 + 1 ) / 256 % 4000];
+    }
+    fade = Took( count );
     for ( i = 0; i < count; i++ ) {
         dots[i] = ( at = at * 69069 + 1 ) >> 8;
     }
@@ -86,7 +94,7 @@ static void Cost( int count )
     colourGamma++;
     start = Clock_Microseconds();
     Colours_Of( dots, 0 );
-    printf( "%u us, %u us; the tables %u us\n", own, others, Clock_Microseconds() - start );
+    printf( "%u us, %u us, %u us; the tables %u us\n", own, fade, others, Clock_Microseconds() - start );
 }
 
 int main( int argc, char **argv )

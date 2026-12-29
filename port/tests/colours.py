@@ -388,7 +388,7 @@ def looks():
 
 def cost():
     """one at a time: nothing else should run"""
-    text = ['colours.c alone, for a picture of the console\'s colours, and of others:']
+    text = ['colours.c alone, for a picture of the console\'s colours, of 4000 others as in a fade, and of any:']
     for size in '320x240', '428x240', '960x720', '1284x720', '2560x1920':
         text.append('%s: %s' % (size, subprocess.run([built(), 'cost', *size.split('x')], stdout=subprocess.PIPE, check=True).stdout.decode().strip()))
 
