@@ -609,7 +609,7 @@ it: Gamma
 
 room 18
 en: Colour temperature
-it: Temperatura colore
+it: Temp. colore
 
 room 18
 en: Battle menus

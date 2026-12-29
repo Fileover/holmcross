@@ -352,7 +352,7 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
 - One button is enough, L3 (F5 and F9 on the keyboard): a short press saves, held for a second it loads while a bar fills. Let go while the bar fills it does nothing, or whoever thinks better of loading would lose the quick save.
 - A quick save with other mods, or one that cannot be read, is not loaded by the button: it says "Look at the page Save states". The page asks, as it does for every state.
 
-**A CRT filter** (user, 2026-12-27). Done: "CRT filter" (off, scanlines, television) and "Curved screen" on the page "Screen", both off by default; see `README.md`, "As on an old television".
+**A CRT filter** (user, 2026-12-27). Done: "CRT filter" (off, scanlines, television) and "Curved screen", since 2026-12-29 on the page "Filters" of "Screen", both off by default; see `README.md`, "As on an old television".
 
 **Other languages** (user, 2026-12-27; also GitHub #2): French, German, Italian and Spanish. Players need one disc, their own European one (decided by the user, 2026-12-28).
 - Done: the game from one European disc alone, tried with all five; see `README.md`, "A European disc alone". The box in place of three Spanish capitals, and of a letter each of the Italian and the German texts, is repaired by default.
@@ -366,8 +366,8 @@ save), and for the one who reloads ARMs: often not the smith, but somebody who s
   and 24 below on every disc; the ending uses the whole picture.
 - The logo of the Japanese title screen: **not now** (user, 2026-12-28). It would only make sense if the port played the Japanese disc, and that one is an earlier and different build of the game.
 
-**Colours** (GitHub #3, taken up by the user, 2026-12-29): styles that are ready (vivid, warm, sepia ...) and rows for brightness, contrast, saturation, gamma and temperature, off by default. Our own arithmetic, no shader of anybody else's:
-the licences of libretro's differ from one to the next, and many are GPL, which our downloads cannot carry. With it the filters get a page of their own within "Screen": it was getting full. Not wanted for now: colour tables of a player's own (`.cube`).
+**Colours** (GitHub #3, taken up by the user, 2026-12-29). Done: seven styles, and rows for brightness, contrast, saturation, gamma and temperature, all off by default, with our own arithmetic; see `README.md`, "Other colours". With the CRT filter they have
+a page of their own, "Filters", within "Screen". Not wanted for now: colour tables of a player's own (`.cube`), and shaders of anybody else's: the licences of libretro's differ from one to the next, and many are GPL, which our downloads cannot carry.
 
 **The music of Alter Code: F** (user, 2026-12-25; the last of the list). The music of the remake for the PlayStation 2 in place of the original's. Built in, or a mod? Proposed: both halves where they belong.
 - *The port* has learned one general thing: **done** (2026-12-26). A mod may bring a sound file for a piece of music, by its name (`README.md`, "Music of your own"). It serves every other arrangement as well, and nothing of it is about this game or

@@ -306,7 +306,7 @@ def shown(title, *options, **more):
     """a picture of each"""
     import settings
     own = len(settings.FILTERS) + 1
-    return run(title, 'port/tests/ownwords/rows.play', '--settings=none', *options, count=rows() - own, filters=own, **more)
+    return run(title, 'port/tests/ownwords/rows.play', '--settings=none', *options, count=rows() - own, filters=own, row=settings.line_of('filters'), **more)
 
 
 def pages():

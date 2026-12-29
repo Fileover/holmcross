@@ -1,4 +1,4 @@
-# rows.play -- every row of the port's settings, each with the cursor on it and its help: NAME-000.png and on. count: how many there are, filters: on that page. ownwords.py
+# rows.play -- every row of the port's settings, each with the cursor on it and its help: NAME-000.png and on. count: how many there are, filters: on the page "Filters"; row: how often down that one is. ownwords.py
 include port/tests/load.play
 wait 60
 press l3+r3
@@ -10,7 +10,10 @@ loop count - 1
     shot $name-$n.png
     let n = n + 1
 end
-row Filters                                         # and those of the page that they do not show
+press down                                          # and those of the page that they do not show: round to the first line, and to that page's
+loop row
+    press down
+end
 press cross
 wait 10
 loop filters

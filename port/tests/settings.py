@@ -210,7 +210,7 @@ def file_write():
         assert found == dict(DEFAULTS, start=1, volume=7 if name == 'volume' else 6,
                              **({name: value} if name not in ('volume', 'start') else {})), found
 
-    every = [name for name in ROWS if name != 'filters'] + FILTERS
+    every = [name for name in ROWS if name != 'filters'] + list(FILTERS)
     list(POOL.map(one, every))
     # all the way round is no change, and nothing is written
     path = OUT / 'write-round.txt'

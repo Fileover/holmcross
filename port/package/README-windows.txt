@@ -58,9 +58,13 @@ people and letters stay as they are. Smooth movement keeps slowly moving models 
 that is too slow the resolution goes down a step by itself; the game keeps its speed.
 60 fps: battles have 30 pictures a second, as in the original. "On" shows one more between every two of them, so
 everything moves more smoothly; the speed stays the same. A machine that has no time for them shows 30 as before.
+Filters: a page of its own, for the CRT filter and for other colours. The game stands above it, so you see at once what a row does.
 CRT filter: the picture as on an old television. "Scanlines" shows only the fine dark lines, "Television" also the stripes of its
 colours, softer edges and a little glow. With "Curved screen" it bulges like the glass of one. In a small window there is no
 room for the lines, and they are left out.
+Colour style: other colours for the whole picture, from "Vivid" to "Black and white". Brightness, Contrast, Saturation, Gamma and
+Colour temperature work on top of it, from -5 to +5; 0 is as it was. "All defaults" puts everything back. Save states and
+their pictures always have the game's own colours.
 Button symbols: the game shows buttons in "Controller Config." and on the title. They can be those of PlayStation (also 5), Xbox,
 Steam Deck or Nintendo, the keys of the keyboard, or, with "Automatic", those of the controller you use.
 Nintendo controllers go by their letters: A, on the right, is cross (yes), B, below, is circle (no), X is square and Y is
