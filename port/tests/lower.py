@@ -407,13 +407,13 @@ def row():
     for name, options in ('without', ()), ('with', (THOR,)):
         path = OUT / ('row-%s.txt' % name)
         path.write_text('volume = 3\n')
-        settings.run('row-' + name, *options, play='change.play,row=%d,steps=1,picture=%s' % (at, OUT / ('row-' + name)), settings=path)
+        settings.run('row-' + name, *options, play='change.play,row=%d,steps=1,filters=0,picture=%s' % (at, OUT / ('row-' + name)), settings=path)
         said.append(re.sub(' +#.*', '', path.read_text()))
     assert said[0] == 'volume = 4\n', said[0]
     assert 'volume = 3\n' in said[1] and 'secondscreen = on\n' in said[1], said[1]
     path, theirs = OUT / 'row-theirs.txt', 'secondscreen = on\nbattlemenus = ingame\nmainmenu = ingame\nsecondbuttons = off\n'
     path.write_text('volume = 3\n' + theirs)
-    settings.run('row-theirs', play='change.play,row=%d,steps=1,picture=%s' % (at, OUT / 'row-theirs'), settings=path)
+    settings.run('row-theirs', play='change.play,row=%d,steps=1,filters=0,picture=%s' % (at, OUT / 'row-theirs'), settings=path)
     text = re.sub(' +#.*', '', path.read_text())
     assert text == 'volume = 4\n' + theirs, text
     assert (OUT / 'row-theirs.png').read_bytes() == (OUT / 'row-without.png').read_bytes(), 'another menu because of the lines in the file'
