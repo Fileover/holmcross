@@ -27,6 +27,7 @@ static int Usage( void )
         { "--disc=FILE", WORD( "the disc image; --disc=none: the game is built, but not tried out" ) },
         { "--to=FOLDER", WORD( "where the game goes. An older one there is replaced, and only when the new one is ready" ) },
         { "--copy-disc", WORD( "the disc image is copied to that folder; without it the game reads it from where it lies now" ) },
+        { "--portable", WORD( "the folder \"portable\" is made in the game's folder: the game keeps its saves, settings, save states, mods and log there" ) },
         { "--over-newer", WORD( "a newer game there is replaced as well" ) },
         { "--work=FOLDER", WORD( "where it is built, 1 GB for some minutes (default: a folder in that of the game)" ) },
         { "--jobs=N", WORD( "N programs at a time (default: what the machine has processors and memory for)" ) },
@@ -131,6 +132,9 @@ static int InTerminal( const order_t *order )
         printf( Word( "Done, in %.0f seconds. The game is in: %s" ), now.seconds, order->game );
         printf( "\n%s%s", order->copyDisc ? "" : order->disc ? Word( "It reads the disc image from where it lies now: please leave it there." ) :
                 Word( "It looks for the disc image in the same folder." ), order->copyDisc ? "" : "\n" );
+        if ( order->portable ) {
+            printf( "%s\n", Word( "It keeps its saves, settings, save states and mods in the folder \"portable\" beside the game." ) );
+        }
         return 0;
     }
     if ( now.result == BUILD_STOPPED ) {
@@ -151,11 +155,11 @@ static int RemoveInTerminal( const char *folder, int withDisc )
     int         isFolderLeft;
 
     System_Whole( folder, game );
+    Installed_DataFolder( game, data );
     if ( !Installed_Plan( game, &plan, why, sizeof( why ) ) || !Installed_Remove( game, withDisc, &isFolderLeft, why, sizeof( why ) ) ) {
         printf( "%s\n", why );
         return 1;
     }
-    Desktop_DataFolder( data );
     printf( Word( "Holmcross %s has been removed: %d files." ), plan.version, plan.files );
     printf( "\n" );
     if ( *plan.entry ) {
@@ -210,6 +214,8 @@ int main( int argc, char **argv )
             order.overNewer = 1;
         } else if ( !strcmp( argv[i], "--copy-disc" ) ) {
             order.copyDisc = 1;
+        } else if ( !strcmp( argv[i], "--portable" ) ) {
+            order.portable = 1;
         } else if ( !strcmp( argv[i], "--keep" ) ) {
             order.keep = 1;
         } else if ( !strcmp( argv[i], "--window" ) ) {
@@ -224,7 +230,7 @@ int main( int argc, char **argv )
         return options > 1 + withDiscCopy ? Usage() : RemoveInTerminal( remove, withDiscCopy );
     }
     if ( script || wantsWindow || !options ) {
-        wishes_t wishes = { .download = order.download, .beside = beside, .disc = order.disc, .game = order.game, .copyDisc = order.copyDisc, .overNewer = order.overNewer, .jobs = order.jobs, .keep = order.keep };
+        wishes_t wishes = { .download = order.download, .beside = beside, .disc = order.disc, .game = order.game, .copyDisc = order.copyDisc, .portable = order.portable, .overNewer = order.overNewer, .jobs = order.jobs, .keep = order.keep };
 
         if ( script ) {
             return Rehearse_Run( &wishes, order.download, script );

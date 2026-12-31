@@ -1,0 +1,75 @@
+# action.yml -- what the jobs of windows.yml that build the 64-bit program and Setup's download for Windows share: the compilers and the
+# files of the package that port/docker/Dockerfile.wasm, Dockerfile.zig, port/package/Dockerfile64 and port/docker/Dockerfile.setup put
+# into their images.
+name: Toolchain for the 64-bit program and Setup
+description: wasi-sdk 34, WABT 1.0.42, SDL2 2.30.9 headers, zig 0.17.1, simde 0.8.4, and in /opt/package SDL2.dll with the licences
+runs:
+  using: composite
+  steps:
+    - name: Compiler and tools
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends clang libsimde-dev xz-utils 7zip
+
+    - name: 7zz, as the scripts call it
+      shell: bash
+      run: |
+        if ! command -v 7zz > /dev/null; then
+          printf '#!/bin/sh\nexec 7z "$@"\n' | sudo tee /usr/local/bin/7zz > /dev/null
+          sudo chmod +x /usr/local/bin/7zz
+        fi
+
+    - name: wasi-sdk 34, WABT 1.0.42, SDL2 2.30.9 headers, zig 0.17.1 (as port/docker/Dockerfile.wasm, Dockerfile.zig)
+      shell: bash
+      run: |
+        set -e
+        curl -fsSL -o /tmp/wasi.tar.gz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
+        echo "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4  /tmp/wasi.tar.gz" | sha256sum -c -
+        curl -fsSL -o /tmp/wabt.tar.gz https://github.com/WebAssembly/wabt/releases/download/1.0.42/wabt-1.0.42-linux-x64.tar.gz
+        echo "84895407a6bbb80e918f33b16b2fb2206021c150b6bc9ff6f761263a745ab131  /tmp/wabt.tar.gz" | sha256sum -c -
+        curl -fsSL -o /tmp/sdl.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-2.30.9.tar.gz
+        echo "24b574f71c87a763f50704bbb630cbe38298d544a1f890f099a4696b1d6beba4  /tmp/sdl.tar.gz" | sha256sum -c -
+        curl -fsSL -o /tmp/zig.tar.xz https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+        echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  /tmp/zig.tar.xz" | sha256sum -c -
+        sudo mkdir -p /opt/wasi-sdk /opt/wabt /opt/sdl/include /opt/zig
+        sudo tar -xzf /tmp/wasi.tar.gz --strip-components=1 -C /opt/wasi-sdk
+        sudo tar -xzf /tmp/wabt.tar.gz --strip-components=1 -C /opt/wabt
+        tar -xzf /tmp/sdl.tar.gz -C /tmp
+        sudo cp -r /tmp/SDL2-2.30.9/include /opt/sdl/include/SDL2
+        sudo cp /tmp/SDL2-2.30.9/LICENSE.txt /opt/sdl/LICENSE.txt
+        sudo tar -xJf /tmp/zig.tar.xz --strip-components=1 -C /opt/zig
+        sudo ln -sf /opt/zig/zig /usr/local/bin/zig
+        rm -rf /tmp/SDL2-2.30.9 /tmp/wasi.tar.gz /tmp/wabt.tar.gz /tmp/sdl.tar.gz /tmp/zig.tar.xz
+
+    - name: simde 0.8.4 (Ubuntu's libsimde-dev 0.7.2 has no simde/wasm/simd128.h, which wasm2c's C includes)
+      shell: bash
+      run: |
+        set -e
+        curl -fsSL -o /tmp/simde.tar.xz https://github.com/simd-everywhere/simde/releases/download/v0.8.4/simde-amalgamated-0.8.4.tar.xz
+        echo "f1872cac958309907a5577647e0c13ee83d205be484f6d1324e9e4a8073e2b72  /tmp/simde.tar.xz" | sha256sum -c -
+        sudo rm -rf /usr/include/simde
+        sudo mkdir -p /usr/include/simde
+        sudo tar -xJf /tmp/simde.tar.xz --strip-components=1 -C /usr/include/simde
+        rm /tmp/simde.tar.xz
+
+    - name: SDL2.dll for 64-bit Windows and the licences (as port/package/Dockerfile64)
+      shell: bash
+      run: |
+        set -e
+        sudo mkdir -p /opt/package/windows /opt/package/licences
+        curl -fsSL -o /tmp/sdl-mingw.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-devel-2.30.9-mingw.tar.gz
+        echo "b188d165dc4a0372042bff3d0c18e9bb90772581e92a7b8b47b521b47714f75c  /tmp/sdl-mingw.tar.gz" | sha256sum -c -
+        tar -xzf /tmp/sdl-mingw.tar.gz -C /tmp SDL2-2.30.9/x86_64-w64-mingw32/bin/SDL2.dll
+        sudo cp /tmp/SDL2-2.30.9/x86_64-w64-mingw32/bin/SDL2.dll /opt/package/windows/
+        sudo cp /opt/zig/LICENSE /opt/package/windows/zig.txt
+        sudo cp /opt/zig/lib/libc/mingw/COPYING /opt/package/windows/mingw-w64.txt
+        sudo cp /usr/share/doc/libsimde-dev/copyright /opt/package/licences/simde.txt
+        sudo cp /opt/sdl/LICENSE.txt /opt/package/licences/SDL2.txt
+        licence() { curl -fsSL -o "/tmp/$1" "$2"; echo "$3  /tmp/$1" | sha256sum -c -; sudo mv "/tmp/$1" "/opt/package/licences/$1"; }
+        licence wabt.txt https://raw.githubusercontent.com/WebAssembly/wabt/1.0.42/LICENSE cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+        licence wasi-libc.txt https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-34/LICENSE 2711a8b5a5cdfef0e639f96c1aca12ae23d7d64a02d0507f1bdf14d2b27bbc3a
+        licence wasi-libc-MIT.txt https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-34/LICENSE-MIT 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3
+        licence musl.txt https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-34/libc-top-half/musl/COPYRIGHT b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b
+        licence cloudlibc.txt https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-34/libc-bottom-half/cloudlibc/LICENSE c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
+        sudo chmod -R a+rX /opt/package

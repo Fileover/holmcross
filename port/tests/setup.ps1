@@ -110,7 +110,7 @@ foreach ($test in $Tests -split ',') {
             $text = Setup @("--script=$script", "--from=$In\fonts", "--disc=$Disc", "--to=$($folder.Replace('\', '/'))")
             Wants $text 'at its end' 0
         }
-        [IO.File]::WriteAllText($script, "press up`npress up`npress up`npress accept`nuntil browse 0`nshot $shots\2-folder.ppm`npress extra`nuntil home 0`npress accept`nuntil work 5`nuntil done 400`nshot $shots\3-done.ppm`n")
+        [IO.File]::WriteAllText($script, "press up`npress up`npress up`npress up`npress accept`nuntil browse 0`nshot $shots\2-folder.ppm`npress extra`nuntil home 0`npress accept`nuntil work 5`nuntil done 400`nshot $shots\3-done.ppm`n")
         $text = Setup (@("--script=$script", "--disc=$Disc", "--to=$In\pages\x\Holmcross") + $more)
         Wants $text 'at its end' 0
         if (-not (Test-Path "$In\pages\Holmcross\Holmcross.exe")) { throw 'it went somewhere else' }

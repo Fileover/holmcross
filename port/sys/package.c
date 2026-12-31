@@ -70,7 +70,7 @@ static int PortableFolder( char *folder )
 {
     struct stat st;
 
-    return Package_Path( "portable", folder ) && !stat( folder, &st ) && S_ISDIR( st.st_mode );
+    return Package_Path( PORTABLE_FOLDER, folder ) && !stat( folder, &st ) && S_ISDIR( st.st_mode );
 }
 
 #ifndef _WIN32                                  // that one is in windows/start.c
@@ -215,7 +215,7 @@ static int RememberedDisc( char *path )
 
 int Package_DiscFolder( int number, char *to )
 {
-    static const char *const    beside[] = { ".", "disc", "portable", "portable/disc" };
+    static const char *const    beside[] = { ".", "disc", PORTABLE_FOLDER, PORTABLE_FOLDER "/disc" };
     int                         i;
 
     if ( Port_OnAndroid() || Port_OnMac() ) {
@@ -298,7 +298,7 @@ const char *Package_FindDisc( void )
         if ( FindInFolders( folder, Package_Path( "disc", disc ) ? disc : NULL, path, other ) ) {
             return path;
         }
-        if ( PortableFolder( portable ) && FindInFolders( portable, Package_Path( "portable/disc", disc ) ? disc : NULL, path, other ) ) {
+        if ( PortableFolder( portable ) && FindInFolders( portable, Package_Path( PORTABLE_FOLDER "/disc", disc ) ? disc : NULL, path, other ) ) {
             return path;
         }
         Port_Stop( PORT_WORD( "No disc image found. Copy the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one, to:\n%s" ) "%s", folder, other );

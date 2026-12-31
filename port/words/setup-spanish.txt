@@ -142,6 +142,11 @@ room 20
 en: Remove...
 es: Quitar...
 
+# the tick under the frames: the folder "portable" in the game's folder
+room 91
+en: Portable: saves, settings, save states and mods in "portable" beside the game
+es: Portable: partidas, ajustes, estados guardados y mods en "portable" junto al juego
+
 == Setup, choosing a file or a folder
 
 # the title of the page, and a button of the app
@@ -780,6 +785,9 @@ es: dónde va el juego. Uno más antiguo se reemplaza, solo cuando el nuevo est�
 en: the disc image is copied to that folder; without it the game reads it from where it lies now
 es: la imagen del disco se copia en esa carpeta; si no, el juego la lee de donde está ahora
 
+en: the folder "portable" is made in the game's folder: the game keeps its saves, settings, save states, mods and log there
+es: la carpeta "portable" se crea en la carpeta del juego: partidas, ajustes, estados guardados, mods y registro se guardan en ella
+
 en: a newer game there is replaced as well
 es: también se reemplaza un juego más nuevo
 
@@ -819,6 +827,9 @@ es: Lee la imagen del disco de donde está ahora: déjala ahí.
 
 en: It looks for the disc image in the same folder.
 es: Busca la imagen del disco en la misma carpeta.
+
+en: It keeps its saves, settings, save states and mods in the folder "portable" beside the game.
+es: Guarda partidas, ajustes, estados guardados y mods en la carpeta "portable" junto al juego.
 
 en: Stopped. An older game is as it was.
 es: Parado. Un juego más antiguo sigue como estaba.

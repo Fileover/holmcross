@@ -22,4 +22,8 @@
 #define DISC_FILE       "disc.txt"
 #define MAC_DISC_FILE   "../Resources/disc.txt"
 
+// The folder beside the program that makes of it a portable copy: the game keeps its saves, settings, save states, mods and log in it, and nothing in the player's folder
+// (port/README.md, "A portable copy"). Setup makes it in the game's folder when the player asks for it (port/setup/build.c).
+#define PORTABLE_FOLDER "portable"
+
 #endif

@@ -6,7 +6,7 @@ typedef struct {
     const char  *download;                      // the folder with parts.txt and the archives
     const char  *beside;                        // where the player has Setup: on a Mac the folder of the app, not one within it
     const char  *disc, *game;                   // chosen already; or NULL
-    int         copyDisc, overNewer, jobs, keep;
+    int         copyDisc, portable, overNewer, jobs, keep;      // portable: the tick of the first page is on from the start
 } wishes_t;
 
 void        Pages_Start( const wishes_t *wishes );

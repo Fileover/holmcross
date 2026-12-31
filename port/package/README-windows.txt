@@ -12,6 +12,10 @@ Windows does not know this program. When it says "Windows protected your PC", ch
 Nothing is installed: to remove the game, delete the folder.
 
 When Holmcross Setup has made this folder: start Setup again for a newer version, to repair the game or to remove it.
+Setup's first page has a tick "Portable": ticked, Setup makes the folder "portable" in the game's folder when it builds
+the game, as this zip brings it; for a new game the tick is on already, and for a game that keeps its saves in
+"Saved Games\Wild Arms" it is not, so an update leaves them there. "Remove" in Setup leaves the folder "portable" with
+what is in it.
 
 A newer version of the zip: unpack it over this folder. The disc image can stay, and your saves are in the folder
 "portable" beside Holmcross.exe, which this zip brings: card1.mcd and card2.mcd, settings.txt, the save states, the mods

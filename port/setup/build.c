@@ -12,6 +12,7 @@
 #include <string.h>
 #include <time.h>
 #include "installed.h"
+#include "desktop.h"
 #include "parts.h"
 #include "words.h"
 #include "../sys/places.h"
@@ -669,6 +670,12 @@ static int CheckGame( build_t *build )
         return Build_Fail( build, "The disc image would be copied to this file, but there is another one already, and it is not the right one. Please move it away, or let the game "
                            "read the image from where it lies.\n%s", path );
     }
+    if ( build->order.portable ) {                      // a file of that name is in the way; a folder there is the player's, and stays
+        snprintf( path, sizeof( path ), "%s/" PORTABLE_FOLDER, game );
+        if ( System_Look( path, NULL ) != THERE_NOT && !Desktop_IsFolder( path ) ) {
+            return Build_FailFile( build, WORD( "This folder cannot be made" ), path );
+        }
+    }
     return 1;
 }
 
@@ -972,6 +979,19 @@ static int NameIn( const names_t *names, const char *name )
     return i < names->count;
 }
 
+// The folder "portable" in the game's folder, when the player asked for it (port/README.md, "A portable copy"). It is not in the list of Setup's files and is never
+// replaced or removed: what the player keeps in it is theirs.
+static int MakePortable( build_t *build )
+{
+    char    path[PATH_MOST];
+
+    snprintf( path, sizeof( path ), "%s/" PORTABLE_FOLDER, build->order.game );
+    if ( System_Look( path, NULL ) == THERE_FOLDER || System_MakeFolders( path ) ) {
+        return 1;
+    }
+    return Build_FailFile( build, WORD( "This folder cannot be made" ), path );
+}
+
 static int Place( build_t *build )
 {
     const char  *game = build->order.game;
@@ -1044,6 +1064,9 @@ static int Place( build_t *build )
     }
     if ( good ) {
         Installed_Remember( game );
+    }
+    if ( good && build->order.portable && !MakePortable( build ) ) {
+        good = 0;
     }
     Installed_FreeList( list );
     if ( good && !System_RemoveTree( build->old ) ) {

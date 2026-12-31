@@ -22,9 +22,14 @@ the whole folder can be copied to a USB stick or another PC as it is. Delete `po
 `Saved Games\Wild Arms` again, as the original does. On Linux, `mkdir portable` beside the program does the same. How it
 works: [`port/README.md`](port/README.md#a-portable-copy).
 
-The Windows zips are built on GitHub's runners (`.github/workflows/windows.yml`, about four minutes): every push to `main`
-leaves `Holmcross-windows32` and `Holmcross-windows64` as artifacts of the run, under the repository's Actions tab, and a
-tag `v*` publishes both in a GitHub Release. The workflow can also be started by hand.
+Holmcross Setup has the same as a tick: **Portable** on its first page (or `--portable` in a terminal). Ticked, it makes the
+folder `portable` in the game's folder when it builds the game; for a new game it is ticked already, and for an older game
+that keeps its saves in `Saved Games\Wild Arms` it is not, so an update leaves them there. Setup's download for Windows is
+built by the same workflow and published with the zips.
+
+The Windows builds are made on GitHub's runners (`.github/workflows/windows.yml`, about ten minutes): every push to `main`
+leaves `Holmcross-windows32`, `Holmcross-windows64` and `Holmcross-setup-windows` as artifacts of the run, under the
+repository's Actions tab, and a tag `v*` publishes all three in a GitHub Release. The workflow can also be started by hand.
 
 ## What you need
 

@@ -266,6 +266,13 @@ The disc image is looked for beside the program and in `disc` there, and in a po
 (`Package_FindDisc` and `Package_DiscFolder`). Delete the folder to have the saves in the player's folder again: copy what is in
 it there first to take them along.
 
+Setup makes the folder when the player asks for it: the tick "Portable" under the frames of its first page, `--portable` in a
+terminal (`order_t.portable` in `port/setup/build.h`). It is ticked for a new game, and for a game that has the folder already; for a
+game that keeps its saves in the player's folder it is not, so an update leaves them there. Setup puts the folder in the game's folder
+when it puts the game there (`MakePortable` in `port/setup/build.c`); it is not in `setup-files.txt`, and is never replaced or removed
+with the game: "Remove" leaves it with what the player has put in it, and removes it only when it is empty. Where the saves are, the
+Remove page and the terminal say (`Installed_DataFolder` in `port/setup/installed.c`).
+
 The zip packages for Windows (`port/package/make-windows.sh`, `make-windows64.sh`) bring an empty `portable` folder, so that they
 are portable copies from the start. On a Mac there is none: the app is a bundle, and its data lies in
 `~/Library/Application Support/Wild Arms/`.
@@ -596,7 +603,7 @@ has what it reads and writes, and waits for the steps that make what it reads, a
 ### The window
 
 It is an ordinary, light window with nothing of the game's, for there is nothing of the game before the disc is there. All of it is on one page: the disc image, the folder for the game, where the game reads the disc image from
-afterwards, and "Build the game", or "Update", "Repair" and "Remove..." when a game is there already. Setup has filled in what it can, so with the image in a usual place that button is all there is to press. Then come the stages with a bar, and at the end "Play", "Add to Steam" (Linux) or "Add to
+afterwards, the tick "Portable" (saves, settings, save states and mods in the folder `portable` beside the game, see "A portable copy"), and "Build the game", or "Update", "Repair" and "Remove..." when a game is there already. Setup has filled in what it can, so with the image in a usual place that button is all there is to press. Then come the stages with a bar, and at the end "Play", "Add to Steam" (Linux) or "Add to
 the start menu" (Windows), and "Show the folder".
 
 - **The disc image** is looked for by itself (`find.c`): where an older game reads it, beside Setup, in the player's folders, on cards and drives; seven folders deep, 8 seconds, 20,000 folders at most. Only names and sizes are looked
@@ -643,9 +650,9 @@ a newer version. While the game runs, nothing of it is replaced or removed.
   good one. A folder without a list is no game to remove, whatever it is called, nor is one that belongs to the system;
 - the program goes first and the list last, so a removal that was stopped half way can be done again;
 - the entry in the application menu or the start menu goes when it starts this game. Steam's own entry is Steam's; the page says how to take it away;
-- saves, save states, settings and mods stay, and the page says where they are. There is no way to delete them here. The disc image stays, too; a copy that Setup has made goes only when the player ticks that.
+- saves, save states, settings and mods stay, and the page says where they are (the folder `portable` in the game's folder, for a portable copy). There is no way to delete them here. The disc image stays, too; a copy that Setup has made goes only when the player ticks that.
 
-A game that Setup has built before it wrote lists cannot be removed so, but "Update" gives it one.
+A game that Setup has built before it wrote lists cannot be removed so, but "Update" gives it one. The folder `portable` of a portable copy is not in the list: what the player keeps in it stays when the game is updated or removed.
 
 **The note** of where the last game went is `setup-game.txt` in the folder with the saves. Without a game in that place it is not used.
 

@@ -33,8 +33,9 @@ How to start it:
 3. Setup looks for the disc image by itself, in your folders and on drives that are connected. If it finds none, choose it: the .bin
    file, or the .cue that belongs to it.
 [all]
-   Choose the folder for the game, and whether the game reads the disc image from where it lies or gets a copy of its own. Then
-   "Build the game". It takes some minutes, and you can go on using the machine.
+   Choose the folder for the game, whether the game reads the disc image from where it lies or gets a copy of its own, and whether
+   it keeps its saves and settings in the folder "portable" beside it (the tick "Portable"; ticked already for a new game) or, as
+   the original does, in your user folder. Then "Build the game". It takes some minutes, and you can go on using the machine.
 [linux]
 4. When it is ready: "Play", and "Add to Steam", which also puts the game in the application menu. From then on it is in Steam's
    library, on a Steam Deck in the game mode too.
@@ -54,7 +55,8 @@ choose it at its new place. When you have moved the game: choose its folder.
 
 To remove the game: "Remove...". Setup shows first what goes and what stays. Only the files go that Setup has put there; it has a list
 of them, setup-files.txt in the game's folder. Your saves, save states, settings and mods stay, and so does your disc image; a copy
-of it in the game's folder goes only if you say so. Setup itself is not installed: delete the folder that you have unpacked.
+of it in the game's folder goes only if you say so. The folder "portable", if the game keeps its saves there, stays with them. Setup
+itself is not installed: delete the folder that you have unpacked.
 
 When something goes wrong: Setup says why, and where the file log.txt is with all that was done. Your folders' names are not in it.
 

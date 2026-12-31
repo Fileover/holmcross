@@ -32,7 +32,7 @@ static int PortableFolder( wchar_t *folder )
     if ( !GetModuleFileNameW( NULL, folder, MAX_PATH * 2 - 16 ) || !( slash = wcsrchr( folder, L'\\' ) ) ) {
         return 0;
     }
-    wcscpy( slash + 1, L"portable" );
+    wcscpy( slash + 1, WIDE( PORTABLE_FOLDER ) );
     kind = GetFileAttributesW( folder );
     return kind != INVALID_FILE_ATTRIBUTES && ( kind & FILE_ATTRIBUTE_DIRECTORY );
 }

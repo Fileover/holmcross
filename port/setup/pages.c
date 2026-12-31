@@ -13,6 +13,7 @@
 #include "pages.h"
 #include "ui.h"
 #include "words.h"
+#include "../sys/places.h"
 
 #define MOST_PLACES     20
 #define MOST_ENTRIES    5000
@@ -21,7 +22,7 @@
 enum { PAGE_HOME, PAGE_BROWSE, PAGE_WORK, PAGE_DONE, PAGE_FAILED, PAGE_REMOVE, PAGE_REMOVED };
 
 enum {                                          // of all that can be pressed
-    ID_DISC = 1, ID_GAME, ID_LEAVE, ID_COPY, ID_BUILD, ID_QUIT, ID_USE, ID_CANCEL, ID_STOP, ID_GO_ON, ID_REALLY, ID_PLAY, ID_ENTRY, ID_SHOW, ID_CLOSE, ID_BACK, ID_OK, ID_FIND, ID_REMOVE, ID_TICK, ID_NO, ID_YES,
+    ID_DISC = 1, ID_GAME, ID_LEAVE, ID_COPY, ID_PORTABLE, ID_BUILD, ID_QUIT, ID_USE, ID_CANCEL, ID_STOP, ID_GO_ON, ID_REALLY, ID_PLAY, ID_ENTRY, ID_SHOW, ID_CLOSE, ID_BACK, ID_OK, ID_FIND, ID_REMOVE, ID_TICK, ID_NO, ID_YES,
     ID_PLACE = 100, ID_ENTRIES = 1000
 };
 
@@ -40,6 +41,7 @@ static struct {
     char        download[PATH_MOST], beside[PATH_MOST];
     char        disc[PATH_MOST], game[PATH_MOST];
     int         copyDisc, overNewer, jobs, keep;
+    int         portable, portableChosen;       // the tick: the folder "portable" beside the game; chosen: the player has ticked or unticked it
     int         hasDisc, isFound;               // by itself
     int         wasOffered;                     // "Find it"
     char        version[32];                    // of what this Setup builds
@@ -160,6 +162,10 @@ static void LookAtFolder( void )
     Installed_Version( now.game, &now.there );
     *now.folderWrong = 0;
     Build_FolderLooksRight( now.game, now.folderWrong, sizeof( now.folderWrong ) );
+    if ( !now.portableChosen ) {                            // portable for a new game, and for one that keeps its saves there already
+        snprintf( path, sizeof( path ), "%s/" PORTABLE_FOLDER, now.game );
+        now.portable = !now.there.isThere || Desktop_IsFolder( path );
+    }
     // the disk of the last folder that is there
     strcpy( path, now.game );
     while ( ( now.freeBytes = System_FreeDisk( path ) ) < 0 && strrchr( path, '/' ) ) {
@@ -234,7 +240,7 @@ static void OpenRemove( void )
     char why[PATH_MOST + 1000];
 
     snprintf( removal.game, sizeof( removal.game ), "%s", now.game );
-    Desktop_DataFolder( removal.data );
+    Installed_DataFolder( removal.game, removal.data );
     removal.withDisc = 0;
     if ( *now.folderWrong || !Installed_Plan( removal.game, &removal.plan, why, sizeof( why ) ) ) {
         Message( *now.folderWrong ? now.folderWrong : why, ID_REMOVE );
@@ -264,8 +270,8 @@ static void StartBuild( int isAsked )
         Ui_Focus( ID_NO );
         return;
     }
-    work.order = (order_t){ .download = now.download, .game = now.game, .disc = now.disc, .copyDisc = now.copyDisc && !IsDiscInside(), .jobs = now.jobs,
-                             .overNewer = isAsked || now.overNewer, .keep = now.keep };
+    work.order = (order_t){ .download = now.download, .game = now.game, .disc = now.disc, .copyDisc = now.copyDisc && !IsDiscInside(), .portable = now.portable,
+                             .jobs = now.jobs, .overNewer = isAsked || now.overNewer, .keep = now.keep };
     work.build = Build_Start( &work.order );
     Build_Look( work.build, &work.progress );
     work.making = ENTRY_NOT;
@@ -361,6 +367,11 @@ static int DrawHome( void )
         if ( Ui_Button( ID_COPY, left + 14, 352 + 70, wide - 28, 34, Word( "from a copy in the game's folder, which takes 608 MB" ), now.copyDisc ? BUTTON_CHOSEN : BUTTON_CHOICE ) ) {
             now.copyDisc = 1;
         }
+    }
+
+    if ( Ui_Button( ID_PORTABLE, left + 9, 470, wide - 28, 34, Word( "Portable: saves, settings, save states and mods in \"portable\" beside the game" ), now.portable ? BUTTON_TICKED : BUTTON_TICK ) ) {
+        now.portable = !now.portable;
+        now.portableChosen = 1;
     }
 
     footRight = left + wide;
@@ -1000,6 +1011,7 @@ void Pages_Start( const wishes_t *wishes )
     snprintf( now.download, sizeof( now.download ), "%s", wishes->download );
     snprintf( now.beside, sizeof( now.beside ), "%s", wishes->beside );
     now.copyDisc = wishes->copyDisc;
+    now.portable = now.portableChosen = wishes->portable;
     now.overNewer = wishes->overNewer;
     if ( !Build_ReadVersion( now.download, now.version, sizeof( now.version ) ) ) {
         strcpy( now.version, "0" );                         // the download is not whole, and the building says so

@@ -13,6 +13,7 @@ typedef struct {
     const char  *work;                          // where it is built; NULL: "setup-work" in the game's folder
     const char  *disc;                          // the disc image, or its .cue; NULL: the game is not tried out
     int         copyDisc;                       // the disc image is copied to the game's folder; else the game remembers where it lies
+    int         portable;                       // the folder "portable" is made in the game's folder: the game keeps its saves, settings, states, mods and log in it
     int         jobs;                           // programs at a time; 0: as many as the machine has processors and memory for
     int         halves;                         // the number that is chosen for 0 is halved so many times: the system has ended an earlier building
     int         overNewer;                      // the player knows that a newer game is there, and wants this one all the same

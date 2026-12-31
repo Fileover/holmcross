@@ -19,6 +19,9 @@ typedef struct {
 void        Installed_Version( const char *game, version_t *to );
 int         Installed_Compare( const char *version, const char *other );    // less than 0: the first is older. One that is empty is older than any other
 int         Installed_Program( const char *game, char *path );              // the game's program, when there is one; path: PATH_MOST
+// Where the game keeps its saves, settings, save states, mods and log: the folder "portable" in its folder when there is one (port/README.md, "A portable copy"), else the
+// player's folder, as the game has it; to: PATH_MOST
+void        Installed_DataFolder( const char *game, char *to );
 
 /* ===== The list ===== */
 

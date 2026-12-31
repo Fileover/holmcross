@@ -116,6 +116,14 @@ int Installed_Compare( const char *version, const char *other )
     return 0;
 }
 
+void Installed_DataFolder( const char *game, char *to )
+{
+    snprintf( to, PATH_MOST, "%s/" PORTABLE_FOLDER, game );
+    if ( !Desktop_IsFolder( to ) ) {
+        Desktop_DataFolder( to );
+    }
+}
+
 /* ===== The list ===== */
 
 static void SumOfBytes( const void *bytes, int size, char *to )
@@ -526,10 +534,11 @@ static void CountOther( const char *path, void *data )
     counting_t  *counting = data;
     plan_t      *plan = counting->plan;
     size_t      length = strlen( plan->otherNames );
-    char        mark[PATH_MOST];
+    char        mark[PATH_MOST], folder[PATH_MOST];
 
-    if ( !strcmp( path, ".DS_Store" ) || ( !strcmp( path, WORK_FOLDER ) && HasWork( counting->game, mark ) ) ) {
-        return;                                                             // Installed_Remove knows them
+    if ( !strcmp( path, ".DS_Store" ) || ( !strcmp( path, WORK_FOLDER ) && HasWork( counting->game, mark ) )
+         || ( !strcmp( path, PORTABLE_FOLDER ) && PathIn( counting->game, path, folder ) && Desktop_IsFolder( folder ) ) ) {
+        return;                                                             // Installed_Remove knows them; the folder "portable" is shown as where the saves are
     }
     if ( plan->others++ < 4 && length + strlen( path ) + 10 < sizeof( plan->otherNames ) ) {
         sprintf( plan->otherNames + length, "%s%s", length ? ", " : "", path );
@@ -651,6 +660,10 @@ int Installed_Remove( const char *game, int withDisc, int *isFolderLeft, char *w
         }
     }
     good = RemoveListed( list, game, withDisc, why, size );
+    if ( good ) {
+        PathIn( game, PORTABLE_FOLDER, path );
+        System_RemoveFolder( path );                                        // only when the player has nothing of theirs in it
+    }
     if ( claim ) {
         System_Close( claim );
         if ( good ) {

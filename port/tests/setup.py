@@ -526,6 +526,7 @@ def build(system, disc, *names):
             press up
             press up
             press up
+            press up
             press accept
             until browse 0
             shot SHOTS/5-folder.ppm

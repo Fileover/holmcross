@@ -81,6 +81,7 @@ On Linux, Windows and the Mac:
 - **The disc image** stays where it is, and the game reads it from there. If you want, Setup puts a copy into the game's folder.
 - **Saves, save states, settings and mods** are not in the game's folder:
   Linux `~/.local/share/wildarms`, Windows `Saved Games\Wild Arms` in your own folder, Mac `~/Library/Application Support/Wild Arms`.
+  Tick **Portable** on Setup's first page (or give `--portable` in a terminal) and the game keeps them in the folder `portable` in its own folder instead: nothing of them is in your user folder then, and the folder can be copied to another computer as it is. For a new game the tick is on already; an older game that keeps its saves in the player's folder is updated as it was.
 
 ## A newer version
 
