@@ -22,15 +22,34 @@ static wchar_t *Wide( const char *text )
 
 /* ===== Places ===== */
 
+// The folder "portable" beside the program, when there is one: a copy that keeps its saves, settings, states, mods and log in its own folder
+// (port/README.md, "A portable copy"). 0: there is none.
+static int PortableFolder( wchar_t *folder )
+{
+    wchar_t *slash;
+    DWORD   kind;
+
+    if ( !GetModuleFileNameW( NULL, folder, MAX_PATH * 2 - 16 ) || !( slash = wcsrchr( folder, L'\\' ) ) ) {
+        return 0;
+    }
+    wcscpy( slash + 1, L"portable" );
+    kind = GetFileAttributesW( folder );
+    return kind != INVALID_FILE_ATTRIBUTES && ( kind & FILE_ATTRIBUTE_DIRECTORY );
+}
+
 // "Saved Games" in the player's own folder: Windows' place for this, which the player can find (AppData is hidden) and which is
-// not copied to OneDrive in the middle of a save, as Documents may be. WILDARMS_DATA names another folder.
+// not copied to OneDrive in the middle of a save, as Documents may be. WILDARMS_DATA names another folder. A folder "portable" beside
+// the program keeps everything in it instead: that copy keeps nothing in the player's folder.
 int Windows_DataFolder( char *folder, int size )
 {
     const char  *chosen = getenv( "WILDARMS_DATA" );
+    wchar_t     portable[MAX_PATH * 2];
     PWSTR       wide;
 
     *folder = 0;
-    if ( chosen && *chosen ) {
+    if ( PortableFolder( portable ) ) {
+        WideCharToMultiByte( CP_ACP, 0, portable, -1, folder, size, NULL, NULL );
+    } else if ( chosen && *chosen ) {
         snprintf( folder, size, "%s", chosen );
     } else if ( SHGetKnownFolderPath( &FOLDERID_SavedGames, KF_FLAG_CREATE, NULL, &wide ) == S_OK ) {
         if ( WideCharToMultiByte( CP_ACP, 0, wide, -1, folder, size - 10, NULL, NULL ) ) {

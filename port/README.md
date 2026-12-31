@@ -253,6 +253,23 @@ that never opens. There is a net under both; it is always on, and in a sound gam
    act when it closes. Change the volume and "Boot", close the game, start it again. "Window" does nothing useful in
    gaming mode.
 
+## A portable copy
+
+A folder named `portable` beside the program makes of it a portable copy: the memory cards (and their `.maps` and `.old` files),
+`settings.txt`, `achievements.txt`, `mods.txt`, the folders `states` and `mods` and the log are kept in that folder, and nothing is
+kept in the player's folder (`Saved Games\Wild Arms` on Windows, `~/.local/share/wildarms` on Linux). On Windows it lies beside
+`Holmcross.exe` and both programs find it (`Windows_DataFolder` in `port/sys/windows/shell.c`); on Linux it lies beside the program
+itself (`Package_DataPath` in `port/sys/package.c`). The folder wins over `$WILDARMS_DATA` on Windows and over `$XDG_DATA_HOME` on
+Linux; a file named `portable` is no folder and does not count. Without it everything is as it was.
+
+The disc image is looked for beside the program and in `disc` there, and in a portable copy also in `portable` and `portable/disc`
+(`Package_FindDisc` and `Package_DiscFolder`). Delete the folder to have the saves in the player's folder again: copy what is in
+it there first to take them along.
+
+The zip packages for Windows (`port/package/make-windows.sh`, `make-windows64.sh`) bring an empty `portable` folder, so that they
+are portable copies from the start. On a Mac there is none: the app is a bundle, and its data lies in
+`~/Library/Application Support/Wild Arms/`.
+
 ## For Windows
 
 **Players get the 64-bit program** (2026-12-25; "The program for Windows" under "64 bits"). The one of this section is the answer key for it, and most of what Windows needs is
@@ -270,7 +287,7 @@ options are the same. For your own use only, like the other package.
 **Saves, `settings.txt` and the log** are in `Saved Games\Wild Arms` in the player's own folder (`%USERPROFILE%`). That is the place
 Windows has for them. The player can find it, unlike `AppData`; OneDrive does not copy it in the middle of a save, as it may do with
 `Documents`; and the program's own folder may be one that cannot be written. `$WILDARMS_DATA` names another folder. The cards are the same files as
-on Linux.
+on Linux. A folder `portable` beside the program keeps all of it there instead ("A portable copy"), and the zip packages bring one.
 
 **What is different** is in `port/windows.mk` and `port/sys/windows/`. The files of `port/sys/` are compiled as they are, against small headers
 (`port/sys/windows/include/`) for what Windows lacks; only `crash.c`, `files.c` and `http.c` have another version there.

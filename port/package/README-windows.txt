@@ -13,11 +13,14 @@ Nothing is installed: to remove the game, delete the folder.
 
 When Holmcross Setup has made this folder: start Setup again for a newer version, to repair the game or to remove it.
 
-A newer version of the zip: unpack it over this folder. The disc image can stay, and your saves are somewhere else: in
-"Saved Games\Wild Arms" in your own user folder (type %USERPROFILE%\Saved Games\Wild Arms in the address bar of
-Explorer). card1.mcd and card2.mcd are the 128 KB format that most emulators use, and the port for Linux: copy such a
-card there under that name to go on with its saves. A file that is no such card is left alone, and the game says so
-when it starts.
+A newer version of the zip: unpack it over this folder. The disc image can stay, and your saves are in the folder
+"portable" beside Holmcross.exe, which this zip brings: card1.mcd and card2.mcd, settings.txt, the save states, the mods
+and the log. Nothing is kept in your user folder, and copying that folder takes all of it along. Without a folder
+"portable" there, the game keeps them in "Saved Games\Wild Arms" in your own user folder instead (type
+%USERPROFILE%\Saved Games\Wild Arms in the address bar of Explorer): copy what is in "portable" there and delete it to go
+back to that. card1.mcd and card2.mcd are the 128 KB format that most emulators use, and the port for Linux: copy such a
+card into the folder of the saves under that name to go on with its saves. A file that is no such card is left alone, and
+the game says so when it starts.
 
 Controller (Xbox and most others): A = cross (yes, dash), B = circle (no), X = square (tool), Y = triangle (menu),
 Start = characters and tools; left stick or direction pad. While a controller is connected the keyboard does not play
@@ -127,7 +130,8 @@ out" removes it. Without a connection the game plays as ever; what you earn mean
 not close the game before. With the option off the game never uses the network. Something wrong with an achievement?
 Tell the maker of this port, not them.
 Mods: changes of the game that others have made, such as other words or other music. A mod is one file, a .zip or a patch (.ppf, .ips,
-.xdelta), or a folder. Put it into "mods" beside your saves ("Saved Games\Wild Arms\mods"), as it is. It is on from the
+.xdelta), or a folder. Put it into "mods" beside your saves (in the folder "portable" beside Holmcross.exe, or
+"Saved Games\Wild Arms\mods" without that folder), as it is. It is on from the
 next start, and the game says so. Settings, "Mods" has them all: there you switch them on and off, and choose what a mod lets you
 choose: a page of its own for each. Music and words change at once, the rest when the game begins anew, which the page can do.
 Your disc image is not changed. A mod has to be made for the US disc (SCUS-94608) or, when you play
@@ -144,7 +148,7 @@ the title. To go straight to your saves: Settings, "Boot".
 
 In Steam: Games, "Add a Non-Steam Game to My Library", Browse, and choose Holmcross.exe.
 
-When something goes wrong, the game stops or stands still: the log says where. It is log.txt in the folder of the saves ("Saved Games\Wild Arms"),
+When something goes wrong, the game stops or stands still: the log says where. It is log.txt in the folder of the saves ("portable" beside Holmcross.exe, or "Saved Games\Wild Arms" without that folder),
 and log-previous.txt of the time before, if you have started again since (after more than one start: log-standstill.txt). Send it along when you report it: that helps to find the reason.
 
 Built from your own disc's data and for your own use: do not pass this folder on.

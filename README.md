@@ -10,6 +10,16 @@ Holmcross is a native port of Wild Arms (PlayStation, 1996) for Windows, macOS, 
 
 You can find the latest release under [Releases](../../releases/latest), with a step-by-step guide for each system.
 
+## Portable copy (this fork)
+
+This fork keeps everything in one folder. A folder named `portable` beside the program makes it a portable copy: your memory
+cards (`card1.mcd`, `card2.mcd`), `settings.txt`, the save states, the mods and the log are kept in it, and nothing is kept
+in your user folder (`Saved Games\Wild Arms` on Windows, `~/.local/share/wildarms` on Linux). The zip packages for Windows
+bring that folder, so you unpack the zip, put your disc image beside `Holmcross.exe` (or inside `portable`) and start it:
+the whole folder can be copied to a USB stick or another PC as it is. Delete `portable` and the game keeps its files in
+`Saved Games\Wild Arms` again, as the original does. On Linux, `mkdir portable` beside the program does the same. How it
+works: [`port/README.md`](port/README.md#a-portable-copy).
+
 ## What you need
 
 The download has no game data in it: no pictures, music, maps or story. You need an image of your own disc as a `.bin` file of about 637 MB, such as `Wild Arms (USA).bin`. An `.iso` or `.chd` file does not work.

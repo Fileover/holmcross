@@ -6,7 +6,7 @@ int  Windows_Failed( void );                        // posix.c: errno from Windo
 
 /* ===== shell.c ===== */
 
-int  Windows_DataFolder( char *folder, int size );  // the player's, with /; 0: Windows does not say
+int  Windows_DataFolder( char *folder, int size );  // the folder "portable" beside the program, the player's own, with /; 0: Windows does not say
 void Windows_TurnSlashes( char *path );             // \ to /
 void Windows_TakeOptions( int argc, char **argv );  // the paths in them, and what SDL2 is told before all else
 void Windows_Say( const char *text, int wait );     // a box, by a new run of this program: wait for the player, or leave it there

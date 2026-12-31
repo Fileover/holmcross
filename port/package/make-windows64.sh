@@ -8,6 +8,7 @@ name=Holmcross
 folder="$(mktemp -d)"
 sh port/package/game-files.sh windows "$folder/$name"
 cp build/port/wasm/windows/wildarms.exe "$folder/$name/$name.exe"
+mkdir "$folder/$name/portable"       # a portable copy: the game keeps its saves, settings, states, mods and log in this folder (port/README.md, "A portable copy")
 rm -f build/port/Holmcross-windows64.zip
 (cd "$folder" && 7zz a -bso0 -mtm=on "$OLDPWD/build/port/Holmcross-windows64.zip" "$name")
 rm -r "$folder"

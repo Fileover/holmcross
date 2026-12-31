@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../.."
 folder="$(mktemp -d)"
 out="$folder/Holmcross"
 mkdir "$out"
+mkdir "$out/portable"       # a portable copy: the game keeps its saves, settings, states, mods and log in this folder (port/README.md, "A portable copy")
 i686-w64-mingw32-strip -g -o "$out/Holmcross.exe" build/port/windows/wildarms.exe    # the names stay, for the log of a fault
 cp /opt/sdl2-windows/bin/SDL2.dll "$out/"
 cp /opt/sdl2-windows/share/licenses/SDL2/LICENSE.txt "$out/SDL2-LICENSE.txt"

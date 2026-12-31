@@ -64,13 +64,25 @@ int Package_IsPackaged( void )
     return Port_OnAndroid() || Package_Path( OWN_SDL, path );           // there the program is a library in an app, and nothing lies beside it
 }
 
+// The folder "portable" beside the program, when there is one: a copy that keeps its saves, settings, states, mods and log in its own folder
+// (port/README.md, "A portable copy"). 0: there is none.
+static int PortableFolder( char *folder )
+{
+    struct stat st;
+
+    return Package_Path( "portable", folder ) && !stat( folder, &st ) && S_ISDIR( st.st_mode );
+}
+
 #ifndef _WIN32                                  // that one is in windows/start.c
 void Package_DataPath( const char *name, char *path )
 {
     const char  *data = getenv( "XDG_DATA_HOME" ), *home = getenv( "HOME" ), *chosen = getenv( "WILDARMS_DATA" );
+    char        portable[PATH_MAX];
     int         length;
 
-    if ( Port_OnWindows() ) {                   // the outside asks Windows for the folder and puts it there (wasm/outside/windows/start.c)
+    if ( !Port_OnAndroid() && !Port_OnMac() && PortableFolder( portable ) ) {
+        length = snprintf( path, PATH_MAX, "%s/%s", portable, name );
+    } else if ( Port_OnWindows() ) {            // the outside asks Windows for the folder and puts it there (wasm/outside/windows/start.c)
         if ( !chosen || !*chosen ) {
             Port_Stop( PORT_WORD( "Windows does not say where the folder \"Saved Games\" is." ) );
         }
@@ -203,17 +215,28 @@ static int RememberedDisc( char *path )
 
 int Package_DiscFolder( int number, char *to )
 {
-    if ( number > 1 || !( Port_OnAndroid() || Package_IsPackaged() ) ) {
-        return 0;
-    }
+    static const char *const    beside[] = { ".", "disc", "portable", "portable/disc" };
+    int                         i;
+
     if ( Port_OnAndroid() || Port_OnMac() ) {
         if ( number == 0 ) {
             Package_DataPath( "disc", to );
             return 1;
         }
-        return Port_OnMac() && Package_Path( "../../..", to );
+        return number == 1 && Port_OnMac() && Package_Path( "../../..", to );
     }
-    return Package_Path( number ? "disc" : ".", to ) || number == 0;
+    if ( number < 0 || !Package_IsPackaged() ) {
+        return 0;
+    }
+    for ( i = 0; i < (int)( sizeof( beside ) / sizeof( beside[0] ) ); i++ ) {
+        if ( !Package_Path( beside[i], to ) && i > 0 ) {
+            continue;
+        }
+        if ( !number-- ) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 // First where the player has said that it is. In the folders the American disc comes first; a European one beside it is that of the setting "Language".
@@ -242,7 +265,7 @@ static const char *FindInFolders( const char *folder, const char *second, char *
 const char *Package_FindDisc( void )
 {
     static char path[PATH_MAX];
-    char        folder[PATH_MAX], disc[PATH_MAX], other[OTHER_MAX] = "";
+    char        folder[PATH_MAX], disc[PATH_MAX], portable[PATH_MAX], other[OTHER_MAX] = "";
     const char  *chosen = getenv( "WILDARMS_DISC" );
 
     if ( chosen && *chosen ) {
@@ -273,6 +296,9 @@ const char *Package_FindDisc( void )
         Package_Path( "", folder );
         folder[strlen( folder ) - 1] = 0;
         if ( FindInFolders( folder, Package_Path( "disc", disc ) ? disc : NULL, path, other ) ) {
+            return path;
+        }
+        if ( PortableFolder( portable ) && FindInFolders( portable, Package_Path( "portable/disc", disc ) ? disc : NULL, path, other ) ) {
             return path;
         }
         Port_Stop( PORT_WORD( "No disc image found. Copy the .bin file of your own disc of Wild Arms, the American release (637163856 bytes) or a European one, to:\n%s" ) "%s", folder, other );

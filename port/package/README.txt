@@ -14,6 +14,10 @@ A newer version of the archive: unpack it over this folder. The disc image can s
 ~/.local/share/wildarms/card1.mcd and card2.mcd, the 128 KB format that most emulators use. A file that is no such
 card is left alone, and the game says so when it starts.
 
+A folder named "portable" beside the program makes it a portable copy: your saves, settings, save states, mods and log
+are kept in that folder then, and nothing is kept in ~/.local/share/wildarms. Without it they are in
+~/.local/share/wildarms, as the lines below say.
+
 Controller: A = cross (yes, dash), B = circle (no), X = square (tool), Y = triangle (menu), Start = characters and
 tools; left stick or direction pad. While a controller is connected the keyboard does not play (Settings can change that).
 Keyboard: arrows; Z or Enter = cross, X or Escape = circle, A = square, S = triangle, Q W 1 2 = L1 R1 L2 R2,
