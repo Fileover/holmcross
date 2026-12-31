@@ -2,6 +2,8 @@
 
 [![Watch the trailer on YouTube](docs/pictures/trailer.jpg)](https://youtu.be/IOkWAF_cJ7M)
 
+[![Windows builds](https://github.com/Fileover/holmcross/actions/workflows/windows.yml/badge.svg)](https://github.com/Fileover/holmcross/actions/workflows/windows.yml)
+
 Holmcross is a native port of Wild Arms (PlayStation, 1996) for Windows, macOS, Android and Linux, including the Steam Deck. It's not an emulator: it's built from a decompilation of the original game. Every new feature is off by default, so you can play it like it used to be, or switch on whatever you like.
 
 **Disclaimer:** This was mostly vibecoded using AI. I've played up until the first Zed fight and had an automated script test 1,100 fights, but someone still needs to finish it from start to finish. *If you run into issues during your playthrough, please report them on GitHub so I can try and fix them.*
@@ -19,6 +21,10 @@ bring that folder, so you unpack the zip, put your disc image beside `Holmcross.
 the whole folder can be copied to a USB stick or another PC as it is. Delete `portable` and the game keeps its files in
 `Saved Games\Wild Arms` again, as the original does. On Linux, `mkdir portable` beside the program does the same. How it
 works: [`port/README.md`](port/README.md#a-portable-copy).
+
+The Windows zips are built on GitHub's runners (`.github/workflows/windows.yml`, about four minutes): every push to `main`
+leaves `Holmcross-windows32` and `Holmcross-windows64` as artifacts of the run, under the repository's Actions tab, and a
+tag `v*` publishes both in a GitHub Release. The workflow can also be started by hand.
 
 ## What you need
 

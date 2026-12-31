@@ -2,11 +2,15 @@
 # port/docker/Dockerfile.windows) and the 64-bit one (port/wasm.mk and port/wasm/host.mk, as in port/docker/Dockerfile.wasm,
 # Dockerfile.zig and port/package/Dockerfile64). Each comes out as the zip that port/package/make-windows.sh and
 # make-windows64.sh make, with the folder "portable" in it (port/README.md, "A portable copy").
+#
+# On every push to main the two zips are artifacts of the run (Holmcross-windows32, Holmcross-windows64). A tag v* publishes
+# them in a GitHub Release. The workflow can be started by hand (workflow_dispatch) too.
 name: Windows builds
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -17,7 +21,7 @@ jobs:
     name: 32-bit Windows (Holmcross.exe)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Compiler for 32-bit Windows, and zip
         run: |
@@ -39,7 +43,7 @@ jobs:
       - name: Package, with the folder portable (port/package/make-windows.sh)
         run: sh port/package/make-windows.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Holmcross-windows32
           path: build/port/wildarms-windows.zip
@@ -48,7 +52,7 @@ jobs:
     name: 64-bit Windows (Holmcross-windows64.zip)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Compiler and tools
         run: |
@@ -119,7 +123,26 @@ jobs:
       - name: Package, with the folder portable (port/package/make-windows64.sh)
         run: sh port/package/make-windows64.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Holmcross-windows64
           path: build/port/Holmcross-windows64.zip
+
+  release:
+    name: Release the zips (tag v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-32, windows-64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: GitHub Release with both zips
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/wildarms-windows.zip dist/Holmcross-windows64.zip --title "Holmcross $GITHUB_REF_NAME (portable)" --generate-notes
