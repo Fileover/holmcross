@@ -83,6 +83,16 @@ jobs:
           sudo ln -sf /opt/zig/zig /usr/local/bin/zig
           rm -rf /tmp/SDL2-2.30.9 /tmp/wasi.tar.gz /tmp/wabt.tar.gz /tmp/sdl.tar.gz /tmp/zig.tar.xz
 
+      - name: simde 0.8.4 (Ubuntu's libsimde-dev 0.7.2 has no simde/wasm/simd128.h, which wasm2c's C includes)
+        run: |
+          set -e
+          curl -fsSL -o /tmp/simde.tar.xz https://github.com/simd-everywhere/simde/releases/download/v0.8.4/simde-amalgamated-0.8.4.tar.xz
+          echo "f1872cac958309907a5577647e0c13ee83d205be484f6d1324e9e4a8073e2b72  /tmp/simde.tar.xz" | sha256sum -c -
+          sudo rm -rf /usr/include/simde
+          sudo mkdir -p /usr/include/simde
+          sudo tar -xJf /tmp/simde.tar.xz --strip-components=1 -C /usr/include/simde
+          rm /tmp/simde.tar.xz
+
       - name: SDL2.dll for 64-bit Windows and the licences (as port/package/Dockerfile64)
         run: |
           set -e
