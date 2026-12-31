@@ -83,7 +83,7 @@ jobs:
           sudo ln -sf /opt/zig/zig /usr/local/bin/zig
           rm -rf /tmp/SDL2-2.30.9 /tmp/wasi.tar.gz /tmp/wabt.tar.gz /tmp/sdl.tar.gz /tmp/zig.tar.xz
 
-      - name: Files of the package: SDL2.dll for 64-bit Windows, licences (as port/package/Dockerfile64)
+      - name: SDL2.dll for 64-bit Windows and the licences (as port/package/Dockerfile64)
         run: |
           set -e
           sudo mkdir -p /opt/package/windows /opt/package/licences
