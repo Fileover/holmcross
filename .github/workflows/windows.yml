@@ -98,7 +98,7 @@ jobs:
         run: sudo sh port/package/make-wabt.sh windows=x86_64-windows-gnu
 
       - name: Build Setup's download for Windows (port/README.md, "Setup")
-        run: sh port/setup/make-setup.sh windows
+        run: bash port/setup/make-setup.sh windows
 
       - uses: actions/upload-artifact@v7
         with:
